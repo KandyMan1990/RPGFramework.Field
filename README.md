@@ -51,7 +51,7 @@ Field's variables:
 | Variable | Bank | What it holds |
 | --- | --- | --- |
 | `CurrentField`, `CurrentSpawn` | Persistent | where the player is, by field and spawn point; their defaults are where a new game begins |
-| `PlayerPositionX`, `PlayerPositionY`, `PlayerPositionZ`, `PlayerFacing` | Persistent | where the player stood, and which way they faced, when the game was saved |
+| `PartyPoses` | Persistent | where each member of the party stood, and which way it faced, when the game was saved: a record a party slot (`X`, `Y`, `Z`, `Facing`), slot 0 the leader, as many as `Party` has — set its count to your party's size |
 | `GameOverField`, `GameOverSpawn` | Session | where a lost battle sends the player; only their defaults are used |
 | `ScreenFade`, `ScreenFadeTransition`, `ScreenColour` | Persistent | how a script left the field's screen: faded, and by which transition, or tinted |
 | `EncounterDanger`, `EncounterStepFraction`, `LastEncounter` | Session | how near the next random battle is, across fields and a scripted battle |
@@ -128,12 +128,42 @@ A body's visuals are your own prefab, placed as its visible object.
 
 **The player is whoever leads the party.** An entity's init names the character it plays with
 `SET_PARTY_CHARACTER`; once every init has run, the first entity still in the field playing the party's leader is the
-one the player controls, and every other entity naming a character is hidden — invisible and not solid — whatever its
-init did, as there are no followers yet. A scene that needs someone shown shows them from a script that runs after the
-load, such as their Default script: `VISIBILITY true`, then `SOLIDITY true`. Give a character several entities, one per
-costume, and leave out the unwanted ones with `ENTITY_IN_FIELD false`. When the party changes — a party opcode, or a menu
-over the field — the player is whichever entity plays the new leader, wherever it stands; nothing is moved or shown, so
-the scene's scripts do that. A field with no entity for the leader has no player. The opcodes naming a **party slot**,
+one the player controls. The entities playing the party's other slots **follow** it (below); every other entity naming
+a character is hidden — invisible and not solid — whatever its init did. A scene that needs someone shown shows them
+from a script that runs after the load, such as their Default script: `VISIBILITY true`, then `SOLIDITY true`. Give a
+character several entities, one per costume, and leave out the unwanted ones with `ENTITY_IN_FIELD false`. When the
+party changes — a party opcode, or a menu over the field — the player is whichever entity plays the new leader,
+wherever it stands, and a member following comes along. A field with no entity for the leader has no player.
+
+**How the members follow is your choice**, **Followers** on the field module scene's Field Module component:
+
+- **On the leader's path**, the default: each member a gap behind the one before (**Follower Gap**, in units; in a
+  tile field, a tile's size, so they stand a tile apart), placed on the path the leader walked, so they pass through
+  everything. They start on the leader's spot as a field is entered and spread out behind it. Following, a member is
+  not solid and not talked to.
+- **Inside the leader**: the members hidden with it, as in a game showing the leader alone. A new leader steps out
+  where the old one stood.
+- **Around the leader**: each member walks its own way, colliding as anything does, to a spot behind the leader,
+  spread to either side (**Follower Distance**), standing once it is near, running when far behind, and following the
+  leader's path round a wall between them. One left further behind than **Follower Catch Up**, as after a script has
+  moved the leader, is put at its spot.
+
+**Scripts direct them**, each from the member's own scripts, which a scene asks for by party slot
+(`REQUEST_PARTY_MEMBER_SCRIPT`):
+
+- **`SET_FOLLOWING false`** stops this entity following: it stands where it is, an ordinary entity again, seen, solid
+  and talked to. Inside the leader, it first steps out behind it. **`SET_FOLLOWING true`** has it follow again: on the
+  path it comes up behind as the leader goes; inside the leader it walks back up and goes in.
+- **`JOIN_PARTY`** gathers the party at this entity: every other member walks up to it, the leader too if this is not
+  the leader, the script waiting until all arrive, and then every member follows again from where it stands.
+- **`RESET_FOLLOWERS`** puts every follower at once where it starts following from, as on entering the field, for a
+  scene that has just moved the leader.
+
+**A way of your own** is an `IFollowerDriver` bound in your field scene's installer or your global one, which replaces
+the setting; it may wrap one of the framework's three, `InsideTheLeaderFollowerDriver`, `PathFollowerDriver` and
+`AroundTheLeaderFollowerDriver`, for the following and add what is your game's. Each
+frame it is handed an `IFollowerParty` — the leader's pose and each following member's — and places the members.
+ The opcodes naming a **party slot**,
 0 the leader — `REQUEST_PARTY_MEMBER_SCRIPT`, `TURN_TO_PARTY_MEMBER_AND_WAIT`, `GET_PARTY_MEMBER_POSITION` and the
 rest — act on whichever entity plays that slot's character, so one script serves whoever is in the party; a slot no one
 fills, or no one in the field plays, does nothing.
@@ -270,7 +300,7 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_SAVE_MENU` |
 | **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED`, each naming a character as a Character Database does |
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
-| **Entities** | `SET_PARTY_CHARACTER` `LOCK_INPUT` `VISIBILITY` `SOLIDITY` `PUSH_SCRIPT_ACTIVATION` `INTERACTION_TRIGGER_ACTIVATION` `SET_INTERACTION_RANGE` `COLLISION_TRIGGER_ACTIVATION` `SET_ENTITY_POSITION` `SET_ENTITY_ROTATION` `SET_ENTITY_ROTATION_OVER_TIME` `SET_DIRECTION_TO_FACE_ENTITY` `SET_DIRECTION_TO_FACE_POSITION` `SET_DIRECTION_TO_FACE_PARTY_MEMBER` `TURN_TO_ENTITY_AND_WAIT` `COPY_ENTITY_POSE` `ENTITY_IN_FIELD` `IS_ENTITY_IN_RANGE` `GET_ENTITY_POSITION` `GET_ENTITY_DIRECTION` `TURN_TO_PARTY_MEMBER_AND_WAIT` `GET_PARTY_MEMBER_POSITION` `GET_PARTY_MEMBER_DIRECTION` |
+| **Entities** | `SET_PARTY_CHARACTER` `LOCK_INPUT` `JOIN_PARTY` `SET_FOLLOWING` `RESET_FOLLOWERS` `VISIBILITY` `SOLIDITY` `PUSH_SCRIPT_ACTIVATION` `INTERACTION_TRIGGER_ACTIVATION` `SET_INTERACTION_RANGE` `COLLISION_TRIGGER_ACTIVATION` `SET_ENTITY_POSITION` `SET_ENTITY_ROTATION` `SET_ENTITY_ROTATION_OVER_TIME` `SET_DIRECTION_TO_FACE_ENTITY` `SET_DIRECTION_TO_FACE_POSITION` `SET_DIRECTION_TO_FACE_PARTY_MEMBER` `TURN_TO_ENTITY_AND_WAIT` `COPY_ENTITY_POSE` `ENTITY_IN_FIELD` `IS_ENTITY_IN_RANGE` `GET_ENTITY_POSITION` `GET_ENTITY_DIRECTION` `TURN_TO_PARTY_MEMBER_AND_WAIT` `GET_PARTY_MEMBER_POSITION` `GET_PARTY_MEMBER_DIRECTION` |
 | **Movement** | `SET_MOVEMENT_SPEED`; `MOVE_ENTITY` `GLIDE_ENTITY` `SLIDE_ENTITY` `MOVE_ENTITY_TO_ENTITY` `MOVE_ENTITY_TO_PARTY_MEMBER`, each also `_AND_WAIT`; `WAIT_FOR_MOVEMENT` `STOP_MOVEMENT` `SET_FOOTSTEPS_ENABLED` `SET_FOOTSTEP_SOUND` `JUMP_ENTITY_AND_WAIT` `JUMP_ENTITY_TO_PARTY_MEMBER_AND_WAIT` `CLIMB_LADDER_AND_WAIT` `SET_LADDER_ANIMATIONS` `SET_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_OFFSET_AND_WAIT` `WAIT_FOR_ENTITY_DRAW_OFFSET` |
 | **Animation** | `SET_BASE_ANIMATION`; `PLAY_ANIMATION` and `PLAY_PART_OF_ANIMATION`, each also `_AND_WAIT`, `_AND_HOLD`, `_HOLDING` and `_LOOPING`; `SET_ANIMATION_SPEED` `WAIT_FOR_ANIMATION` `STOP_ANIMATION` `PUSH_ANIMATION_STATE` `POP_ANIMATION_STATE` |
 | **The head** | `HEAD_LOOK_AT_ENTITY` `HEAD_LOOK_AT_PARTY_MEMBER` `HEAD_LOOK_AT_POSITION` `HEAD_LOOK_FORWARD`, each also `_AND_WAIT`; `WAIT_FOR_HEAD` `SET_HEAD_LIMITS` |

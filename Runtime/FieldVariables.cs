@@ -27,19 +27,19 @@ namespace RPGFramework.Field
         public const string CURRENT_SPAWN = "CurrentSpawn";
 
         /// <summary>
-        /// Where the player stood when the field last handed over to the menu, so a save made there holds it.
+        /// Where each member of the party stood when the field last handed over to the menu, so a save made there holds
+        /// it: a record a party slot, slot 0 the leader, as many as <see cref="CoreVariables.PARTY" /> has.
         /// </summary>
-        public const string PLAYER_POSITION_X = "PlayerPositionX";
+        public const string PARTY_POSES = "PartyPoses";
 
-        public const string PLAYER_POSITION_Y = "PlayerPositionY";
+        public const string PARTY_POSE_X = "X";
 
-        public const string PLAYER_POSITION_Z = "PlayerPositionZ";
+        public const string PARTY_POSE_Y = "Y";
 
-        /// <summary>
-        /// Which way the player faced when the field last handed over to the menu, in degrees around the field's up
-        /// axis.
-        /// </summary>
-        public const string PLAYER_FACING = "PlayerFacing";
+        public const string PARTY_POSE_Z = "Z";
+
+        /// <summary>Which way a <see cref="PARTY_POSES" /> member faced, in degrees around the field's up axis.</summary>
+        public const string PARTY_POSE_FACING = "Facing";
 
         /// <summary>
         /// The field a game over sends the player to, as its name's hash. Only its default is used: the game's choice.
@@ -80,10 +80,16 @@ namespace RPGFramework.Field
         {
             new RequiredVariable(CURRENT_FIELD,          MemoryBank.Persistent, VariableWidth.ULong, "The field the player is in. Its default is the field a new game begins in"),
             new RequiredVariable(CURRENT_SPAWN,          MemoryBank.Persistent, VariableWidth.Int,   "The spawn point the player entered the current field by. Its default is where a new game begins"),
-            new RequiredVariable(PLAYER_POSITION_X,      MemoryBank.Persistent, VariableWidth.Float, "Where the player stood when the game was saved. Its default is not used"),
-            new RequiredVariable(PLAYER_POSITION_Y,      MemoryBank.Persistent, VariableWidth.Float, "Where the player stood when the game was saved. Its default is not used"),
-            new RequiredVariable(PLAYER_POSITION_Z,      MemoryBank.Persistent, VariableWidth.Float, "Where the player stood when the game was saved. Its default is not used"),
-            new RequiredVariable(PLAYER_FACING,          MemoryBank.Persistent, VariableWidth.Float, "Which way the player faced when the game was saved, in degrees around the field's up axis. Its default is not used"),
+            new RequiredVariable(PARTY_POSES, MemoryBank.Persistent, new[]
+                                 {
+                                     new VariableRecordField(PARTY_POSE_X,      VariableWidth.Float, 1, 0),
+                                     new VariableRecordField(PARTY_POSE_Y,      VariableWidth.Float, 1, 0),
+                                     new VariableRecordField(PARTY_POSE_Z,      VariableWidth.Float, 1, 0),
+                                     new VariableRecordField(PARTY_POSE_FACING, VariableWidth.Float, 1, 0)
+                                 },
+                                 CoreVariables.PARTY_COUNT,
+                                 true,
+                                 "Where each member of the party stood when the game was saved, and which way they faced in degrees around the field's up axis: a record a party slot, slot 0 the leader, as many as Party has. Its defaults are not used"),
             new RequiredVariable(GAME_OVER_FIELD,        MemoryBank.Session,    VariableWidth.ULong, "The field a game over sends the player to. Only its default is used"),
             new RequiredVariable(GAME_OVER_SPAWN,        MemoryBank.Session,    VariableWidth.Int,   "The spawn point the player arrives at in the game-over field. Only its default is used"),
             new RequiredVariable(SCREEN_FADE,            MemoryBank.Persistent, VariableWidth.Byte,  "Where a script left the field's screen: clear, faded out, or a colour taken from it or added. Its default, 0, is clear"),

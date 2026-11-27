@@ -29,6 +29,14 @@ namespace RPGFramework.Field
         Head                   = 1 << 17
     }
 
+    /// <summary>Whether a party member's entity follows the leader when it plays a slot behind it.</summary>
+    internal enum FollowState : byte
+    {
+        Following,
+        Stopped,
+        GoingInside
+    }
+
     /// <summary>
     /// One entity's state that outlives the field module, in plain values: what its scripts set, written here once as
     /// they set it, and where it stood and what it was doing as the field was left. Only values in <see cref="Set" />
@@ -62,6 +70,8 @@ namespace RPGFramework.Field
         internal ulong             BaseAnimation;
         internal PlayAnimationArgs PlayedAnimation;
         internal ulong             Character;
+        internal FollowState       Following;
+        internal bool              Joining;
         internal MoveEntityArgs    Move;
 
         /// <summary>Whether a script has left this entity out of the field; one that says nothing is in it.</summary>

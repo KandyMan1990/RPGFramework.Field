@@ -43,6 +43,9 @@ namespace RPGFramework.Field
         private const float MIN_WALKING_SQR = 0.0001f;
 
         private const FieldEntityValues CARRIED_BY_A_SCRIPT = FieldEntityValues.Jump | FieldEntityValues.Climb;
+
+        // An entity's speed until a script sets another, in units a second.
+        private const float WALK_SPEED = 3f;
         private const FieldEntityValues TICKED_MOTIONS      = FieldEntityValues.DrawOffset | CARRIED_BY_A_SCRIPT;
 
         private readonly ICoreModule                m_CoreModule;
@@ -67,7 +70,7 @@ namespace RPGFramework.Field
         private readonly IMenuArgsStore             m_MenuArgsStore;
         private readonly ICurrentModuleStore        m_CurrentModuleStore;
         private readonly IFieldResumeDataStore      m_FieldResumeDataStore;
-        private readonly SavedPlayerPose            m_SavedPlayerPose;
+        private readonly SavedPartyPoses            m_SavedPartyPoses;
         private readonly FieldScreen                m_Screen;
         private readonly FieldCountdown             m_Countdown;
         private readonly ICountdownStore            m_CountdownStore;
@@ -75,6 +78,8 @@ namespace RPGFramework.Field
         private readonly ISongVolumeStore           m_SongVolumeStore;
         private readonly IMoneyStore                m_MoneyStore;
         private readonly IPartyStore                m_PartyStore;
+        private readonly IFollowerDriver            m_FollowerDriver;
+        private          FieldFollowers             m_Followers;
         private readonly ISettingsStore             m_SettingsStore;
         private readonly ISaveEnabledStore          m_SaveEnabledStore;
         private readonly ILocationNameStore         m_LocationNameStore;
@@ -159,6 +164,7 @@ namespace RPGFramework.Field
                              ISongVolumeStore          songVolumeStore,
                              IMoneyStore               moneyStore,
                              IPartyStore               partyStore,
+                             IFollowerDriver           followerDriver,
                              IPausedMusicStore         pausedMusicStore,
                              IBattleModeStore          battleModeStore,
                              IBattleCompleteStateStore battleCompleteStateStore,
@@ -186,7 +192,7 @@ namespace RPGFramework.Field
             m_MenuArgsStore            = menuArgsStore;
             m_CurrentModuleStore       = currentModuleStore;
             m_FieldResumeDataStore     = fieldResumeDataStore;
-            m_SavedPlayerPose          = new SavedPlayerPose(memoryService, variableMap);
+            m_SavedPartyPoses          = new SavedPartyPoses(memoryService, variableMap);
             m_Screen                   = new FieldScreen(transitionConfig, transitionDatabase, sfxPlayer, memoryService, variableMap);
             m_Countdown                = new FieldCountdown(countdownStore);
             m_CountdownStore           = countdownStore;
@@ -194,6 +200,8 @@ namespace RPGFramework.Field
             m_SongVolumeStore          = songVolumeStore;
             m_MoneyStore               = moneyStore;
             m_PartyStore               = partyStore;
+            m_FollowerDriver           = followerDriver;
+            m_Followers                = null;
             m_PartyBound               = false;
             m_SettingsStore            = settingsStore;
             m_SaveEnabledStore         = saveEnabledStore;
@@ -324,7 +332,7 @@ namespace RPGFramework.Field
             SetAnimationsPaused(false);
 
             // A menu over the field may have changed who leads.
-            FindPlayer();
+            RefreshParty(true);
 
             m_InputRouter.Pop(m_SuspendedInputBlock);
 
@@ -380,8 +388,18 @@ namespace RPGFramework.Field
             Vector3 north     = m_FieldModuleMonoBehaviour.North;
             Vector3 east      = Vector3.ProjectOnPlane(Vector3.right, m_FieldModuleMonoBehaviour.Up).normalized;
 
-            foreach (FieldEntityComponents entity in m_Entities.Values)
+            bool placing = m_Followers.HasLeader && !IsPartyJoining();
+
+            if (placing)
             {
+                m_Followers.BeginTick(deltaTime);
+                m_FollowerDriver.Tick(m_Followers, deltaTime);
+            }
+
+            foreach (KeyValuePair<int, FieldEntityComponents> pair in m_Entities)
+            {
+                FieldEntityComponents entity = pair.Value;
+
                 if (entity.IsLeftOut)
                 {
                     continue;
@@ -391,7 +409,9 @@ namespace RPGFramework.Field
 
                 entity.MovementDriver?.Tick(deltaTime);
 
-                Vector3 velocity = IsMovingWithoutWalking(entity) ? Vector3.zero : entity.MovementDriver?.CurrentVelocity ?? Vector3.zero;
+                Vector3 velocity = placing && m_Followers.TryGetVelocity(pair.Key, out Vector3 placed)
+                                       ? placed
+                                       : IsMovingWithoutWalking(entity) ? Vector3.zero : entity.MovementDriver?.CurrentVelocity ?? Vector3.zero;
 
                 if (entity.AnimationDriver != null)
                 {
@@ -403,6 +423,7 @@ namespace RPGFramework.Field
                 }
             }
 
+            UpdateFollowing();
             UpdateTickedMotions(deltaTime);
             UpdateEncounters(deltaTime);
             UpdateHeads(deltaTime);
@@ -498,6 +519,10 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterJoined          += OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  HasCharacterJoined;
             m_FieldContext.VM.GetPartyMemberEntity               =  PartyMemberEntity;
+            m_FieldContext.VM.RequestJoinParty                   += OnRequestJoinParty;
+            m_FieldContext.VM.IsPartyJoining                     =  IsPartyJoining;
+            m_FieldContext.VM.RequestSetFollowing                += OnRequestSetFollowing;
+            m_FieldContext.VM.RequestResetFollowers              += OnRequestResetFollowers;
             m_FieldContext.VM.RequestMusicVolume                 += OnRequestMusicVolume;
             m_FieldContext.VM.RequestMusicVolumeFrom             += OnRequestMusicVolumeFrom;
             m_FieldContext.VM.RequestMusicStemState              += OnRequestMusicStemState;
@@ -701,6 +726,10 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterJoined          -= OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  null;
             m_FieldContext.VM.GetPartyMemberEntity               =  null;
+            m_FieldContext.VM.RequestJoinParty                   -= OnRequestJoinParty;
+            m_FieldContext.VM.IsPartyJoining                     =  null;
+            m_FieldContext.VM.RequestSetFollowing                -= OnRequestSetFollowing;
+            m_FieldContext.VM.RequestResetFollowers              -= OnRequestResetFollowers;
             m_FieldContext.VM.RequestMusicVolume                 -= OnRequestMusicVolume;
             m_FieldContext.VM.RequestMusicVolumeFrom             -= OnRequestMusicVolumeFrom;
             m_FieldContext.VM.RequestMusicStemState              -= OnRequestMusicStemState;
@@ -745,13 +774,7 @@ namespace RPGFramework.Field
 
             StopRunning();
 
-            // The menu is where a save is made, so this is the pose a save holds.
-            if (m_PlayerEntityId != FieldEntity.NO_ENTITY)
-            {
-                FieldEntityComponents player = m_Entities[m_PlayerEntityId];
-
-                m_SavedPlayerPose.Write(player.Entity.transform.position, FacingOf(player), m_FieldModuleMonoBehaviour.Up, m_FieldModuleMonoBehaviour.North);
-            }
+            WritePartyPoses();
 
             return m_CoreModule.RequestModuleChangeAsync(FieldOutcomes.OPEN_MENU);
         }
@@ -846,6 +869,7 @@ namespace RPGFramework.Field
             m_Cameras         = fieldGameObject.GetComponentsInChildren<FieldCamera>(true);
             m_StartingCamera  = byte.MaxValue;
             m_Entities        = new Dictionary<int, FieldEntityComponents>(fieldEntities.Compiled.Count);
+            m_Followers       = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Blockers, m_FieldModuleMonoBehaviour.Up), OwnSpeedOf);
 
             for (int i = 0; i < m_Cameras.Length; i++)
             {
@@ -988,7 +1012,11 @@ namespace RPGFramework.Field
             LeaveOutEntities();
             BindParty();
             StartDefaultScripts(fieldEntities);
-            InitialisePlayer();
+
+            bool loaded = m_SavedPartyPoses.TakeLoad();
+
+            InitialisePlayer(loaded);
+            PlaceFollowers(loaded);
 
             PostFieldLoad();
         }
@@ -1062,48 +1090,442 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// Once every init has run and the entities left out have gone: the entity playing the leader is the player,
-        /// and every other character's entity is hidden.
+        /// Once every init has run and the entities left out have gone: the entity playing the leader is the player, the
+        /// members following it are shown or hidden as the follower driver has them, and every other character's entity
+        /// is hidden, for a script that runs after the load to show.
         /// </summary>
         private void BindParty()
         {
             m_PartyBound = true;
 
-            FindPlayer();
+            RefreshParty(false);
 
             IReadOnlyList<FieldEntityRuntime> entities = m_FieldContext.Entities;
 
             for (int i = 0; i < entities.Count; i++)
             {
-                FieldEntityState state = m_FieldContext.EntityStateAt(i);
+                FieldEntityState state    = m_FieldContext.EntityStateAt(i);
+                int              entityId = entities[i].EntityId;
 
-                if (state.Character != 0 && !state.IsLeftOut && entities[i] != m_FieldContext.PlayerEntity)
+                if (state.Character != 0 && !state.IsLeftOut && entities[i] != m_FieldContext.PlayerEntity && !m_Followers.Follows(entityId) && !IsStoppedMember(entityId))
                 {
-                    OnRequestSetEntityVisible(entities[i].EntityId, false);
-                    OnRequestSetEntitySolid(entities[i].EntityId, false);
+                    OnRequestSetEntityVisible(entityId, false);
+                    OnRequestSetEntitySolid(entityId, false);
                 }
             }
         }
 
         /// <summary>
-        /// The player is whichever entity plays the leader, found again as the party or an entity's character changes;
-        /// nothing is moved or shown, as the scripts do that. Not before the inits have run, as only then is it known
-        /// which entities are in the field.
+        /// The player is whichever entity plays the leader, and the followers the entities playing the other slots, found
+        /// again as the party or an entity's character changes. Nothing else moves: a member that starts following is
+        /// shown or hidden as the follower driver has followers, and one that stops is left where it stands — but with
+        /// followers hidden inside the leader, a new leader steps out where the old one stood, who goes inside. With
+        /// <paramref name="gather" />, the driver then has each go on from where it stands. Not before the inits have
+        /// run, as only then is it known which entities are in the field.
         /// </summary>
-        private void FindPlayer()
+        private void RefreshParty(bool gather)
         {
             if (!m_PartyBound)
             {
                 return;
             }
 
-            int                record = m_PartyStore.GetRecordInSlot(0);
-            FieldEntityRuntime leader = m_FieldContext.FindEntityPlaying(record < 0 ? 0UL : m_PartyStore.GetCharacter(record));
+            FieldEntityRuntime leader    = EntityInSlot(0);
+            FieldEntityRuntime previous  = m_FieldContext.PlayerEntity;
+            int[]              followers = FollowersBehind(leader);
+            IReadOnlyList<int> following = m_Followers.FollowerIds;
 
-            if (leader != m_FieldContext.PlayerEntity)
+            if (leader == previous && SameFollowers(followers, following))
             {
+                return;
+            }
+
+            for (int i = 0; i < following.Count; i++)
+            {
+                if (Array.IndexOf(followers, following[i]) < 0 && (leader == null || following[i] != leader.EntityId) && m_FollowerDriver.ShowsFollowers)
+                {
+                    MakeOrdinary(following[i]);
+                }
+            }
+
+            if (leader != previous)
+            {
+                if (leader != null && m_Followers.Follows(leader.EntityId))
+                {
+                    if (!m_FollowerDriver.ShowsFollowers && previous != null)
+                    {
+                        FieldEntityComponents from = m_Entities[previous.EntityId];
+                        IMovementDriver       to   = GetMovementDriver(leader.EntityId);
+
+                        to.SetPosition(from.Entity.transform.position);
+                        to.SetRotation(RotationOf(from));
+                    }
+
+                    MakeOrdinary(leader.EntityId);
+                }
+
                 SetPlayer(leader);
             }
+
+            for (int i = 0; i < followers.Length; i++)
+            {
+                if (!m_Followers.Follows(followers[i]))
+                {
+                    StartFollowing(followers[i]);
+                }
+            }
+
+            m_Followers.Set(leader == null ? FieldEntity.NO_ENTITY : leader.EntityId, followers);
+
+            if (gather && m_Followers.HasLeader)
+            {
+                m_FollowerDriver.Gather(m_Followers);
+            }
+        }
+
+        private FieldEntityRuntime EntityInSlot(int slot)
+        {
+            int record = slot < m_PartyStore.PartySize ? m_PartyStore.GetRecordInSlot(slot) : -1;
+
+            return record < 0 ? null : m_FieldContext.FindEntityPlaying(m_PartyStore.GetCharacter(record));
+        }
+
+        // The entities playing the slots after the leader's, in order, those no entity here plays left out.
+        private int[] FollowersBehind(FieldEntityRuntime leader)
+        {
+            int count = 0;
+
+            for (int slot = 1; slot < m_PartyStore.PartySize && leader != null; slot++)
+            {
+                count += IsFollowing(EntityInSlot(slot)) ? 1 : 0;
+            }
+
+            int[] followers = new int[count];
+            int   next      = 0;
+
+            for (int slot = 1; slot < m_PartyStore.PartySize && next < count; slot++)
+            {
+                FieldEntityRuntime member = EntityInSlot(slot);
+
+                if (IsFollowing(member))
+                {
+                    followers[next++] = member.EntityId;
+                }
+            }
+
+            return followers;
+        }
+
+        private bool IsFollowing(FieldEntityRuntime member)
+        {
+            return member != null && m_FieldContext.EntityState(member.EntityId).Following == FollowState.Following;
+        }
+
+        private bool PlaysASlot(int entityId) => SlotOf(entityId) >= 0;
+
+        private int SlotOf(int entityId)
+        {
+            for (int slot = 0; slot < m_PartyStore.PartySize; slot++)
+            {
+                if (EntityInSlot(slot)?.EntityId == entityId)
+                {
+                    return slot;
+                }
+            }
+
+            return -1;
+        }
+
+        private bool IsStoppedMember(int entityId)
+        {
+            return m_FieldContext.EntityState(entityId).Following != FollowState.Following && PlaysASlot(entityId);
+        }
+
+        /// <summary>
+        /// Stops this entity following where it stands, an ordinary entity again, or has it follow again. Kept inside
+        /// the leader, it steps out behind it, a gap for each slot as the path lays them out, facing its way, and walks
+        /// back into it, the two passable as it does, before it goes inside.
+        /// </summary>
+        private void OnRequestSetFollowing(int entityId, bool following)
+        {
+            ref FieldEntityState state = ref m_FieldContext.EntityState(entityId);
+
+            if (!m_PartyBound)
+            {
+                state.Following = following ? FollowState.Following : FollowState.Stopped;
+
+                return;
+            }
+
+            if (!following)
+            {
+                if (state.Following == FollowState.GoingInside)
+                {
+                    OnRequestStopMovement(entityId);
+                    m_FieldContext.EntityState(entityId).Following = FollowState.Stopped;
+                    RestoreLeader();
+                }
+
+                // Behind rather than on the leader's spot: two solid bodies overlapping are pushed apart as one moves.
+                if (m_Followers.Follows(entityId) && !m_FollowerDriver.ShowsFollowers)
+                {
+                    FieldEntityComponents leader = m_Entities[m_PlayerEntityId];
+                    IMovementDriver       member = GetMovementDriver(entityId);
+                    Vector3               back   = -Vector3.ProjectOnPlane(FacingOf(leader), m_FieldModuleMonoBehaviour.Up).normalized;
+
+                    member.SetPosition(leader.Entity.transform.position + back * (m_FieldModuleMonoBehaviour.FollowerGap * SlotOf(entityId)));
+                    member.SetRotation(RotationOf(leader));
+                    MakeOrdinary(entityId);
+                }
+
+                m_FieldContext.EntityState(entityId).Following = FollowState.Stopped;
+
+                RefreshParty(true);
+
+                return;
+            }
+
+            if (state.Following != FollowState.Stopped)
+            {
+                return;
+            }
+
+            if (!m_FollowerDriver.ShowsFollowers && m_Followers.HasLeader && PlaysASlot(entityId) && entityId != m_PlayerEntityId)
+            {
+                state.Following = FollowState.GoingInside;
+
+                OnRequestSetEntitySolid(entityId, false);
+                OnRequestSetEntitySolid(m_PlayerEntityId, false);
+                OnRequestMoveEntity(entityId, new MoveEntityArgs(Vector3.zero, m_PlayerEntityId, 0f, MoveStyle.Walk));
+
+                return;
+            }
+
+            state.Following = FollowState.Following;
+
+            RefreshParty(true);
+        }
+
+        /// <summary>
+        /// Every other member in the field walks up to this entity, the leader too if this is not the leader, and once
+        /// all have arrived each follows the leader again from where it stands. Those kept inside the leader stay. Each
+        /// stops a gap further off than the one before, and every one taking part is passable until then, as a walk
+        /// blocked short of where it stops keeps trying.
+        /// </summary>
+        private void OnRequestJoinParty(int entityId)
+        {
+            int walking = 0;
+
+            m_FieldContext.EntityState(entityId).Joining = true;
+
+            OnRequestSetEntitySolid(entityId, false);
+
+            for (int slot = 0; slot < m_PartyStore.PartySize; slot++)
+            {
+                FieldEntityRuntime member = EntityInSlot(slot);
+
+                if (member == null || member.EntityId == entityId || m_Followers.Follows(member.EntityId) && !m_FollowerDriver.ShowsFollowers)
+                {
+                    continue;
+                }
+
+                m_FieldContext.EntityState(member.EntityId).Joining = true;
+
+                walking++;
+
+                OnRequestSetEntitySolid(member.EntityId, false);
+                OnRequestMoveEntity(member.EntityId, new MoveEntityArgs(Vector3.zero, entityId, m_FieldModuleMonoBehaviour.FollowerGap * walking, MoveStyle.Walk));
+            }
+
+            if (walking == 0)
+            {
+                FinishJoining();
+            }
+        }
+
+        private bool IsPartyJoining()
+        {
+            for (int i = 0; i < m_FieldContext.Entities.Count; i++)
+            {
+                if (m_FieldContext.EntityStateAt(i).Joining)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void FinishJoining()
+        {
+            IReadOnlyList<FieldEntityRuntime> entities = m_FieldContext.Entities;
+            int[]                             joined   = new int[entities.Count];
+            int                               count    = 0;
+
+            for (int i = 0; i < entities.Count; i++)
+            {
+                ref FieldEntityState state = ref m_FieldContext.EntityStateAt(i);
+
+                if (state.Joining)
+                {
+                    joined[count++] = entities[i].EntityId;
+                    state.Joining   = false;
+                }
+            }
+
+            for (int slot = 0; slot < m_PartyStore.PartySize; slot++)
+            {
+                FieldEntityRuntime member = EntityInSlot(slot);
+
+                if (member == null)
+                {
+                    continue;
+                }
+
+                if (m_FieldContext.EntityState(member.EntityId).Following == FollowState.GoingInside)
+                {
+                    OnRequestStopMovement(member.EntityId);
+                }
+
+                m_FieldContext.EntityState(member.EntityId).Following = FollowState.Following;
+            }
+
+            RefreshParty(false);
+
+            for (int i = 0; i < count; i++)
+            {
+                if (joined[i] != m_PlayerEntityId && !m_Followers.Follows(joined[i]))
+                {
+                    OnRequestSetEntitySolid(joined[i], true);
+                }
+            }
+
+            RestoreLeader();
+
+            if (m_Followers.HasLeader)
+            {
+                m_FollowerDriver.Gather(m_Followers);
+            }
+        }
+
+        // Solid again, as a member walking into it or the party joining up left it passable, once none is.
+        private void RestoreLeader()
+        {
+            if (m_PlayerEntityId == FieldEntity.NO_ENTITY)
+            {
+                return;
+            }
+
+            for (int i = 0; i < m_FieldContext.Entities.Count; i++)
+            {
+                ref FieldEntityState state = ref m_FieldContext.EntityStateAt(i);
+
+                if (state.Joining || state.Following == FollowState.GoingInside)
+                {
+                    return;
+                }
+            }
+
+            OnRequestSetEntitySolid(m_PlayerEntityId, true);
+        }
+
+        // A member walking back up to the leader goes inside as it arrives, and a party joining up follows again once
+        // all of its members have.
+        private void UpdateFollowing()
+        {
+            IReadOnlyList<FieldEntityRuntime> entities = m_FieldContext.Entities;
+            bool                              inside   = false;
+            bool                              joining  = false;
+            bool                              walking  = false;
+
+            for (int i = 0; i < entities.Count; i++)
+            {
+                ref FieldEntityState state  = ref m_FieldContext.EntityStateAt(i);
+                bool                 moving = IsEntityMoving(entities[i].EntityId);
+
+                if (state.Following == FollowState.GoingInside && !moving)
+                {
+                    state.Following = FollowState.Following;
+                    inside          = true;
+                }
+
+                joining |= state.Joining;
+                walking |= state.Joining && moving;
+            }
+
+            if (joining && !walking)
+            {
+                FinishJoining();
+            }
+            else if (inside)
+            {
+                RefreshParty(true);
+                RestoreLeader();
+            }
+        }
+
+        private void OnRequestResetFollowers()
+        {
+            if (m_Followers.HasLeader)
+            {
+                m_FollowerDriver.Reset(m_Followers);
+            }
+        }
+
+        private static bool SameFollowers(int[] followers, IReadOnlyList<int> following)
+        {
+            if (followers.Length != following.Count)
+            {
+                return false;
+            }
+
+            for (int i = 0; i < followers.Length; i++)
+            {
+                if (followers[i] != following[i])
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // Shown, or hidden inside the leader, as the driver has followers; passed through and not talked to either way. Its
+        // movement driver is made now, as the follower driver places it through one and only a moved entity has one.
+        private void StartFollowing(int entityId)
+        {
+            GetMovementDriver(entityId);
+            OnRequestSetEntityVisible(entityId, m_FollowerDriver.ShowsFollowers);
+            OnRequestSetEntitySolid(entityId, false);
+
+            if (m_Entities[entityId].InteractionTrigger != null)
+            {
+                OnRequestSetInteractionTriggerActive(entityId, false);
+            }
+        }
+
+        // Seen, solid and talked to again, as its body has it, at its own speed and no longer walking where the follower
+        // driver sent it, though a script's walk goes on.
+        private void MakeOrdinary(int entityId)
+        {
+            OnRequestSetEntityVisible(entityId, true);
+            OnRequestSetEntitySolid(entityId, true);
+
+            IMovementDriver driver = GetMovementDriver(entityId);
+
+            driver.SetMoveSpeed(OwnSpeedOf(entityId));
+
+            if (!m_Entities[entityId].HasMove)
+            {
+                driver.StopMove();
+            }
+        }
+
+        private float OwnSpeedOf(int entityId)
+        {
+            FieldEntityState state = m_FieldContext.EntityState(entityId);
+
+            return (state.Set & FieldEntityValues.MovementSpeed) != 0 ? state.MovementSpeed : WALK_SPEED;
         }
 
         private void SetPlayer(FieldEntityRuntime entity)
@@ -1166,10 +1588,8 @@ namespace RPGFramework.Field
             }
         }
 
-        private void InitialisePlayer()
+        private void InitialisePlayer(bool loaded)
         {
-            bool loaded = m_SavedPlayerPose.TryTakeAfterLoad(m_FieldModuleMonoBehaviour.Up, out Vector3 savedPosition, out Quaternion savedRotation);
-
             FieldEntityRuntime playerEntity = m_FieldContext.PlayerEntity;
 
             if (playerEntity == null)
@@ -1187,8 +1607,8 @@ namespace RPGFramework.Field
 
             if (loaded)
             {
-                playerFieldEntity.transform.position = savedPosition;
-                m_PlayerMovementDriver.SetRotation(savedRotation);
+                playerFieldEntity.transform.position = m_SavedPartyPoses.PositionOf(0);
+                m_PlayerMovementDriver.SetRotation(m_SavedPartyPoses.RotationOf(0, m_FieldModuleMonoBehaviour.Up));
             }
             else if (m_InitialPlayerSpawn == null)
             {
@@ -1202,6 +1622,64 @@ namespace RPGFramework.Field
             }
 
             SetCollisionTriggerPlayerEntityId(m_PlayerEntityId);
+        }
+
+        /// <summary>
+        /// The menu is where a save is made, so these are the poses a save holds, slot by slot: a member kept inside the
+        /// leader, or with no entity here, stands where the leader does.
+        /// </summary>
+        private void WritePartyPoses()
+        {
+            if (m_PlayerEntityId == FieldEntity.NO_ENTITY)
+            {
+                return;
+            }
+
+            FieldEntityComponents leader = m_Entities[m_PlayerEntityId];
+
+            for (int slot = 0; slot < m_SavedPartyPoses.Count; slot++)
+            {
+                FieldEntityRuntime    member = EntityInSlot(slot);
+                FieldEntityComponents stands = member == null || m_Followers.Follows(member.EntityId) && !m_FollowerDriver.ShowsFollowers
+                                                   ? leader
+                                                   : m_Entities[member.EntityId];
+
+                m_SavedPartyPoses.Write(slot, stands.Entity.transform.position, FacingOf(stands), m_FieldModuleMonoBehaviour.Up, m_FieldModuleMonoBehaviour.North);
+            }
+        }
+
+        /// <summary>
+        /// Entering a field, the followers start where they follow from; after a load, each member stands where the
+        /// save holds it and goes on from there, so nobody starts on the leader.
+        /// </summary>
+        private void PlaceFollowers(bool loaded)
+        {
+            if (!m_Followers.HasLeader)
+            {
+                return;
+            }
+
+            if (!loaded)
+            {
+                m_FollowerDriver.Reset(m_Followers);
+
+                return;
+            }
+
+            for (int slot = 1; slot < m_SavedPartyPoses.Count; slot++)
+            {
+                FieldEntityRuntime member = EntityInSlot(slot);
+
+                if (member != null)
+                {
+                    IMovementDriver driver = GetMovementDriver(member.EntityId);
+
+                    driver.SetPosition(m_SavedPartyPoses.PositionOf(slot));
+                    driver.SetRotation(m_SavedPartyPoses.RotationOf(slot, m_FieldModuleMonoBehaviour.Up));
+                }
+            }
+
+            m_FollowerDriver.Gather(m_Followers);
         }
 
         private async Task ResumeFieldAsync()
@@ -1228,7 +1706,7 @@ namespace RPGFramework.Field
 
             m_PartyBound = true;
 
-            FindPlayer();
+            RefreshParty(false);
 
             IReadOnlyList<FieldEntityRuntime> entities = m_FieldContext.Entities;
 
@@ -1249,6 +1727,12 @@ namespace RPGFramework.Field
                 }
 
                 ApplyEntityState(entityId, m_FieldContext.EntityState(entityId).Set);
+            }
+
+            // The followers go on from where they stood as the field was left.
+            if (m_Followers.HasLeader)
+            {
+                m_FollowerDriver.Gather(m_Followers);
             }
 
             for (int i = 0; i < m_FieldContext.BlockerCount; i++)
@@ -1403,28 +1887,28 @@ namespace RPGFramework.Field
         {
             m_PartyStore.AddToParty(character);
 
-            FindPlayer();
+            RefreshParty(true);
         }
 
         private void OnRequestRemoveFromParty(ulong character)
         {
             m_PartyStore.RemoveFromParty(character);
 
-            FindPlayer();
+            RefreshParty(true);
         }
 
         private void OnRequestSetParty(ulong[] characters)
         {
             m_PartyStore.SetParty(characters);
 
-            FindPlayer();
+            RefreshParty(true);
         }
 
         private void OnRequestSetCharacterJoined(ulong character, bool joined)
         {
             m_PartyStore.SetJoined(character, joined);
 
-            FindPlayer();
+            RefreshParty(true);
         }
 
         // The entity playing the character in a party slot, as the player plays the leader's; a slot past the party, an empty
@@ -1588,7 +2072,7 @@ namespace RPGFramework.Field
         {
             m_FieldContext.EntityState(entityId).Character = character;
 
-            FindPlayer();
+            RefreshParty(true);
         }
 
         /// <summary>
@@ -2630,7 +3114,7 @@ namespace RPGFramework.Field
 
             if (entity.MovementDriver == null)
             {
-                movementDriver = MovementDriverFactory.Create(entity.Entity.gameObject, 3f, m_Blockers, m_Dimension, m_WalkableTilemap);
+                movementDriver = MovementDriverFactory.Create(entity.Entity.gameObject, WALK_SPEED, m_Blockers, m_Dimension, m_WalkableTilemap);
                 entity.SetMovementDriver(movementDriver);
             }
 

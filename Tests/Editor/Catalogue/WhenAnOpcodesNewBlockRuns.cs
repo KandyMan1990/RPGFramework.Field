@@ -46,6 +46,7 @@ namespace RPGFramework.Field.Tests.Catalogue
             m_Field.Vm.GetCountdown             = NoTimeLeft;
             m_Field.Vm.StartWaitingForButton    = AlreadyPressed;
             m_Field.Vm.GetPartyMemberEntity     = NoOne;
+            m_Field.Vm.IsPartyJoining           = Never;
 
             // Entity 0, which a new block's entity arguments name.
             m_Field.AddEntity(0, new byte[1], m_Field.Add(new Script().Return()));

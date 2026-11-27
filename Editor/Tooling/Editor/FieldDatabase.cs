@@ -343,6 +343,13 @@ namespace RPGFramework.Field.Editor
 
                 IVariableMap variableMap = map;
 
+                if (variableMap.TryGetVariable(FieldVariables.PARTY_POSES, out VariableDefinition poses) &&
+                    variableMap.TryGetVariable(CoreVariables.PARTY, out VariableDefinition party) &&
+                    poses.Count != party.Count)
+                {
+                    problems.Add($"Variable map '{map.name}': '{FieldVariables.PARTY_POSES}' holds {poses.Count} records but '{CoreVariables.PARTY}' has {party.Count} slots, so a save would keep the wrong members' poses. Give it a record a slot in the Variable Map inspector");
+                }
+
                 if (!variableMap.TryGetVariable(FieldVariables.CURRENT_FIELD, out VariableDefinition field) ||
                     !variableMap.TryGetVariable(FieldVariables.CURRENT_SPAWN, out VariableDefinition spawn))
                 {

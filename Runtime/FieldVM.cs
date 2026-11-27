@@ -26,6 +26,10 @@ namespace RPGFramework.Field
         internal event Action<ulong, bool>                     RequestSetCharacterJoined;
         internal Func<ulong, bool>                             HasCharacterJoined;
         internal Func<byte, int>                               GetPartyMemberEntity;
+        internal event Action<int>                             RequestJoinParty;
+        internal Func<bool>                                    IsPartyJoining;
+        internal event Action<int, bool>                       RequestSetFollowing;
+        internal event Action                                  RequestResetFollowers;
         internal Func<bool>                                    IsMusicPlaying;
         internal event Action<float, float>                    RequestMusicVolume;
         internal event Action<float, float, float>             RequestMusicVolumeFrom;
@@ -426,10 +430,9 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.SetPartyCharacter, SetPartyCharacterOpcodeHandler },
                        { FieldScriptOpCode.LockInput, LockInputOpcodeHandler },
                        // { FieldScriptOpCode.SetRunningEnabled, SetRunningEnabledOpcodeHandler },
-                       // { FieldScriptOpCode.JoinPartyToLeader, JoinPartyToLeaderOpcodeHandler },
-                       // { FieldScriptOpCode.SplitPartyFromLeader, SplitPartyFromLeaderOpcodeHandler },
-                       // { FieldScriptOpCode.SetFollowerEnabled, SetFollowerEnabledOpcodeHandler },
-                       // { FieldScriptOpCode.ResetFollowerTrail, ResetFollowerTrailOpcodeHandler },
+                       { FieldScriptOpCode.JoinParty, JoinPartyOpcodeHandler },
+                       { FieldScriptOpCode.SetFollowing, SetFollowingOpcodeHandler },
+                       { FieldScriptOpCode.ResetFollowers, ResetFollowersOpcodeHandler },
                        { FieldScriptOpCode.Visibility, VisibilityOpcodeHandler },
                        { FieldScriptOpCode.EntityInField, EntityInFieldOpcodeHandler },
                        { FieldScriptOpCode.EntitySolidity, EntitySolidityOpcodeHandler },
@@ -1867,6 +1870,25 @@ namespace RPGFramework.Field
         {
             bool inputLocked = ctx.ReadBool();
             RequestInputLock?.Invoke(inputLocked);
+        }
+
+        private void JoinPartyOpcodeHandler(FieldScriptContext ctx)
+        {
+            RequestJoinParty?.Invoke(ctx.EntityId);
+
+            ctx.Block(new WaitUntilBlock(() => !IsPartyJoining()));
+        }
+
+        private void SetFollowingOpcodeHandler(FieldScriptContext ctx)
+        {
+            bool following = ctx.ReadBool();
+
+            RequestSetFollowing?.Invoke(ctx.EntityId, following);
+        }
+
+        private void ResetFollowersOpcodeHandler(FieldScriptContext ctx)
+        {
+            RequestResetFollowers?.Invoke();
         }
 
         /// <summary>

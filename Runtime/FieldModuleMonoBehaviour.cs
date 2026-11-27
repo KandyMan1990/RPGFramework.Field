@@ -22,6 +22,7 @@ namespace RPGFramework.Field
         public bool             VisibleWhileSuspended  => m_VisibleWhileSuspended;
         public ulong            FootstepSound          => m_FootstepSound;
         public ulong            LadderSound            => m_LadderSound;
+        public float            FollowerGap            => m_FollowerGap;
         public float            FootstepFarDistance    => m_FootstepFarDistance;
 
         /// <summary>
@@ -51,6 +52,25 @@ namespace RPGFramework.Field
         [SerializeField]
         [Min(0f)]
         private float m_InteractionHeight = 2f;
+
+        [Tooltip("How the party's other members follow the leader: hidden inside it, on its path, each a gap behind the one before, or around it, each walking its own way to a spot behind it. A game binding its own follower driver in the field scene's installer replaces it.")]
+        [SerializeField]
+        private FollowerStyle m_Followers = FollowerStyle.OnTheLeadersPath;
+
+        [Tooltip("On the leader's path: how far behind the one before each member walks, in units; in a tile field, a tile's size, so they stand a tile apart.")]
+        [SerializeField]
+        [Min(0.1f)]
+        private float m_FollowerGap = 1f;
+
+        [Tooltip("Around the leader: how far behind it each member's spot is, in units, spread to either side; the third and fourth twice as far.")]
+        [SerializeField]
+        [Min(0.1f)]
+        private float m_FollowerDistance = 1.5f;
+
+        [Tooltip("Around the leader: how far from its spot a member may fall, round a corner or after a script has moved the leader, before it is put there.")]
+        [SerializeField]
+        [Min(1f)]
+        private float m_FollowerCatchUp = 12f;
 
         [SerializeField]
         private InputAdapter m_InputAdapter;
@@ -100,7 +120,21 @@ namespace RPGFramework.Field
             sceneContainer.BindSingletonIfNotRegistered<IFieldGameOpCodeDatabase, NullFieldGameOpCodeDatabase>();
             sceneContainer.BindSingletonIfNotRegistered<IFieldEncounterStore, FieldEncounterStore>();
             sceneContainer.BindSingletonIfNotRegistered<IFieldEncounterDriver, RandomFieldEncounterDriver>();
+            sceneContainer.BindSingletonFromInstanceIfNotRegistered(FollowerDriver());
             sceneContainer.BindSingletonIfNotRegistered<IFieldModule, FieldModule>();
+        }
+
+        private IFollowerDriver FollowerDriver()
+        {
+            switch (m_Followers)
+            {
+                case FollowerStyle.InsideTheLeader:
+                    return new InsideTheLeaderFollowerDriver();
+                case FollowerStyle.AroundTheLeader:
+                    return new AroundTheLeaderFollowerDriver(m_FollowerDistance, m_FollowerCatchUp);
+                default:
+                    return new PathFollowerDriver(m_FollowerGap);
+            }
         }
     }
 }

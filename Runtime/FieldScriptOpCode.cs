@@ -1057,11 +1057,17 @@ namespace RPGFramework.Field
         [Argument(0, "locked", ArgumentType.Bool)]
         LockInput = 0x0501,
 
-        SetRunningEnabled    = 0x0502, // bool enabled
-        JoinPartyToLeader    = 0x0503,
-        SplitPartyFromLeader = 0x0504,
-        SetFollowerEnabled   = 0x0505, // byte partySlot, bool following
-        ResetFollowerTrail   = 0x0506, // forget the path followers are walking, after the leader is moved
+        SetRunningEnabled = 0x0502, // bool enabled
+
+        [FieldOpCode("JOIN_PARTY", ArgumentLayout.Sequential, Summary = "Gather the party at this entity: every other member in the field walks up to it, the leader too if this is not the leader, and the script waits until all arrive; then every member follows the leader again from where it stands. Members kept inside the leader stay there", StopsInit = true, NeedsBody = true)]
+        JoinParty = 0x0503,
+
+        [FieldOpCode("SET_FOLLOWING", ArgumentLayout.Sequential, Summary = "Stop this entity following the leader, an ordinary entity again where it stands, or have it follow again. One kept inside the leader steps out a gap behind it, and walks back up to it to go inside again", NeedsBody = true)]
+        [Argument(0, "following", ArgumentType.Bool)]
+        SetFollowing = 0x0505,
+
+        [FieldOpCode("RESET_FOLLOWERS", ArgumentLayout.Sequential, Summary = "Put every following member at once where it starts following from, as on entering the field, after a script has moved the leader")]
+        ResetFollowers = 0x0506,
 
         [FieldOpCode("VISIBILITY", ArgumentLayout.Sequential, Summary = "Show or hide this entity", NeedsBody = true)]
         [Argument(0, "isVisible", ArgumentType.Bool)]
