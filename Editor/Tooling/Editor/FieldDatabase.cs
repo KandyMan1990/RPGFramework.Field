@@ -65,6 +65,25 @@ namespace RPGFramework.Field.Editor
         public List<FieldDefinitionAuthoring> Fields => m_Fields;
 
         /// <summary>
+        /// Whether a listed field already has this name, ignoring case as a bundle's name does, so a new field named
+        /// like it would be refused by export.
+        /// </summary>
+        internal bool HasFieldNamed(string name)
+        {
+            for (int i = 0; i < m_Fields.Count; i++)
+            {
+                GameObject prefab = m_Fields[i].Prefab;
+
+                if (prefab != null && string.Equals(prefab.name, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
         /// <see cref="FieldExport.LayoutHash" /> of the variable map the fields were last exported against.
         /// </summary>
         internal ulong ExportedLayoutHash => m_ExportedLayoutHash;
@@ -211,6 +230,8 @@ namespace RPGFramework.Field.Editor
             List<string>    arenaNames       = ArenaNames.Gather();
             List<string>    encounterNames   = EncounterNames.Gather();
 
+            ValidateFieldNames(m_Fields, problems);
+
             for (int i = 0; i < m_Fields.Count; i++)
             {
                 GameObject prefab = m_Fields[i].Prefab;
@@ -310,6 +331,39 @@ namespace RPGFramework.Field.Editor
             string[] found = problems.ToArray();
 
             return found;
+        }
+
+        /// <summary>
+        /// A field is its prefab's name: the database keys it by the name's hash and builds its bundle under the name,
+        /// which a bundle's name holds in lower case. Two entries named alike, in any case, would be one bundle, and
+        /// the same prefab listed twice one field built twice.
+        /// </summary>
+        internal static void ValidateFieldNames(List<FieldDefinitionAuthoring> fields, List<string> problems)
+        {
+            Dictionary<string, GameObject> named = new Dictionary<string, GameObject>(fields.Count, StringComparer.OrdinalIgnoreCase);
+
+            for (int i = 0; i < fields.Count; i++)
+            {
+                GameObject prefab = fields[i].Prefab;
+
+                if (prefab == null)
+                {
+                    continue;
+                }
+
+                if (!named.TryGetValue(prefab.name, out GameObject other))
+                {
+                    named.Add(prefab.name, prefab);
+                }
+                else if (other == prefab)
+                {
+                    problems.Add($"{prefab.name} is listed twice in the Field Designer, so it would be built twice and be one field in the database. Delete one of its entries");
+                }
+                else
+                {
+                    problems.Add($"Two fields are named {other.name} and {prefab.name}, alike once case is ignored, as it is in a bundle's name, so they would be built into one bundle and be one field in the database. Rename one");
+                }
+            }
         }
 
         /// <summary>

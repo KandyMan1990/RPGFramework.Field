@@ -65,6 +65,19 @@ A field is a prefab whose root has **`FieldEntities`**: whether the field is 2D 
 root sit the entities' bodies, spawn points, blockers, cameras and scenery. A field is loaded whole, from its own bundle: large
 areas aren't streamed.
 
+**A new field** starts from one of three shapes: **2D** (walked freely), **2D tiles** and **3D**. Make one with the Field
+Designer's **New Field…** button, which also lists it, or with **Assets > Create > RPG Framework > Field > 2D Field**,
+**2D Tile Field** or **3D Field**, which makes it in the selected folder. Every shape starts with a fixed camera and
+spawn point 0.
+
+- **2D:** an empty **Ground** and **Walls** tilemap to paint, the walls stopping the player.
+- **2D tiles:** the same, but the ground is a Walkable Tilemap and the walls are only drawn. Paint the tile under spawn
+  point 0 before exporting, since a spawn point needs a tile to stand on.
+- **3D:** nothing else, as 3D has no ground to walk on yet.
+
+A field's name is its prefab's: scripts, saves and its bundle know it by that name, so no two fields may share one,
+even in a different case.
+
 **A tile field** is a 2D field with a **Walkable Tilemap** component on one of its tilemaps (GameObject > RPG Framework
 > Field > Walkable Tilemap makes one): every character in it walks a tile at a time on that tilemap's tiles, in the four
 directions of its grid, as the SNES-era games do. A 2D field without one is walked freely, sliding along what it meets.
@@ -183,7 +196,13 @@ script in the field can switch any of its effects.
 
 ### The Field Designer
 
-**RPG Framework > Field Designer Window** lists your game's fields. For each one you set:
+**RPG Framework > Field Designer Window** lists your game's fields. To start one:
+
+- **New Field…** makes a field of the shape picked beside it (Fields, above), asks for its name and folder, then lists
+  it and saves the list.
+- **Add New Field Entry** lists a prefab you made yourself, chosen on its Prefab tab.
+
+For each field you set:
 
 - **Prefab:** which prefab the field is, and its **exit and entry transitions** — what covers the screen as the player
   leaves for another field, and what reveals this one as they arrive — or the game's defaults.

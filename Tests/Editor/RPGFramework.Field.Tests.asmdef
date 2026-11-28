@@ -9,6 +9,7 @@
         "RPGFramework.Field.Editor",
         "RPGFramework.Field.SharedTypes",
         "RPGFramework.Hashing",
+        "RPGFramework.Localisation.Editor",
         "UnityEngine.TestRunner",
         "Unity.Cinemachine"
     ],

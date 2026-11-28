@@ -25,16 +25,7 @@ namespace RPGFramework.Field.Editor
         [MenuItem(MENU + "2D Fixed", false, MENU_PRIORITY)]
         private static void Create2DFixed(MenuCommand command)
         {
-            GameObject        context = command.context as GameObject;
-            FieldEntities     field   = FieldEntityBodyBuilder.FindField(context);
-            Bounds            area    = Area2D(field);
-            CinemachineCamera camera  = NewCamera("Fixed Camera", null, field);
-
-            camera.Lens.OrthographicSize = ORTHOGRAPHIC_SIZE_2D;
-
-            FieldEntityBodyBuilder.Place(camera.gameObject, context, field, "Create 2D Fixed Camera");
-
-            camera.transform.SetPositionAndRotation(area.center + Vector3.back * DISTANCE_2D, Quaternion.identity);
+            CreateFixed(command, "Create 2D Fixed Camera");
         }
 
         [MenuItem(MENU + "2D Follow", false, MENU_PRIORITY)]
@@ -68,13 +59,7 @@ namespace RPGFramework.Field.Editor
         [MenuItem(MENU + "3D Fixed", false, MENU_PRIORITY)]
         private static void Create3DFixed(MenuCommand command)
         {
-            GameObject        context = command.context as GameObject;
-            FieldEntities     field   = FieldEntityBodyBuilder.FindField(context);
-            CinemachineCamera camera  = NewCamera("Fixed Camera", null, field);
-
-            FieldEntityBodyBuilder.Place(camera.gameObject, context, field, "Create 3D Fixed Camera");
-
-            LookFromSceneView(camera);
+            CreateFixed(command, "Create 3D Fixed Camera");
         }
 
         [MenuItem(MENU + "3D Follow", false, MENU_PRIORITY)]
@@ -124,6 +109,38 @@ namespace RPGFramework.Field.Editor
             FieldEntities field = FieldEntityBodyBuilder.FindField(Selection.activeGameObject);
 
             return field != null && field.Dimension == dimension;
+        }
+
+        /// <summary>
+        /// A fixed camera of the field's dimension under <paramref name="parent" />: in 2D over the tilemaps' centre, in
+        /// 3D from where the scene view looks.
+        /// </summary>
+        internal static CinemachineCamera BuildFixed(FieldEntities field, GameObject parent)
+        {
+            CinemachineCamera camera = NewCamera("Fixed Camera", parent, field);
+
+            if (field.Dimension == FieldDimension.TwoD)
+            {
+                camera.Lens.OrthographicSize = ORTHOGRAPHIC_SIZE_2D;
+
+                camera.transform.SetPositionAndRotation(Area2D(field).center + Vector3.back * DISTANCE_2D, Quaternion.identity);
+            }
+            else
+            {
+                LookFromSceneView(camera);
+            }
+
+            return camera;
+        }
+
+        private static void CreateFixed(MenuCommand command, string undoName)
+        {
+            GameObject        context = command.context as GameObject;
+            FieldEntities     field   = FieldEntityBodyBuilder.FindField(context);
+            CinemachineCamera camera  = BuildFixed(field, FieldEntityBodyBuilder.ParentFor(context, field));
+
+            Undo.RegisterCreatedObjectUndo(camera.gameObject, undoName);
+            Selection.activeGameObject = camera.gameObject;
         }
 
         /// <summary>A Cinemachine camera named for scripts by the next id free in the field.</summary>

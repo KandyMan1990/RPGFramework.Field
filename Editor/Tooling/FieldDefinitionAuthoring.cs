@@ -12,5 +12,14 @@ namespace RPGFramework.Field.Editor
         public string                   LocationName;
         public string                   ExitTransition;
         public string                   EntryTransition;
+
+        internal FieldDefinitionAuthoring()
+        {
+            Prefab             = null;
+            LocalisationSheets = Array.Empty<LocalisationSheetAsset>();
+            LocationName       = string.Empty;
+            ExitTransition     = string.Empty;
+            EntryTransition    = string.Empty;
+        }
     }
 }

@@ -318,7 +318,7 @@ namespace RPGFramework.Field.Editor
                 {
                     FieldDefinitionAuthoring field = fieldDesignerData.FieldDatabase.Fields[j];
 
-                    if (field.Prefab.name == fieldName)
+                    if (field.Prefab != null && field.Prefab.name == fieldName)
                     {
                         ulong hash = Fnv1a64.Hash(fieldName);
 

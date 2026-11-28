@@ -4,6 +4,10 @@
         <ui:VisualElement name="LeftColumn" style="width: 25%;">
             <ui:Label text="Fields" name="FieldsLabel" style="-unity-text-align: upper-center; background-color: rgb(43, 43, 43);"/>
             <ui:ListView name="FieldsContainer" show-border="true" show-alternating-row-backgrounds="All" reorderable="true" style="width: 100%; height: 100%;"/>
+            <ui:VisualElement name="NewFieldRow" style="flex-direction: row; flex-shrink: 0;">
+                <ui:DropdownField name="NewFieldShape" style="width: 35%;"/>
+                <ui:Button text="New Field…" name="NewFieldButton" style="flex-grow: 1;"/>
+            </ui:VisualElement>
             <ui:Button text="Add New Field Entry" name="AddFieldButton"/>
             <ui:Button text="Delete Selected Field Entry" name="DeleteFieldButton"/>
             <ui:Button text="Save Database" name="SaveButton"/>

@@ -121,6 +121,20 @@ namespace RPGFramework.Field.Editor
             return blocker;
         }
 
+        /// <summary>A spawn point under the field's root, at its origin, with the next free id.</summary>
+        internal static SpawnPoint BuildSpawnPoint(FieldEntities field)
+        {
+            int id = SpawnPoint.NextId(field.transform, null);
+
+            GameObject spawnObject = new GameObject($"SpawnPoint{id}");
+            spawnObject.transform.SetParent(field.transform, false);
+
+            SpawnPoint spawnPoint = spawnObject.AddComponent<SpawnPoint>();
+            spawnPoint.SetId(id);
+
+            return spawnPoint;
+        }
+
         /// <summary>
         /// An effect under the body of the entity it belongs to, with a Particle System to start from, which the author
         /// can change or swap for a VFX Graph.
@@ -454,14 +468,11 @@ namespace RPGFramework.Field.Editor
         [MenuItem(MENU + "Spawn Point", false, MENU_PRIORITY)]
         private static void CreateSpawnPoint(MenuCommand command)
         {
-            GameObject    context = command.context as GameObject;
-            FieldEntities field   = FindField(context);
-            int           id      = SpawnPoint.NextId(field.transform, null);
+            GameObject    context    = command.context as GameObject;
+            FieldEntities field      = FindField(context);
+            SpawnPoint    spawnPoint = BuildSpawnPoint(field);
 
-            GameObject spawnObject = new GameObject($"SpawnPoint{id}");
-            spawnObject.AddComponent<SpawnPoint>().SetId(id);
-
-            Place(spawnObject, context, field, "Create Spawn Point");
+            Place(spawnPoint.gameObject, context, field, "Create Spawn Point");
         }
 
         [MenuItem(MENU + "Walkable Tilemap", false, MENU_PRIORITY)]
@@ -548,12 +559,16 @@ namespace RPGFramework.Field.Editor
         /// </summary>
         internal static void Place(GameObject created, GameObject context, FieldEntities field, string undoName)
         {
-            GameObject parent = context != null && context.GetComponentInParent<FieldEntities>(true) == field ? context : field.gameObject;
-
-            GameObjectUtility.SetParentAndAlign(created, parent);
+            GameObjectUtility.SetParentAndAlign(created, ParentFor(context, field));
 
             Undo.RegisterCreatedObjectUndo(created, undoName);
             Selection.activeGameObject = created;
+        }
+
+        /// <summary>The object right-clicked if it is in this field, otherwise the field's root.</summary>
+        internal static GameObject ParentFor(GameObject context, FieldEntities field)
+        {
+            return context != null && context.GetComponentInParent<FieldEntities>(true) == field ? context : field.gameObject;
         }
     }
 }

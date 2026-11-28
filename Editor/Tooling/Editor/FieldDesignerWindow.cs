@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using RPGFramework.Localisation.Editor;
 using UnityEditor;
@@ -28,6 +29,7 @@ namespace RPGFramework.Field.Editor
         private List<LocalisationSheetAsset> m_LocalisationSheetAssets;
 
         private ModalWindow   m_Window;
+        private DropdownField m_NewFieldShapeField;
         private ListView      m_FieldsContainerListView;
         private VisualElement m_PrefabViewer;
         private VisualElement m_TextViewer;
@@ -139,6 +141,14 @@ namespace RPGFramework.Field.Editor
             Button saveButton = rootVisualElement.Q<Button>("SaveButton");
             saveButton.RegisterCallback<ClickEvent>(_ => m_FieldDesignerData.Save());
 
+            // In the order of FieldShape, which the index is cast to.
+            m_NewFieldShapeField         = rootVisualElement.Q<DropdownField>("NewFieldShape");
+            m_NewFieldShapeField.choices = new List<string> { "2D", "2D tiles", "3D" };
+            m_NewFieldShapeField.index   = (int)(EditorSettings.defaultBehaviorMode == EditorBehaviorMode.Mode2D ? FieldShape.TwoD : FieldShape.ThreeD);
+
+            Button newFieldButton = rootVisualElement.Q<Button>("NewFieldButton");
+            newFieldButton.RegisterCallback<ClickEvent>(NewFieldButtonCallback);
+
             Button addFieldButton = rootVisualElement.Q<Button>("AddFieldButton");
             addFieldButton.RegisterCallback<ClickEvent>(AddFieldButtonCallback);
 
@@ -189,6 +199,75 @@ namespace RPGFramework.Field.Editor
         {
             m_FieldDesignerData.Fields.Add(new FieldDefinitionAuthoring());
             m_FieldsContainerListView.RefreshItems();
+        }
+
+        private void NewFieldButtonCallback(ClickEvent e)
+        {
+            string path = EditorUtility.SaveFilePanelInProject("New Field", NewFieldName(), "prefab", "Name the new field: scripts, saves and its bundle know it by this name.", NewFieldFolder());
+
+            if (path.Length == 0)
+            {
+                return;
+            }
+
+            AddNewField(path, (FieldShape)m_NewFieldShapeField.index);
+        }
+
+        /// <summary>
+        /// The new field's prefab, listed and selected, with the list saved at once: the prefab is on disk already, and
+        /// an entry lost with the editor would leave it unlisted.
+        /// </summary>
+        private void AddNewField(string path, FieldShape shape)
+        {
+            string name = Path.GetFileNameWithoutExtension(path);
+
+            if (AssetDatabase.AssetPathExists(path))
+            {
+                EditorUtility.DisplayDialog("New Field", $"{path} exists already. Pick another name, or list that prefab with Add New Field Entry.", "OK");
+                return;
+            }
+
+            if (m_FieldDesignerData.FieldDatabase.HasFieldNamed(name))
+            {
+                EditorUtility.DisplayDialog("New Field", $"A field named {name} is listed already, once case is ignored as it is in a bundle's name. Pick another name.", "OK");
+                return;
+            }
+
+            FieldDefinitionAuthoring field = new FieldDefinitionAuthoring();
+            field.Prefab = FieldRootBuilder.CreatePrefab(path, shape);
+
+            m_FieldDesignerData.Fields.Add(field);
+            m_FieldDesignerData.Save();
+
+            m_FieldsContainerListView.RefreshItems();
+            m_FieldsContainerListView.SetSelection(m_FieldDesignerData.Fields.Count - 1);
+        }
+
+        private string NewFieldName()
+        {
+            string name = FieldRootBuilder.DEFAULT_NAME;
+
+            for (int i = 2; m_FieldDesignerData.FieldDatabase.HasFieldNamed(name); i++)
+            {
+                name = $"{FieldRootBuilder.DEFAULT_NAME}{i}";
+            }
+
+            return name;
+        }
+
+        /// <summary>The selected field's folder, else the last listed one's: a project's fields need not share one.</summary>
+        private string NewFieldFolder()
+        {
+            List<FieldDefinitionAuthoring> fields   = m_FieldDesignerData.Fields;
+            int                            selected = m_FieldsContainerListView.selectedIndex;
+            GameObject                     prefab   = selected >= 0 ? fields[selected].Prefab : null;
+
+            for (int i = fields.Count - 1; prefab == null && i >= 0; i--)
+            {
+                prefab = fields[i].Prefab;
+            }
+
+            return prefab != null ? Path.GetDirectoryName(AssetDatabase.GetAssetPath(prefab)) : "Assets";
         }
 
         private void DeleteFieldButtonCallback(ClickEvent e)
