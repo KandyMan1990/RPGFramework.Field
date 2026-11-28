@@ -334,8 +334,9 @@ namespace RPGFramework.Field.Editor
                 return;
             }
 
-            m_FieldDesignerData.FieldDatabase.BuildScriptFile(path, filename, namespaceForScript);
-            m_FieldDesignerData.FieldDatabase.BuildAssetBundles();
+            bool scriptWritten = m_FieldDesignerData.FieldDatabase.BuildScriptFile(path, filename, namespaceForScript);
+
+            m_FieldDesignerData.FieldDatabase.BuildAssetBundles(scriptWritten);
             m_FieldDesignerData.Save();
         }
 

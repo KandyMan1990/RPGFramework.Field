@@ -216,7 +216,9 @@ shake moves the Scene view until you press it again, and a vibration runs a conn
 - a scroll in a field whose camera does not follow, or onto an entity with no body.
 
 It then writes **`FieldDatabase.cs`**, which maps each field to its bundle, sheets and location name; it is generated,
-so don't edit it, and as it is C#, a field can't be added without a new build. It builds each field's asset bundle and
+so don't edit it, and as it is C#, a field can't be added without a new build. It is written only when that changes — a
+field added, removed or renamed, or its sheets, location name or transitions — so an export that changes none of them
+leaves the file alone and compiles nothing. It builds each field's asset bundle and
 records the variable map's layout and the table of opcodes. **A player build is refused if the variable map or the
 opcodes — their values or how their arguments are written — the framework's or your own, have changed since the last
 export**, because compiled scripts address variables where they were and hold the opcodes' values and arguments as
