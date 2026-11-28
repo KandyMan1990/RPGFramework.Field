@@ -1114,6 +1114,7 @@ namespace RPGFramework.Field.Editor
             // An array is offered at its first element, and a record by its fields; an index is then edited in the text.
             IVariableMap                      variableMap = m_VariableMap;
             IReadOnlyList<VariableDefinition> variables   = variableMap.Variables;
+            IListedVariablePaths              listed      = new ListedVariablePaths();
 
             for (int i = 0; i < variables.Count; i++)
             {
@@ -1125,7 +1126,8 @@ namespace RPGFramework.Field.Editor
                 }
 
                 string label = $"{variable.Bank}/{variable.Name}{DescribeCount(variable.Count)}";
-                string token = $"${variable.Name}{FirstElement(variable.Count)}";
+                string path  = listed.Of(variable, 0);
+                string token = $"${path}";
 
                 if (!variable.IsRecord)
                 {
@@ -1149,7 +1151,8 @@ namespace RPGFramework.Field.Editor
                         continue;
                     }
 
-                    string fieldToken = $"{token}.{field.Name}{FirstElement(field.Count)}";
+                    string fieldPath  = listed.Of(variable, 0, field, 0);
+                    string fieldToken = $"${fieldPath}";
 
                     menu.AppendAction($"{label}/{field.Name}{DescribeCount(field.Count)}", _ => Set(block, argumentIndex, fieldToken, true));
                     offered++;
@@ -1174,13 +1177,6 @@ namespace RPGFramework.Field.Editor
             string description = count > 1 ? $"[{count}]" : string.Empty;
 
             return description;
-        }
-
-        private static string FirstElement(int count)
-        {
-            string element = count > 1 ? "[0]" : string.Empty;
-
-            return element;
         }
 
         /// <summary>
