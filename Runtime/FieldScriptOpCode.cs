@@ -1,5 +1,6 @@
-﻿using RPGFramework.Audio.Music;
+using RPGFramework.Audio.Music;
 using RPGFramework.Battle.SharedTypes;
+using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Input;
 using RPGFramework.Core.Memory;
 using RPGFramework.Field.FieldVmArgs;
@@ -1002,6 +1003,11 @@ namespace RPGFramework.Field
         [Argument(6, "cancel",      ArgumentType.CancelAnswer, Description = "the answer cancel moves the cursor to, which the player still confirms; None for none")]
         [Argument(7, "answers",     ArgumentType.LocalisationKeyList)]
         AskPlayerAt = 0x0314,
+
+        [FieldOpCode("SET_MESSAGE_SKIP", ArgumentLayout.Sequential, Summary = "Choose whether a press finishes the typing of a dialogue channel's messages and questions early, up to their next wait, until the field unloads")]
+        [Argument(0, "channel", ArgumentType.DialogueChannel)]
+        [Argument(1, "skip",    ArgumentType.Byte, EnumType = typeof(MessageSkip), Description = "GamesChoice gives the channel back to the game's own; a window the player does not answer always types at its speed")]
+        SetMessageSkip = 0x0315,
 
         // Party and inventory (0x0400)
 

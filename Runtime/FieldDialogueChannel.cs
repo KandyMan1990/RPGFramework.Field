@@ -6,8 +6,9 @@ using UnityEngine;
 namespace RPGFramework.Field
 {
     /// <summary>
-    /// One of a field's dialogue windows. A channel keeps its rectangle, style and any fixed speed for every message
-    /// shown on it, so a script sets them once and then only names the channel. It shows one thing at a time.
+    /// One of a field's dialogue windows. A channel keeps its rectangle, style, any fixed speed and whether a press
+    /// finishes its typing for every message shown on it, so a script sets them once and then only names the channel.
+    /// It shows one thing at a time.
     /// </summary>
     internal sealed class FieldDialogueChannel
     {
@@ -19,6 +20,11 @@ namespace RPGFramework.Field
         /// The speed <c>SET_MESSAGE_SPEED</c> fixed, in characters a second, or 0 for the player's message speed.
         /// </summary>
         internal float CharactersPerSecond;
+
+        /// <summary>
+        /// Whether a press finishes the typing, as <c>SET_MESSAGE_SKIP</c> last said: the game's choice until it does.
+        /// </summary>
+        internal MessageSkip Skip;
 
         /// <summary>
         /// Whether the next window on this channel is sized to its text at <see cref="FitPosition" /> rather than

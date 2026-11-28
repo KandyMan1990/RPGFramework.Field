@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using RPGFramework.Battle.SharedTypes;
 using RPGFramework.Core;
@@ -118,6 +118,7 @@ namespace RPGFramework.Field
         internal event Action<byte, DialogueWindowStyle>       RequestSetDialogueWindowStyle;
         internal event Action<byte, int>                       RequestSetMessageVariable;
         internal event Action<byte, float>                     RequestSetMessageSpeed;
+        internal event Action<byte, MessageSkip>               RequestSetMessageSkip;
         internal event Action<BattleFlags>                     RequestSetBattleMode;
         internal event Action<BattleArgs>                      RequestStartBattle;
         internal Func<BattleCompleteState>                     GetLastBattleResult;
@@ -411,6 +412,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.ShowDialogueAtNoWait, ShowDialogueAtNoWaitOpcodeHandler },
                        { FieldScriptOpCode.ShowDialogueAtNoWaitDismissible, ShowDialogueAtNoWaitDismissibleOpcodeHandler },
                        { FieldScriptOpCode.AskPlayerAt, AskPlayerAtOpcodeHandler },
+                       { FieldScriptOpCode.SetMessageSkip, SetMessageSkipOpcodeHandler },
 
                        // Party and inventory
                        { FieldScriptOpCode.AddToParty, AddToPartyOpcodeHandler },
@@ -1779,6 +1781,18 @@ namespace RPGFramework.Field
         private void AskPlayerAtOpcodeHandler(FieldScriptContext ctx)
         {
             AskPlayer(ctx, true);
+        }
+
+        /// <summary>
+        /// Say whether a press finishes the typing on a dialogue channel, its open window at once, until the field
+        /// unloads; <see cref="MessageSkip.GamesChoice" /> gives it back to the game's own.
+        /// </summary>
+        private void SetMessageSkipOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte        channel = ctx.NextByte();
+            MessageSkip skip    = (MessageSkip)ctx.ReadByte();
+
+            RequestSetMessageSkip?.Invoke(channel, skip);
         }
 
         private void AddToPartyOpcodeHandler(FieldScriptContext ctx)

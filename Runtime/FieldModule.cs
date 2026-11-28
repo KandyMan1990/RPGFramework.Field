@@ -609,6 +609,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetDialogueWindowStyle      += OnRequestSetDialogueWindowStyle;
             m_FieldContext.VM.RequestSetMessageVariable          += OnRequestSetMessageVariable;
             m_FieldContext.VM.RequestSetMessageSpeed             += OnRequestSetMessageSpeed;
+            m_FieldContext.VM.RequestSetMessageSkip              += OnRequestSetMessageSkip;
             m_FieldContext.VM.IsDialogueWindowOpen               =  IsDialogueWindowOpen;
             m_FieldContext.VM.RequestAskPlayerToMakeAChoice      += OnRequestAskPlayerToMakeAChoice;
             m_FieldContext.VM.RequestSetBattleMode               += OnRequestSetBattleMode;
@@ -642,6 +643,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetDialogueWindowStyle      -= OnRequestSetDialogueWindowStyle;
             m_FieldContext.VM.RequestSetMessageVariable          -= OnRequestSetMessageVariable;
             m_FieldContext.VM.RequestSetMessageSpeed             -= OnRequestSetMessageSpeed;
+            m_FieldContext.VM.RequestSetMessageSkip              -= OnRequestSetMessageSkip;
             m_FieldContext.VM.RequestCreateDialogueWindow        -= OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           -= OnRequestFitDialogueWindow;
             m_FieldContext.VM.RequestOpenSaveMenu                -= OnRequestOpenSaveMenu;
@@ -3201,6 +3203,18 @@ namespace RPGFramework.Field
             }
         }
 
+        private void OnRequestSetMessageSkip(byte channel, MessageSkip skip)
+        {
+            FieldDialogueChannel dialogueChannel = m_DialogueChannels[channel];
+
+            dialogueChannel.Skip = skip;
+
+            if (dialogueChannel.Window != null)
+            {
+                dialogueChannel.Window.SetMessageSkip(skip);
+            }
+        }
+
         private void SetMessageSpeed(FieldDialogueChannel dialogueChannel, IDialogueWindow window)
         {
             if (dialogueChannel.CharactersPerSecond > 0f)
@@ -3316,6 +3330,7 @@ namespace RPGFramework.Field
             window.SetStyle(dialogueChannel.Style);
             window.SetMessageVariables(m_MessageVariables);
             SetMessageSpeed(dialogueChannel, window);
+            window.SetMessageSkip(dialogueChannel.Skip);
 
             dialogueChannel.Window = window;
             dialogueChannel.Close  = new CancellationTokenSource();

@@ -1,5 +1,6 @@
 using System;
 using NUnit.Framework;
+using RPGFramework.Core.Dialogue;
 using RPGFramework.Field.Editor;
 
 namespace RPGFramework.Field.Tests.Compiler
@@ -41,6 +42,16 @@ namespace RPGFramework.Field.Tests.Compiler
             Assert.AreEqual(2 + 1 + 1 + 4, speed.Length);
             Assert.AreEqual(2, speed[2]);
             Assert.AreEqual(45f, BitConverter.ToSingle(speed, 4));
+        }
+
+        [Test]
+        public void ThenAMessageSkipNamesItsChannelThenAByte()
+        {
+            byte[] skip = FieldScriptCompiler.Compile("SET_MESSAGE_SKIP 2 2");
+
+            Assert.AreEqual(2 + 1 + 1 + 1, skip.Length);
+            Assert.AreEqual(2, skip[2]);
+            Assert.AreEqual((byte)MessageSkip.Never, skip[4]);
         }
     }
 }
