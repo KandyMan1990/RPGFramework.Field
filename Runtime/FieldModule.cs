@@ -78,6 +78,7 @@ namespace RPGFramework.Field
         private readonly ISongVolumeStore           m_SongVolumeStore;
         private readonly IMoneyStore                m_MoneyStore;
         private readonly IPartyStore                m_PartyStore;
+        private readonly IInventoryStore            m_InventoryStore;
         private readonly IFollowerDriver            m_FollowerDriver;
         private          FieldFollowers             m_Followers;
         private readonly ISettingsStore             m_SettingsStore;
@@ -164,6 +165,7 @@ namespace RPGFramework.Field
                              ISongVolumeStore          songVolumeStore,
                              IMoneyStore               moneyStore,
                              IPartyStore               partyStore,
+                             IInventoryStore           inventoryStore,
                              IFollowerDriver           followerDriver,
                              IPausedMusicStore         pausedMusicStore,
                              IBattleModeStore          battleModeStore,
@@ -200,6 +202,7 @@ namespace RPGFramework.Field
             m_SongVolumeStore          = songVolumeStore;
             m_MoneyStore               = moneyStore;
             m_PartyStore               = partyStore;
+            m_InventoryStore           = inventoryStore;
             m_FollowerDriver           = followerDriver;
             m_Followers                = null;
             m_PartyBound               = false;
@@ -512,6 +515,8 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestMusicCrossfade              += OnRequestMusicCrossfade;
             m_FieldContext.VM.RequestStopMusic                   += OnRequestStopMusic;
             m_FieldContext.VM.RequestAddMoney                    += OnRequestAddMoney;
+            m_FieldContext.VM.RequestAddItem                     += OnRequestAddItem;
+            m_FieldContext.VM.GetItemCount                       =  m_InventoryStore.GetItemCount;
             m_FieldContext.VM.RequestAddToParty                  += OnRequestAddToParty;
             m_FieldContext.VM.RequestRemoveFromParty             += OnRequestRemoveFromParty;
             m_FieldContext.VM.RequestSetParty                    += OnRequestSetParty;
@@ -721,6 +726,8 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestMusicCrossfade              -= OnRequestMusicCrossfade;
             m_FieldContext.VM.RequestStopMusic                   -= OnRequestStopMusic;
             m_FieldContext.VM.RequestAddMoney                    -= OnRequestAddMoney;
+            m_FieldContext.VM.RequestAddItem                     -= OnRequestAddItem;
+            m_FieldContext.VM.GetItemCount                       =  null;
             m_FieldContext.VM.RequestAddToParty                  -= OnRequestAddToParty;
             m_FieldContext.VM.RequestRemoveFromParty             -= OnRequestRemoveFromParty;
             m_FieldContext.VM.RequestSetParty                    -= OnRequestSetParty;
@@ -1883,6 +1890,11 @@ namespace RPGFramework.Field
         private void OnRequestAddMoney(int amount)
         {
             m_MoneyStore.AddMoney(amount);
+        }
+
+        private void OnRequestAddItem(ulong item, int count)
+        {
+            m_InventoryStore.AddItem(item, count);
         }
 
         private void OnRequestAddToParty(ulong character)

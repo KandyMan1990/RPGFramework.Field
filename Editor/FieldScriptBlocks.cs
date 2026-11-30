@@ -221,6 +221,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.LocalisationKey:
                 case ArgumentType.CharacterName:
                 case ArgumentType.CharacterNameList:
+                case ArgumentType.ItemName:
                 case ArgumentType.SpawnId:
                     return true;
 
@@ -278,6 +279,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
                 case ArgumentType.CharacterNameList:
+                case ArgumentType.ItemName:
                 case ArgumentType.OptionalSoundName:
                     return string.Empty;
 

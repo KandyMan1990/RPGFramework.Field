@@ -424,6 +424,26 @@ namespace RPGFramework.Field.Editor
             throw new KeyNotFoundException($"line {lineNumber}: no character is named [{parts[part]}]. {parts[0]} names a character, and the name has to match one in a Character Database");
         }
 
+        private static ulong HashItemName(string[] parts, int part, IItemNames items, int lineNumber)
+        {
+            if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} is missing its item");
+            }
+
+            IReadOnlyList<string> names = items.Names;
+
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (names[i] == parts[part])
+                {
+                    return Fnv1a64.Hash(parts[part]);
+                }
+            }
+
+            throw new KeyNotFoundException($"line {lineNumber}: no item is named [{parts[part]}]. {parts[0]} names an item, and the name has to match one in an Item Database");
+        }
+
         private static void WriteOpCode(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap, Stack<OpenBlock> openBlocks)
         {
             switch (opCode.Layout)
@@ -691,6 +711,15 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.CharacterName:
                     bw.Write(HashCharacterName(parts, part, new CharacterNames(), lineNumber));
                     break;
+
+                case ArgumentType.ItemName:
+                {
+                    IItemNames items = new ItemNames();
+                    ulong      item  = HashItemName(parts, part, items, lineNumber);
+
+                    bw.Write(item);
+                    break;
+                }
 
                 case ArgumentType.DialogueChannel:
                     bw.Write(ParseIndex(parts, part, ArgumentTypes.DIALOGUE_CHANNEL_COUNT, "dialogue channel", lineNumber));

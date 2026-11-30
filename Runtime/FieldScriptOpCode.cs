@@ -1046,7 +1046,14 @@ namespace RPGFramework.Field
         [Argument(0, "amount", ArgumentType.Int)]
         AddMoney = 0x040D,
 
-        AddItem      = 0x040F, // ushort itemId, int count - negative removes
+        [FieldOpCode("ADD_ITEM", ArgumentLayout.Sequential, Summary = "Give the party some of an item, onto its slot or the first empty one, up to the game's maximum; with no slot empty, nothing is given. A negative count takes them away")]
+        [Argument(0, "item",  ArgumentType.ItemName)]
+        [Argument(1, "count", ArgumentType.Int)]
+        AddItem = 0x040F,
+
+        [FieldOpCode("GET_ITEM_COUNT", ArgumentLayout.Sequential, Summary = "Store how many of an item the party has")]
+        [Argument(0, "item",        ArgumentType.ItemName)]
+        [Argument(1, "destination", ArgumentType.Variable, VariableWidth.UShort)]
         GetItemCount = 0x0410,
 
         [FieldOpCode("SUBTRACT_MONEY", ArgumentLayout.Sequential, Summary = "Take money from the party, stopping at none")]

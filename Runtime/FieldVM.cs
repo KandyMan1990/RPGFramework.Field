@@ -19,6 +19,8 @@ namespace RPGFramework.Field
         internal event Action<ulong, ulong, float, float>      RequestMusicCrossfade;
         internal event Action                                  RequestStopMusic;
         internal event Action<int>                             RequestAddMoney;
+        internal event Action<ulong, int>                      RequestAddItem;
+        internal Func<ulong, int>                              GetItemCount;
         internal event Action<ulong>                           RequestAddToParty;
         internal event Action<ulong>                           RequestRemoveFromParty;
         internal event Action<ulong[]>                         RequestSetParty;
@@ -424,8 +426,8 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.GetCharacterJoined, GetCharacterJoinedOpcodeHandler },
                        // { FieldScriptOpCode.SetPartyMemberLocked, SetPartyMemberLockedOpcodeHandler },
                        { FieldScriptOpCode.AddMoney, AddMoneyOpcodeHandler },
-                       // { FieldScriptOpCode.AddItem, AddItemOpcodeHandler },
-                       // { FieldScriptOpCode.GetItemCount, GetItemCountOpcodeHandler },
+                       { FieldScriptOpCode.AddItem, AddItemOpcodeHandler },
+                       { FieldScriptOpCode.GetItemCount, GetItemCountOpcodeHandler },
                        { FieldScriptOpCode.SubtractMoney, SubtractMoneyOpcodeHandler },
 
                        // Field models and animation
@@ -1858,6 +1860,26 @@ namespace RPGFramework.Field
             int amount = ctx.ReadInt();
 
             RequestAddMoney?.Invoke(amount);
+        }
+
+        /// <summary>
+        /// Give the party some of an item, or take some away with a negative count.
+        /// </summary>
+        private void AddItemOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong item  = ctx.ReadName();
+            int   count = ctx.ReadInt();
+
+            RequestAddItem?.Invoke(item, count);
+        }
+
+        private void GetItemCountOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong                  item        = ctx.ReadName();
+            FieldScriptDestination destination = ctx.ReadDestination();
+            int                    count       = GetItemCount(item);
+
+            ctx.WriteUShort(destination, (ushort)count);
         }
 
         /// <summary>

@@ -43,6 +43,7 @@ namespace RPGFramework.Field.Editor
         private List<string>     m_ArenaNames;
         private List<string>     m_EncounterNames;
         private List<string>     m_CharacterNames;
+        private List<string>     m_ItemNames;
         private List<string>     m_OptionalSoundNames;
         private List<string>     m_ActionNames;
 
@@ -947,6 +948,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.ArenaName:
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
+                case ArgumentType.ItemName:
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.AnimationName:
                 case ArgumentType.ActionName:
@@ -1215,6 +1217,9 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.CharacterName:
                 case ArgumentType.CharacterNameList:
                     return m_CharacterNames ??= new List<string>(((ICharacterNames)new CharacterNames()).Names);
+
+                case ArgumentType.ItemName:
+                    return m_ItemNames ??= new List<string>(((IItemNames)new ItemNames()).Names);
 
                 case ArgumentType.OptionalSoundName:
                     if (m_OptionalSoundNames == null)

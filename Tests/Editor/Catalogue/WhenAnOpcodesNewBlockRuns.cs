@@ -108,7 +108,8 @@ namespace RPGFramework.Field.Tests.Catalogue
                 ArgumentType type = info.Arguments[i].Type;
 
                 if (type == ArgumentType.Variable      || type == ArgumentType.Value             || type == ArgumentType.FieldName ||
-                    type == ArgumentType.CharacterName || type == ArgumentType.CharacterNameList || type == ArgumentType.Label)
+                    type == ArgumentType.CharacterName || type == ArgumentType.CharacterNameList || type == ArgumentType.Label     ||
+                    type == ArgumentType.ItemName)
                 {
                     return false;
                 }
