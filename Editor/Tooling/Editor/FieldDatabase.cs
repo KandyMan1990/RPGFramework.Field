@@ -1672,9 +1672,10 @@ namespace RPGFramework.Field.Editor
 
         private static AnimatorController Controller(Animator animator)
         {
-            RuntimeAnimatorController runtime = animator.runtimeAnimatorController;
+            RuntimeAnimatorController  runtime            = animator.runtimeAnimatorController;
+            AnimatorOverrideController overrideController = runtime as AnimatorOverrideController;
 
-            if (runtime is AnimatorOverrideController overrideController)
+            if (overrideController != null)
             {
                 runtime = overrideController.runtimeAnimatorController;
             }

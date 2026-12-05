@@ -99,9 +99,11 @@ namespace RPGFramework.Field
                 return true;
             }
 
-            Vector3 direction = delta / distance;
+            Vector3     direction = delta / distance;
+            Rigidbody2D body2D    = body as Rigidbody2D;
+            Rigidbody   body3D    = body as Rigidbody;
 
-            if (body is Rigidbody2D body2D)
+            if (body2D != null)
             {
                 int count = body2D.Cast(direction, m_SolidOnly, m_Hits2D, distance);
 
@@ -117,7 +119,7 @@ namespace RPGFramework.Field
             }
 
             // The first thing in the way alone: an entity there is walked round, as it moves.
-            if (body is Rigidbody body3D)
+            if (body3D != null)
             {
                 return !body3D.SweepTest(direction, out RaycastHit hit, distance, QueryTriggerInteraction.Ignore) || !IsWall(hit.collider);
             }

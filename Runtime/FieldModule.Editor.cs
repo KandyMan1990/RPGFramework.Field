@@ -129,9 +129,10 @@ namespace RPGFramework.Field
         {
             for (int i = 0; i < colliders.Length; i++)
             {
-                Collider collider = colliders[i];
+                Collider    collider = colliders[i];
+                BoxCollider box      = collider as BoxCollider;
 
-                if (collider is BoxCollider box)
+                if (box != null)
                 {
                     m_DebugOverlay.Box(box.transform.localToWorldMatrix, box.center, box.size, colour);
                     continue;
@@ -145,9 +146,10 @@ namespace RPGFramework.Field
 
             for (int i = 0; i < colliders2D.Length; i++)
             {
-                Collider2D collider = colliders2D[i];
+                Collider2D    collider = colliders2D[i];
+                BoxCollider2D box      = collider as BoxCollider2D;
 
-                if (collider is BoxCollider2D box)
+                if (box != null)
                 {
                     m_DebugOverlay.Rectangle(box.transform, box.offset, box.size, colour);
                     continue;

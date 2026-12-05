@@ -3088,7 +3088,9 @@ namespace RPGFramework.Field
 
             public override bool Equals(object obj)
             {
-                return obj is SlotKey other && m_EntityId == other.m_EntityId && m_Priority == other.m_Priority;
+                SlotKey? other = obj as SlotKey?;
+
+                return other.HasValue && m_EntityId == other.Value.m_EntityId && m_Priority == other.Value.m_Priority;
             }
 
             public override int GetHashCode()

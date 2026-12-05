@@ -1382,14 +1382,17 @@ namespace RPGFramework.Field.Editor
                 return animationNames;
             }
 
-            RuntimeAnimatorController runtime = animator.runtimeAnimatorController;
+            RuntimeAnimatorController  runtime            = animator.runtimeAnimatorController;
+            AnimatorOverrideController overrideController = runtime as AnimatorOverrideController;
 
-            if (runtime is AnimatorOverrideController overrideController)
+            if (overrideController != null)
             {
                 runtime = overrideController.runtimeAnimatorController;
             }
 
-            if (runtime is not AnimatorController controller)
+            AnimatorController controller = runtime as AnimatorController;
+
+            if (controller == null)
             {
                 return animationNames;
             }
