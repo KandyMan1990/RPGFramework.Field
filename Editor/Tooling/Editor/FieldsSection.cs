@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using RPGFramework.Core.Editor;
 using RPGFramework.Localisation.Editor;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -12,17 +13,26 @@ using Object = UnityEngine.Object;
 
 namespace RPGFramework.Field.Editor
 {
-    internal sealed class FieldDesignerWindow : EditorWindow
+    /// <summary>
+    /// The Field Designer, the Game Data window's Fields tab: the fields, and each one's prefab, text, scripts and
+    /// encounters.
+    /// </summary>
+    [GameDataFillsTab]
+    internal sealed class FieldsSection : IGameDataSection, IGameDataSectionChanges
     {
+        private const string TITLE = "Field Designer";
+
+        private const string LAYOUT_GUID = "95b3f62bda78b477db608dfdee5e4302";
+
+        // The name the export's last folder was remembered under while the designer was a window of its own.
+        private const string EXPORT_KEY = "FieldDesignerWindow";
+
         /// <summary>A new script returns at once, so it compiles before anything has been written in it.</summary>
         private const string NEW_SCRIPT_TEXT = FieldEntityBodyBuilder.NEW_SCRIPT_TEXT;
 
         private const string NO_BODY = "(none)";
 
         private const string NO_LOCATION_NAME = "(none)";
-
-        [SerializeField]
-        private VisualTreeAsset m_Uxml;
 
         private FieldDesignerData            m_FieldDesignerData;
         private FieldDefinitionAuthoring     m_CurrentFieldAsset;
@@ -58,24 +68,39 @@ namespace RPGFramework.Field.Editor
         private GameObject    m_CurrentlyOpenPrefab;
         private string        m_CurrentlyOpenPrefabPath;
         private FieldEntities m_OpenFieldEntities;
+        private VisualElement m_Root;
+        private bool          m_HasUnsavedChanges;
 
-        /// <summary>
-        /// Opens as a tab beside the Scene view: a floating window drops behind the main editor window on macOS as soon
-        /// as anything else is clicked.
-        /// </summary>
-        [MenuItem("RPG Framework/Field Designer Window", priority = 0)]
-        public static void ShowWindow()
-        {
-            GetWindow<FieldDesignerWindow>(typeof(SceneView));
-        }
+        string IGameDataSection.Tab => GameDataTabs.FIELDS;
 
-        private void OnEnable()
+        int IGameDataSection.Order => GameDataTabs.FIELDS_ORDER;
+
+        string IGameDataSection.Title => TITLE;
+
+        bool IGameDataSectionChanges.HasUnsavedChanges => m_HasUnsavedChanges;
+
+        VisualElement IGameDataSection.Create()
         {
+            VisualTreeAsset layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(AssetDatabase.GUIDToAssetPath(LAYOUT_GUID));
+
             m_FieldDesignerData = FieldDesignerDataUtility.GetOrCreate();
+            m_Root              = new VisualElement();
+
+            layout.CloneTree(m_Root);
+            InitWindow();
+
+            return m_Root;
         }
 
-        private void OnDestroy()
+        void IGameDataSectionChanges.SaveChanges()
         {
+            SaveOpenPrefab();
+        }
+
+        void IGameDataSectionChanges.DiscardChanges()
+        {
+            m_HasUnsavedChanges = false;
+
             CloseOpenPrefab();
         }
 
@@ -90,7 +115,7 @@ namespace RPGFramework.Field.Editor
                 return;
             }
 
-            if (hasUnsavedChanges && EditorUtility.DisplayDialog("Unsaved changes", $"Save the changes to {m_CurrentlyOpenPrefab.name}?", "Save", "Discard"))
+            if (m_HasUnsavedChanges && EditorUtility.DisplayDialog("Unsaved changes", $"Save the changes to {m_CurrentlyOpenPrefab.name}?", "Save", "Discard"))
             {
                 SaveOpenPrefab();
             }
@@ -99,18 +124,10 @@ namespace RPGFramework.Field.Editor
 
             m_CurrentlyOpenPrefab = null;
             m_OpenFieldEntities   = null;
-            hasUnsavedChanges     = false;
+            m_HasUnsavedChanges   = false;
         }
 
-        /// <summary>
-        /// Unity asks before the window closes with <see cref="EditorWindow.hasUnsavedChanges" /> set, and calls this for
-        /// Save. A save the prefab view refuses leaves the flag set, so the window stays open.
-        /// </summary>
-        public override void SaveChanges()
-        {
-            SaveOpenPrefab();
-        }
-
+        /// <summary>A save the prefab view refuses leaves the changes unsaved, so the Game Data window stays open.</summary>
         private void SaveOpenPrefab()
         {
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
@@ -124,56 +141,47 @@ namespace RPGFramework.Field.Editor
 
             PrefabUtility.SaveAsPrefabAsset(m_CurrentlyOpenPrefab, m_CurrentlyOpenPrefabPath);
 
-            hasUnsavedChanges = false;
-        }
-
-        public void CreateGUI()
-        {
-            rootVisualElement.Clear();
-
-            m_Uxml.CloneTree(rootVisualElement);
-
-            InitWindow();
+            m_HasUnsavedChanges = false;
         }
 
         private void InitWindow()
         {
-            Button saveButton = rootVisualElement.Q<Button>("SaveButton");
+            Button saveButton = m_Root.Q<Button>("SaveButton");
             saveButton.RegisterCallback<ClickEvent>(_ => m_FieldDesignerData.Save());
 
             // In the order of FieldShape, which the index is cast to.
-            m_NewFieldShapeField         = rootVisualElement.Q<DropdownField>("NewFieldShape");
+            m_NewFieldShapeField         = m_Root.Q<DropdownField>("NewFieldShape");
             m_NewFieldShapeField.choices = new List<string> { "2D", "2D tiles", "3D" };
             m_NewFieldShapeField.index   = (int)(EditorSettings.defaultBehaviorMode == EditorBehaviorMode.Mode2D ? FieldShape.TwoD : FieldShape.ThreeD);
 
-            Button newFieldButton = rootVisualElement.Q<Button>("NewFieldButton");
+            Button newFieldButton = m_Root.Q<Button>("NewFieldButton");
             newFieldButton.RegisterCallback<ClickEvent>(NewFieldButtonCallback);
 
-            Button addFieldButton = rootVisualElement.Q<Button>("AddFieldButton");
+            Button addFieldButton = m_Root.Q<Button>("AddFieldButton");
             addFieldButton.RegisterCallback<ClickEvent>(AddFieldButtonCallback);
 
-            Button deleteFieldButton = rootVisualElement.Q<Button>("DeleteFieldButton");
+            Button deleteFieldButton = m_Root.Q<Button>("DeleteFieldButton");
             deleteFieldButton.RegisterCallback<ClickEvent>(DeleteFieldButtonCallback);
 
-            Button prefabButton = rootVisualElement.Q<Button>("PrefabButton");
+            Button prefabButton = m_Root.Q<Button>("PrefabButton");
             prefabButton.RegisterCallback<ClickEvent>(OnPrefabButtonPressed);
 
-            Button textButton = rootVisualElement.Q<Button>("TextButton");
+            Button textButton = m_Root.Q<Button>("TextButton");
             textButton.RegisterCallback<ClickEvent>(OnTextButtonPressed);
 
-            Button scriptsButton = rootVisualElement.Q<Button>("ScriptsButton");
+            Button scriptsButton = m_Root.Q<Button>("ScriptsButton");
             scriptsButton.RegisterCallback<ClickEvent>(OnScriptsButtonPressed);
 
-            Button encountersButton = rootVisualElement.Q<Button>("EncountersButton");
+            Button encountersButton = m_Root.Q<Button>("EncountersButton");
             encountersButton.RegisterCallback<ClickEvent>(OnEncountersButtonPressed);
 
-            Button exportButton = rootVisualElement.Q<Button>("ExportButton");
+            Button exportButton = m_Root.Q<Button>("ExportButton");
             exportButton.RegisterCallback<ClickEvent>(OnExportButtonPressed);
 
-            m_CurrentFieldLabel      = rootVisualElement.Q<Label>("CurrentFieldLabel");
+            m_CurrentFieldLabel      = m_Root.Q<Label>("CurrentFieldLabel");
             m_CurrentFieldLabel.text = string.Empty;
 
-            m_FieldsContainerListView = rootVisualElement.Q<ListView>("FieldsContainer");
+            m_FieldsContainerListView = m_Root.Q<ListView>("FieldsContainer");
 
             m_FieldsContainerListView.itemsSource = m_FieldDesignerData.Fields;
             m_FieldsContainerListView.makeItem    = () => new Label();
@@ -360,7 +368,6 @@ namespace RPGFramework.Field.Editor
             m_CurrentlyOpenPrefabPath = AssetDatabase.GetAssetPath(m_CurrentFieldAsset.Prefab);
             m_CurrentlyOpenPrefab     = PrefabUtility.LoadPrefabContents(m_CurrentlyOpenPrefabPath);
             m_OpenFieldEntities       = m_CurrentlyOpenPrefab.GetComponent<FieldEntities>();
-            saveChangesMessage        = $"Save the changes to {m_CurrentlyOpenPrefab.name}?";
         }
 
         private void OnEncountersButtonPressed(ClickEvent e)
@@ -385,10 +392,10 @@ namespace RPGFramework.Field.Editor
 
         private void OnExportButtonPressed(ClickEvent e)
         {
-            m_Window           =  CreateInstance<ModalWindow>();
+            m_Window           =  ScriptableObject.CreateInstance<ModalWindow>();
             m_Window.OnConfirm += OnGenerateFieldDatabaseScriptButtonClickedCallback;
 
-            m_Window.Init(nameof(FieldDesignerWindow), "Generate Asset Bundles and FieldDatabase script", "FieldDatabase.cs");
+            m_Window.Init(EXPORT_KEY, "Generate Asset Bundles and FieldDatabase script", "FieldDatabase.cs");
         }
 
         private void OnGenerateFieldDatabaseScriptButtonClickedCallback(string path, string filename, string namespaceForScript)
@@ -397,7 +404,7 @@ namespace RPGFramework.Field.Editor
             m_Window           =  null;
 
             // Export reads the saved prefabs, so unsaved edits here would not be in it.
-            if (hasUnsavedChanges && EditorUtility.DisplayDialog("Unsaved changes", $"Save the changes to {m_CurrentlyOpenPrefab.name} before exporting?", "Save", "Export without them"))
+            if (m_HasUnsavedChanges && EditorUtility.DisplayDialog("Unsaved changes", $"Save the changes to {m_CurrentlyOpenPrefab.name} before exporting?", "Save", "Export without them"))
             {
                 SaveOpenPrefab();
             }
@@ -408,7 +415,7 @@ namespace RPGFramework.Field.Editor
             {
                 string message = $"{problems.Length} problem(s) found. Nothing was exported.\n\n{string.Join("\n\n", problems)}";
 
-                Debug.LogError($"{nameof(FieldDesignerWindow)}::{nameof(OnGenerateFieldDatabaseScriptButtonClickedCallback)} {message}");
+                Debug.LogError($"{nameof(FieldsSection)}::{nameof(OnGenerateFieldDatabaseScriptButtonClickedCallback)} {message}");
                 EditorUtility.DisplayDialog("Export failed", message, "OK");
                 return;
             }
@@ -472,10 +479,10 @@ namespace RPGFramework.Field.Editor
 
         private void InitPrefabTab()
         {
-            m_PrefabViewer = rootVisualElement.Q<VisualElement>("PrefabViewer");
+            m_PrefabViewer = m_Root.Q<VisualElement>("PrefabViewer");
             SetElementVisible(m_PrefabViewer, false);
 
-            m_PrefabObjectField = rootVisualElement.Q<ObjectField>("PrefabObjectField");
+            m_PrefabObjectField = m_Root.Q<ObjectField>("PrefabObjectField");
             m_PrefabObjectField.RegisterValueChangedCallback(OnPrefabObjectFieldChanged);
 
             m_ExitTransitionField  = CreateTransitionField("Exit transition",  "Covers the screen as the player leaves for another field, unless a script has turned the exit fade off; a script's fade out that names none uses it too");
@@ -513,7 +520,7 @@ namespace RPGFramework.Field.Editor
 
         private void InitTextTab()
         {
-            m_TextViewer = rootVisualElement.Q<VisualElement>("TextViewer");
+            m_TextViewer = m_Root.Q<VisualElement>("TextViewer");
             SetElementVisible(m_TextViewer, false);
 
             m_LocationNameField = new DropdownField("Location name")
@@ -524,7 +531,7 @@ namespace RPGFramework.Field.Editor
 
             m_TextViewer.Insert(0, m_LocationNameField);
 
-            m_TextViewerListView = rootVisualElement.Q<ListView>("TextViewerListView");
+            m_TextViewerListView = m_Root.Q<ListView>("TextViewerListView");
             m_TextViewerListView.makeItem = () =>
                                             {
                                                 ObjectField objectField = new ObjectField
@@ -546,16 +553,16 @@ namespace RPGFramework.Field.Editor
 
         private void InitScriptsTab()
         {
-            m_ScriptsViewer = rootVisualElement.Q<VisualElement>("ScriptsViewer");
+            m_ScriptsViewer = m_Root.Q<VisualElement>("ScriptsViewer");
             SetElementVisible(m_ScriptsViewer, false);
 
-            m_EntityListView       = rootVisualElement.Q<ListView>("EntityListView");
-            m_EntityScriptListView = rootVisualElement.Q<ListView>("EntityScriptListView");
-            m_AddEntityButton      = rootVisualElement.Q<Button>("AddEntityButton");
-            m_AddScriptButton      = rootVisualElement.Q<Button>("AddScriptButton");
-            m_DeleteEntityButton   = rootVisualElement.Q<Button>("DeleteEntityButton");
-            m_DeleteScriptButton   = rootVisualElement.Q<Button>("DeleteScriptButton");
-            m_AddBlockerButton     = rootVisualElement.Q<Button>("AddBlockerButton");
+            m_EntityListView       = m_Root.Q<ListView>("EntityListView");
+            m_EntityScriptListView = m_Root.Q<ListView>("EntityScriptListView");
+            m_AddEntityButton      = m_Root.Q<Button>("AddEntityButton");
+            m_AddScriptButton      = m_Root.Q<Button>("AddScriptButton");
+            m_DeleteEntityButton   = m_Root.Q<Button>("DeleteEntityButton");
+            m_DeleteScriptButton   = m_Root.Q<Button>("DeleteScriptButton");
+            m_AddBlockerButton     = m_Root.Q<Button>("AddBlockerButton");
 
             m_AddEntityButton.RegisterCallback<ClickEvent>(OnAddEntityPressed);
             m_AddScriptButton.RegisterCallback<ClickEvent>(OnAddScriptPressed);
@@ -575,7 +582,7 @@ namespace RPGFramework.Field.Editor
                                         };
             m_EntityListView.selectedIndicesChanged += OnEntitySelected;
 
-            m_ScriptBlockContainer = rootVisualElement.Q<VisualElement>("ScriptBlockContainer");
+            m_ScriptBlockContainer = m_Root.Q<VisualElement>("ScriptBlockContainer");
 
             m_EntityScriptListView.makeItem = () => new Label();
             m_EntityScriptListView.bindItem = (element, index) =>
@@ -590,10 +597,10 @@ namespace RPGFramework.Field.Editor
 
         private void InitEncountersTab()
         {
-            m_EncountersViewer = rootVisualElement.Q<VisualElement>("EncountersViewer");
+            m_EncountersViewer = m_Root.Q<VisualElement>("EncountersViewer");
             SetElementVisible(m_EncountersViewer, false);
 
-            m_EncountersTab = new FieldEncountersTab(m_EncountersViewer, () => hasUnsavedChanges = true, SaveOpenPrefab);
+            m_EncountersTab = new FieldEncountersTab(m_EncountersViewer, () => m_HasUnsavedChanges = true, SaveOpenPrefab);
         }
 
         /// <summary>
@@ -667,7 +674,7 @@ namespace RPGFramework.Field.Editor
             entityName.RegisterValueChangedCallback(e =>
                                                     {
                                                         m_SelectedEntity.SetName(e.newValue);
-                                                        hasUnsavedChanges = true;
+                                                        m_HasUnsavedChanges = true;
                                                         m_EntityListView.RefreshItems();
                                                     });
 
@@ -761,7 +768,7 @@ namespace RPGFramework.Field.Editor
 
         private void OnBodyChanged()
         {
-            hasUnsavedChanges = true;
+            m_HasUnsavedChanges = true;
 
             m_EntityListView.RefreshItems();
             m_EntityScriptListView.Rebuild();
@@ -795,7 +802,7 @@ namespace RPGFramework.Field.Editor
                                                    int index = choices.IndexOf(e.newValue);
 
                                                    m_SelectedEntity.SetBody(index <= 0 ? null : bodies[index - 1]);
-                                                   hasUnsavedChanges = true;
+                                                   m_HasUnsavedChanges = true;
                                                    m_EntityListView.RefreshItems();
                                                });
 
@@ -817,7 +824,7 @@ namespace RPGFramework.Field.Editor
                                                     {
                                                         script.SetType((FieldScriptType)e.newValue);
                                                         slot.style.display = script.Type == FieldScriptType.Requested ? DisplayStyle.Flex : DisplayStyle.None;
-                                                        hasUnsavedChanges  = true;
+                                                        m_HasUnsavedChanges = true;
                                                         m_EntityScriptListView.RefreshItems();
                                                     });
 
@@ -826,7 +833,7 @@ namespace RPGFramework.Field.Editor
             scriptName.RegisterValueChangedCallback(e =>
                                                     {
                                                         script.SetName(e.newValue);
-                                                        hasUnsavedChanges = true;
+                                                        m_HasUnsavedChanges = true;
                                                         m_EntityScriptListView.RefreshItems();
                                                     });
 
@@ -871,7 +878,7 @@ namespace RPGFramework.Field.Editor
             field.RegisterValueChangedCallback(e =>
                                                {
                                                    script.SetSlot((FieldScriptPriority)(labels.IndexOf(e.newValue) + (int)FieldScriptPriority.Unassigned));
-                                                   hasUnsavedChanges = true;
+                                                   m_HasUnsavedChanges = true;
                                                });
 
             return field;
@@ -889,7 +896,7 @@ namespace RPGFramework.Field.Editor
             }
 
             FieldEntityBodyBuilder.CreateEntityRecord(m_OpenFieldEntities, "Entity");
-            hasUnsavedChanges = true;
+            m_HasUnsavedChanges = true;
 
             m_EntityListView.Rebuild();
             m_EntityListView.SetSelection(m_OpenFieldEntities.Entities.Count - 1);
@@ -907,9 +914,9 @@ namespace RPGFramework.Field.Editor
             }
 
             FieldBlocker blocker = FieldEntityBodyBuilder.BuildBlocker(m_CurrentlyOpenPrefab, m_OpenFieldEntities.Dimension);
-            hasUnsavedChanges = true;
+            m_HasUnsavedChanges = true;
 
-            Debug.Log($"{nameof(FieldDesignerWindow)} added blocker '{blocker.name}' ({blocker.Id}) to {m_CurrentlyOpenPrefab.name} at its origin, closed, with a box to block with. Save the field, then place and size it in the prefab. In a tilemap field, replace the box with a {nameof(UnityEngine.Tilemaps.Tilemap)} of the cells it closes");
+            Debug.Log($"{nameof(FieldsSection)} added blocker '{blocker.name}' ({blocker.Id}) to {m_CurrentlyOpenPrefab.name} at its origin, closed, with a box to block with. Save the field, then place and size it in the prefab. In a tilemap field, replace the box with a {nameof(UnityEngine.Tilemaps.Tilemap)} of the cells it closes");
         }
 
         private void SetEditingEnabled(bool hasField, bool hasEntity, bool hasScript)
@@ -995,7 +1002,7 @@ namespace RPGFramework.Field.Editor
 
         private void ClearSelectionAfterDelete()
         {
-            hasUnsavedChanges = true;
+            m_HasUnsavedChanges = true;
 
             m_EntityListView.ClearSelection();
             m_EntityScriptListView.ClearSelection();
@@ -1021,7 +1028,7 @@ namespace RPGFramework.Field.Editor
             FieldScriptType scriptType = m_SelectedEntity.Scripts.Count == 0 ? FieldScriptType.Init : FieldScriptType.Requested;
 
             m_SelectedEntity.Scripts.Add(new FieldScriptRecord(scriptType, string.Empty, NEW_SCRIPT_TEXT));
-            hasUnsavedChanges = true;
+            m_HasUnsavedChanges = true;
 
             m_EntityScriptListView.Rebuild();
             m_EntityScriptListView.SetSelection(m_SelectedEntity.Scripts.Count - 1);
@@ -1036,7 +1043,7 @@ namespace RPGFramework.Field.Editor
 
             m_SelectedScript.SetText(scriptText);
 
-            hasUnsavedChanges = true;
+            m_HasUnsavedChanges = true;
         }
 
         /// <summary>

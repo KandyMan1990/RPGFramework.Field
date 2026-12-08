@@ -196,7 +196,8 @@ script in the field can switch any of its effects.
 
 ### The Field Designer
 
-**RPG Framework > Field Designer Window** lists your game's fields. To start one:
+The Field Designer is the **Fields** tab of **RPG Framework > Game Data** (Core's README, *The Game Data window*), and
+lists your game's fields. To start one:
 
 - **New Field…** makes a field of the shape picked beside it (Fields, above), asks for its name and folder, then lists
   it and saves the list.
