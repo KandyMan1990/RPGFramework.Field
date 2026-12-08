@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -46,6 +46,8 @@ namespace RPGFramework.Field.Editor
         // Where a ladder's last point starts in its line: after the opcode, the direction and two points.
         private const int LADDER_FINISH_PART = 8;
 
+        internal const string FILE_NAME = "FieldDatabase.cs";
+
         private readonly string m_AssetBundlesPath;
 
         [SerializeField]
@@ -56,6 +58,12 @@ namespace RPGFramework.Field.Editor
 
         [SerializeField]
         private ulong m_ExportedOpCodeHash;
+
+        [SerializeField]
+        private string m_ScriptFolder;
+
+        [SerializeField]
+        private string m_ScriptNamespace;
 
         internal FieldDatabase()
         {
@@ -91,6 +99,59 @@ namespace RPGFramework.Field.Editor
         /// <summary><see cref="FieldExport.OpCodeHash" /> of the opcodes the fields were last exported with.</summary>
         internal ulong ExportedOpCodeHash => m_ExportedOpCodeHash;
 
+        /// <summary>What stops <see cref="Export" />: where its script goes, and every field's problems; empty when nothing does.</summary>
+        internal string[] ExportProblems()
+        {
+            List<string> problems = new List<string>();
+
+            if (string.IsNullOrWhiteSpace(m_ScriptFolder) || !m_ScriptFolder.StartsWith("Assets"))
+            {
+                problems.Add($"No Script Folder under Assets for {FILE_NAME}: set one beside the field list");
+            }
+
+            if (string.IsNullOrWhiteSpace(m_ScriptNamespace))
+            {
+                problems.Add($"No Script Namespace for {FILE_NAME}: set one beside the field list");
+            }
+
+            problems.AddRange(ValidateFields());
+
+            return problems.ToArray();
+        }
+
+        /// <summary>
+        /// Whether the script holds the fields as they are, and their bundles were built against the variable map and the
+        /// opcodes as they are. A prefab edited since is not seen.
+        /// </summary>
+        internal bool IsExported()
+        {
+            if (string.IsNullOrWhiteSpace(m_ScriptFolder) || string.IsNullOrWhiteSpace(m_ScriptNamespace))
+            {
+                return false;
+            }
+
+            string script = Path.Combine(m_ScriptFolder, FILE_NAME);
+
+            return File.Exists(script)
+                && File.ReadAllText(script) == ScriptText(FILE_NAME, m_ScriptNamespace)
+                && m_ExportedLayoutHash == FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap())
+                && m_ExportedOpCodeHash == FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project);
+        }
+
+        /// <summary>
+        /// Writes the database script to its folder and builds every field's bundle, once nothing stops it. A caller
+        /// asks for the compile itself, as the bundle build drops the one the script's write started.
+        /// </summary>
+        /// <returns>Whether the script was written.</returns>
+        internal bool Export()
+        {
+            bool written = BuildScriptFile(m_ScriptFolder, FILE_NAME, m_ScriptNamespace);
+
+            BuildBundles();
+
+            return written;
+        }
+
         /// <summary>Writes the database script, leaving the file alone when it already holds the same text.</summary>
         /// <returns>Whether it was written, so the editor has a script to compile.</returns>
         public bool BuildScriptFile(string path, string filename, string namespaceForScript)
@@ -101,7 +162,22 @@ namespace RPGFramework.Field.Editor
             }
 
             string filePath = Path.Combine(path, filename);
+            string file     = ScriptText(filename, namespaceForScript);
 
+            if (File.Exists(filePath) && File.ReadAllText(filePath) == file)
+            {
+                return false;
+            }
+
+            File.WriteAllText(filePath, file);
+
+            AssetDatabase.Refresh();
+
+            return true;
+        }
+
+        private string ScriptText(string filename, string namespaceForScript)
+        {
             int           count          = m_Fields.Count;
             StringBuilder sb             = new StringBuilder();
             string        scriptFileName = filename.Split('.')[0];
@@ -178,18 +254,7 @@ namespace RPGFramework.Field.Editor
 
             sb.AppendLine("}");
 
-            string file = sb.ToString();
-
-            if (File.Exists(filePath) && File.ReadAllText(filePath) == file)
-            {
-                return false;
-            }
-
-            File.WriteAllText(filePath, file);
-
-            AssetDatabase.Refresh();
-
-            return true;
+            return sb.ToString();
         }
 
         // A name's hash as the generated code writes it, or zero for none.

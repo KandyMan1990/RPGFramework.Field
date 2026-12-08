@@ -197,7 +197,8 @@ script in the field can switch any of its effects.
 ### The Field Designer
 
 The Field Designer is the **Fields** tab of **RPG Framework > Game Data** (Core's README, *The Game Data window*), and
-lists your game's fields. To start one:
+lists your game's fields in a **Field Designer Data** asset, which the tab offers to create, in `Assets/RPG Framework/Editor`,
+where the project has none. To start a field:
 
 - **New Field…** makes a field of the shape picked beside it (Fields, above), asks for its name and folder, then lists
   it and saves the list.
@@ -220,7 +221,10 @@ shake moves the Scene view until you press it again, and a vibration runs a conn
 
 ### Export
 
-**Export** checks every field and writes nothing unless all of them pass. Among other things, it refuses:
+**Export**, on the Game Data window's toolbar with the Fields tab shown, or **Export All**, writes the fields for a
+player. Set the **Script Folder** and **Script Namespace** beside the field list once first: the folder under `Assets`
+the generated `FieldDatabase.cs` goes in, which decides the assembly that compiles it, and its namespace. Export checks
+every field and writes nothing unless all of them pass. Among other things, it refuses:
 
 - a script that doesn't compile;
 - a request for an entity or script the field lacks;

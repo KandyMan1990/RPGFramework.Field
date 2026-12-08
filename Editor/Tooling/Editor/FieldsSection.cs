@@ -22,10 +22,12 @@ namespace RPGFramework.Field.Editor
     {
         private const string TITLE = "Field Designer";
 
+        private const string DATA_TITLE = "Field Designer Data";
+
         private const string LAYOUT_GUID = "95b3f62bda78b477db608dfdee5e4302";
 
-        // The name the export's last folder was remembered under while the designer was a window of its own.
-        private const string EXPORT_KEY = "FieldDesignerWindow";
+        private const string SCRIPT_FOLDER    = "m_FieldDatabase.m_ScriptFolder";
+        private const string SCRIPT_NAMESPACE = "m_FieldDatabase.m_ScriptNamespace";
 
         /// <summary>A new script returns at once, so it compiles before anything has been written in it.</summary>
         private const string NEW_SCRIPT_TEXT = FieldEntityBodyBuilder.NEW_SCRIPT_TEXT;
@@ -38,7 +40,6 @@ namespace RPGFramework.Field.Editor
         private FieldDefinitionAuthoring     m_CurrentFieldAsset;
         private List<LocalisationSheetAsset> m_LocalisationSheetAssets;
 
-        private ModalWindow   m_Window;
         private DropdownField m_NewFieldShapeField;
         private ListView      m_FieldsContainerListView;
         private VisualElement m_PrefabViewer;
@@ -81,15 +82,40 @@ namespace RPGFramework.Field.Editor
 
         VisualElement IGameDataSection.Create()
         {
-            VisualTreeAsset layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(AssetDatabase.GUIDToAssetPath(LAYOUT_GUID));
-
-            m_FieldDesignerData = FieldDesignerDataUtility.GetOrCreate();
+            m_FieldDesignerData = FieldDesignerDataUtility.FindData();
             m_Root              = new VisualElement();
+
+            if (m_FieldDesignerData == null)
+            {
+                m_Root.Add(new HelpBox($"The project has no {DATA_TITLE}.", HelpBoxMessageType.Info));
+                m_Root.Add(new Button(CreateData) { text = "Create " + DATA_TITLE });
+            }
+            else
+            {
+                ShowDesigner();
+            }
+
+            return m_Root;
+        }
+
+        private void CreateData()
+        {
+            IProjectAssetFactory assets = new ProjectAssetFactory();
+
+            assets.Create(typeof(FieldDesignerData), DATA_TITLE);
+
+            m_FieldDesignerData = FieldDesignerDataUtility.FindData();
+
+            m_Root.Clear();
+            ShowDesigner();
+        }
+
+        private void ShowDesigner()
+        {
+            VisualTreeAsset layout = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(AssetDatabase.GUIDToAssetPath(LAYOUT_GUID));
 
             layout.CloneTree(m_Root);
             InitWindow();
-
-            return m_Root;
         }
 
         void IGameDataSectionChanges.SaveChanges()
@@ -175,8 +201,11 @@ namespace RPGFramework.Field.Editor
             Button encountersButton = m_Root.Q<Button>("EncountersButton");
             encountersButton.RegisterCallback<ClickEvent>(OnEncountersButtonPressed);
 
-            Button exportButton = m_Root.Q<Button>("ExportButton");
-            exportButton.RegisterCallback<ClickEvent>(OnExportButtonPressed);
+            // Where the export writes the database script, kept on the data, as the window's Export asks nothing.
+            SerializedObject data = new SerializedObject(m_FieldDesignerData);
+
+            m_Root.Q<TextField>("ScriptFolder").BindProperty(data.FindProperty(SCRIPT_FOLDER));
+            m_Root.Q<TextField>("ScriptNamespace").BindProperty(data.FindProperty(SCRIPT_NAMESPACE));
 
             m_CurrentFieldLabel      = m_Root.Q<Label>("CurrentFieldLabel");
             m_CurrentFieldLabel.text = string.Empty;
@@ -388,42 +417,6 @@ namespace RPGFramework.Field.Editor
             SetElementVisible(m_TextViewer,       false);
             SetElementVisible(m_ScriptsViewer,    false);
             SetElementVisible(m_EncountersViewer, true);
-        }
-
-        private void OnExportButtonPressed(ClickEvent e)
-        {
-            m_Window           =  ScriptableObject.CreateInstance<ModalWindow>();
-            m_Window.OnConfirm += OnGenerateFieldDatabaseScriptButtonClickedCallback;
-
-            m_Window.Init(EXPORT_KEY, "Generate Asset Bundles and FieldDatabase script", "FieldDatabase.cs");
-        }
-
-        private void OnGenerateFieldDatabaseScriptButtonClickedCallback(string path, string filename, string namespaceForScript)
-        {
-            m_Window.OnConfirm -= OnGenerateFieldDatabaseScriptButtonClickedCallback;
-            m_Window           =  null;
-
-            // Export reads the saved prefabs, so unsaved edits here would not be in it.
-            if (m_HasUnsavedChanges && EditorUtility.DisplayDialog("Unsaved changes", $"Save the changes to {m_CurrentlyOpenPrefab.name} before exporting?", "Save", "Export without them"))
-            {
-                SaveOpenPrefab();
-            }
-
-            string[] problems = m_FieldDesignerData.FieldDatabase.ValidateFields();
-
-            if (problems.Length > 0)
-            {
-                string message = $"{problems.Length} problem(s) found. Nothing was exported.\n\n{string.Join("\n\n", problems)}";
-
-                Debug.LogError($"{nameof(FieldsSection)}::{nameof(OnGenerateFieldDatabaseScriptButtonClickedCallback)} {message}");
-                EditorUtility.DisplayDialog("Export failed", message, "OK");
-                return;
-            }
-
-            bool scriptWritten = m_FieldDesignerData.FieldDatabase.BuildScriptFile(path, filename, namespaceForScript);
-
-            m_FieldDesignerData.FieldDatabase.BuildAssetBundles(scriptWritten);
-            m_FieldDesignerData.Save();
         }
 
         private void OnFieldSelected(IEnumerable<int> obj)
