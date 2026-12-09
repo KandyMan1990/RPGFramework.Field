@@ -994,7 +994,17 @@ namespace RPGFramework.Field.Editor
                         field.RegisterValueChangedCallback(e => Set(block, argumentIndex, e.newValue));
                     }
 
-                    return field;
+                    bool music = argument.Type == ArgumentType.MusicName || argument.Type == ArgumentType.MusicNameHint;
+                    bool sound = argument.Type == ArgumentType.SoundName || argument.Type == ArgumentType.OptionalSoundName;
+
+                    if (!music && !sound)
+                    {
+                        return field;
+                    }
+
+                    IAudioPreview preview = new AudioPreview();
+
+                    return preview.WithPlay(field, () => field.value, music);
                 }
 
                 case ArgumentType.LocalisationKeyList:
