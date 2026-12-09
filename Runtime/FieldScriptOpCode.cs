@@ -1,7 +1,6 @@
 using RPGFramework.Audio.Music;
 using RPGFramework.Battle.SharedTypes;
 using RPGFramework.Core.Dialogue;
-using RPGFramework.Core.Input;
 using RPGFramework.Core.Memory;
 using RPGFramework.Field.FieldVmArgs;
 

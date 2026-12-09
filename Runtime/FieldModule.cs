@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using RPGFramework.Audio;
 using RPGFramework.Audio.Music;
 using RPGFramework.Battle.SharedTypes;
-using RPGFramework.Battle.SharedTypes.Constants;
 using RPGFramework.Battle.SharedTypes.Stores;
 using RPGFramework.Core;
 using RPGFramework.Core.Audio;

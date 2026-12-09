@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using RPGFramework.Battle.SharedTypes;
-using RPGFramework.Core.Input;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Field.Editor;
 using RPGFramework.Field.Tests.Vm;

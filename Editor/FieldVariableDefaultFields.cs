@@ -3,8 +3,6 @@ using System.Collections.Generic;
 using RPGFramework.Core.Editor;
 using RPGFramework.Core.Memory;
 using RPGFramework.Hashing;
-using UnityEditor;
-using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
 

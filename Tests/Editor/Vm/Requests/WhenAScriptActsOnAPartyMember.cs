@@ -1,6 +1,5 @@
 using NUnit.Framework;
 using RPGFramework.Core.SharedTypes;
-using RPGFramework.Field.FieldVmArgs;
 using UnityEngine;
 
 namespace RPGFramework.Field.Tests.Vm.Requests

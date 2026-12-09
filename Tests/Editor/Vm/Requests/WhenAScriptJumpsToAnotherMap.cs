@@ -1,5 +1,4 @@
 using NUnit.Framework;
-using RPGFramework.Core.SharedTypes;
 using RPGFramework.Field.SharedTypes;
 
 namespace RPGFramework.Field.Tests.Vm.Requests
