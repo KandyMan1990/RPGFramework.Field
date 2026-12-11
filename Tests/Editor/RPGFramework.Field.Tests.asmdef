@@ -4,6 +4,7 @@
     "references": [
         "RPGFramework.Battle.SharedTypes",
         "RPGFramework.Core",
+        "RPGFramework.Core.Editor",
         "RPGFramework.Core.SharedTypes",
         "RPGFramework.Field",
         "RPGFramework.Field.Editor",
