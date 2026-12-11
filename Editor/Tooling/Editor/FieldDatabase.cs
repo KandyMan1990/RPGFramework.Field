@@ -91,14 +91,6 @@ namespace RPGFramework.Field.Editor
             return false;
         }
 
-        /// <summary>
-        /// <see cref="FieldExport.LayoutHash" /> of the variable map the fields were last exported against.
-        /// </summary>
-        internal ulong ExportedLayoutHash => m_ExportedLayoutHash;
-
-        /// <summary><see cref="FieldExport.OpCodeHash" /> of the opcodes the fields were last exported with.</summary>
-        internal ulong ExportedOpCodeHash => m_ExportedOpCodeHash;
-
         /// <summary>What stops <see cref="Export" />: where its script goes, and every field's problems; empty when nothing does.</summary>
         internal string[] ExportProblems()
         {
@@ -139,17 +131,43 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// Writes the database script to its folder and builds every field's bundle, once nothing stops it. A caller
-        /// asks for the compile itself, as the bundle build drops the one the script's write started.
+        /// Writes the database script to its folder and builds the bundles of the fields that changed, or of every field to
+        /// rebuild them all, once nothing stops it. A caller asks for the compile itself, as the bundle build drops the one
+        /// the script's write started.
         /// </summary>
         /// <returns>Whether the script was written.</returns>
-        internal bool Export()
+        internal bool Export(bool rebuild)
         {
             bool written = BuildScriptFile(m_ScriptFolder, FILE_NAME, m_ScriptNamespace);
 
-            BuildBundles();
+            BuildBundles(EditorUserBuildSettings.activeBuildTarget, rebuild);
 
             return written;
+        }
+
+        /// <summary>
+        /// For a player build: the bundles of the fields that changed built for its platform, the scripts compiled into
+        /// them against the variable map and the opcodes as they are, and the database script compared, as a build cannot
+        /// compile one it writes.
+        /// </summary>
+        /// <returns>What refuses the build: the fields' problems, or a script that would change; empty when nothing does.</returns>
+        internal string[] BuildForPlayer(BuildTarget platform, bool rebuild)
+        {
+            string[] problems = ExportProblems();
+
+            if (problems.Length > 0)
+            {
+                return problems;
+            }
+
+            string script = Path.Combine(m_ScriptFolder, FILE_NAME);
+
+            if (!File.Exists(script) || File.ReadAllText(script) != ScriptText(FILE_NAME, m_ScriptNamespace))
+            {
+                return new[] { $"{script} would change: Export All, let it compile, then build" };
+            }
+
+            return BuildBundles(platform, rebuild);
         }
 
         /// <summary>Writes the database script, leaving the file alone when it already holds the same text.</summary>
@@ -2248,7 +2266,7 @@ namespace RPGFramework.Field.Editor
                 return;
             }
 
-            string[] problems = BuildBundles();
+            string[] problems = BuildBundles(EditorUserBuildSettings.activeBuildTarget, false);
 
             if (problems.Length > 0)
             {
@@ -2265,10 +2283,13 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// Checks every field and builds its bundle, recording the layout and opcode table they were compiled against; the
-        /// problems that stopped it, none when it built. Asks for no compile, as it writes no script.
+        /// Checks every field and builds for a platform the bundles of those that changed since they were last built, or
+        /// whose bundle is missing (<see cref="BuiltFieldBundles" />), or of every field when asked to rebuild them all,
+        /// deleting the bundles of fields no longer listed and
+        /// recording the layout and opcode table they were compiled against; the problems that stopped it, none when it
+        /// built. Asks for no compile, as it writes no script.
         /// </summary>
-        internal string[] BuildBundles()
+        internal string[] BuildBundles(BuildTarget platform, bool rebuild)
         {
             int count = m_Fields.Count;
 
@@ -2279,43 +2300,88 @@ namespace RPGFramework.Field.Editor
                 return problems;
             }
 
-            if (Directory.Exists(m_AssetBundlesPath))
+            const BuildAssetBundleOptions options = BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode;
+
+            ulong             layoutHash = FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap());
+            ulong             opCodeHash = FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project);
+            FieldBundleInputs inputs     = new FieldBundleInputs(platform, options, m_AssetBundlesPath, layoutHash, opCodeHash);
+            string[]          names      = new string[count];
+            string[]          hashes     = new string[count];
+            bool[]            held       = new bool[count];
+
+            for (int i = 0; i < count; i++)
             {
-                Directory.Delete(m_AssetBundlesPath, true);
+                GameObject prefab = m_Fields[i].Prefab;
+                string     bundle = Path.Combine(m_AssetBundlesPath, prefab.name.ToLowerInvariant());
+
+                names[i]  = prefab.name;
+                hashes[i] = inputs.Of(prefab);
+                held[i]   = File.Exists(bundle);
             }
 
+            bool[] toBuild  = BuiltFieldBundles.Read().ToBuild(names, hashes, held, rebuild);
+            int    building = 0;
+
+            for (int i = 0; i < count; i++)
+            {
+                if (toBuild[i])
+                {
+                    building++;
+                }
+            }
+
+            // Kept between builds, as the bundles of fields that have not changed stay in it.
             Directory.CreateDirectory(m_AssetBundlesPath);
 
-            AssetBundleBuild[] fieldsToBuild = new AssetBundleBuild[count];
-
-            // Each field is bundled from a copy with its scripts compiled, so the prefab being edited keeps only text.
-            AssetDatabase.DeleteAsset(FieldExport.BUILD_COPY_FOLDER);
-            AssetDatabase.CreateFolder(Path.GetDirectoryName(FieldExport.BUILD_COPY_FOLDER), Path.GetFileName(FieldExport.BUILD_COPY_FOLDER));
-
-            try
+            if (building > 0)
             {
-                for (int i = 0; i < count; i++)
-                {
-                    fieldsToBuild[i] = new AssetBundleBuild
-                                       {
-                                           assetBundleName = m_Fields[i].Prefab.name,
-                                           assetNames      = new string[] { FieldExport.WriteBuildCopy(m_Fields[i].Prefab) }
-                                       };
-                }
+                AssetBundleBuild[] fieldsToBuild = new AssetBundleBuild[building];
 
-                const BuildAssetBundleOptions options = BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode;
-
-                BuildPipeline.BuildAssetBundles(m_AssetBundlesPath, fieldsToBuild, options, EditorUserBuildSettings.activeBuildTarget);
-
-                m_ExportedLayoutHash = FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap());
-                m_ExportedOpCodeHash = FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project);
-            }
-            finally
-            {
+                // Each field is bundled from a copy with its scripts compiled, so the prefab being edited keeps only text.
                 AssetDatabase.DeleteAsset(FieldExport.BUILD_COPY_FOLDER);
+                AssetDatabase.CreateFolder(Path.GetDirectoryName(FieldExport.BUILD_COPY_FOLDER), Path.GetFileName(FieldExport.BUILD_COPY_FOLDER));
+
+                try
+                {
+                    int built = 0;
+
+                    for (int i = 0; i < count; i++)
+                    {
+                        if (!toBuild[i])
+                        {
+                            continue;
+                        }
+
+                        fieldsToBuild[built++] = new AssetBundleBuild
+                                                 {
+                                                     assetBundleName = names[i],
+                                                     assetNames      = new string[] { FieldExport.WriteBuildCopy(m_Fields[i].Prefab) }
+                                                 };
+                    }
+
+                    if (BuildPipeline.BuildAssetBundles(m_AssetBundlesPath, fieldsToBuild, options, platform) == null)
+                    {
+                        return new[] { $"Building the fields' bundles in {m_AssetBundlesPath} failed: the console says why" };
+                    }
+                }
+                finally
+                {
+                    AssetDatabase.DeleteAsset(FieldExport.BUILD_COPY_FOLDER);
+                }
             }
 
-            AssetDatabase.Refresh();
+            m_ExportedLayoutHash = layoutHash;
+            m_ExportedOpCodeHash = opCodeHash;
+
+            new BuiltFieldBundles(names, hashes).Write();
+
+            IAssetBundleFolder folder  = new AssetBundleFolder();
+            bool               deleted = folder.DeleteAllBut(m_AssetBundlesPath, names);
+
+            if (building > 0 || deleted)
+            {
+                AssetDatabase.Refresh();
+            }
 
             return problems;
         }

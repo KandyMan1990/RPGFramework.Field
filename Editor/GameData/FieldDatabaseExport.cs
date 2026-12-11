@@ -1,5 +1,6 @@
 using System;
 using RPGFramework.Core.Editor;
+using UnityEditor;
 
 namespace RPGFramework.Field.Editor
 {
@@ -30,7 +31,7 @@ namespace RPGFramework.Field.Editor
             }
         }
 
-        bool IGameDataExport.Export()
+        bool IGameDataExport.Export(bool rebuild)
         {
             FieldDesignerData data = FieldDesignerDataUtility.FindData();
 
@@ -39,11 +40,19 @@ namespace RPGFramework.Field.Editor
                 return false;
             }
 
-            bool written = data.FieldDatabase.Export();
+            return data.BuildAndSave(database => database.Export(rebuild));
+        }
 
-            data.Save();
+        string[] IGameDataExport.BuildForPlayer(BuildTarget platform, bool rebuild)
+        {
+            FieldDesignerData data = FieldDesignerDataUtility.FindData();
 
-            return written;
+            if (!HasFields(data))
+            {
+                return Array.Empty<string>();
+            }
+
+            return data.BuildAndSave(database => database.BuildForPlayer(platform, rebuild));
         }
 
         private static bool HasFields(FieldDesignerData data) => data != null && data.Fields.Count > 0;

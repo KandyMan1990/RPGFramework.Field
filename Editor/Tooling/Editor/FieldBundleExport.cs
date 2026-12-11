@@ -1,3 +1,5 @@
+using UnityEditor;
+
 namespace RPGFramework.Field.Editor
 {
     /// <summary>
@@ -7,7 +9,10 @@ namespace RPGFramework.Field.Editor
     /// </summary>
     public interface IFieldBundleExport
     {
-        /// <summary>Checks every field and builds the bundles; the problems that stopped it, none when it built.</summary>
+        /// <summary>
+        /// Checks every field and builds the bundles of those that changed since they were last built; the problems that
+        /// stopped it, none when it built.
+        /// </summary>
         string[] BuildBundles();
     }
 
@@ -23,11 +28,7 @@ namespace RPGFramework.Field.Editor
                 return new[] { "the project has no Field Designer data: open the Field Designer to make it" };
             }
 
-            string[] problems = data.FieldDatabase.BuildBundles();
-
-            data.Save();
-
-            return problems;
+            return data.BuildAndSave(database => database.BuildBundles(EditorUserBuildSettings.activeBuildTarget, false));
         }
     }
 }

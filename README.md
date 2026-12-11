@@ -242,11 +242,14 @@ every field and writes nothing unless all of them pass. Among other things, it r
 It then writes **`FieldDatabase.cs`**, which maps each field to its bundle, sheets and location name; it is generated,
 so don't edit it, and as it is C#, a field can't be added without a new build. It is written only when that changes — a
 field added, removed or renamed, or its sheets, location name or transitions — so an export that changes none of them
-leaves the file alone and compiles nothing. It builds each field's asset bundle and
-records the variable map's layout and the table of opcodes. **A player build is refused if the variable map or the
-opcodes — their values or how their arguments are written — the framework's or your own, have changed since the last
-export**, because compiled scripts address variables where they were and hold the opcodes' values and arguments as
-they were.
+leaves the file alone and compiles nothing. It builds the asset bundle of each field that changed since it was last
+built, or whose bundle is missing, deletes those of fields no longer listed, and
+records the variable map's layout and the table of opcodes, which the Game Data window marks stale when either changes.
+**A player build builds again, before it starts and for its platform, the bundle of every field that changed** — its
+prefab, anything the prefab uses, the code of its components, the variable map's layout or the opcodes — so compiled
+scripts always address variables where the map puts them and hold the opcodes' values and arguments as they are; it is refused while
+a field has a problem, or while `FieldDatabase.cs` would change, as a build cannot compile it — Export All, let it
+compile, then build.
 
 **From your own build steps or tests**, `IFieldBundleExport` builds the bundles as Export does, without writing
 `FieldDatabase.cs`, so nothing recompiles; it returns the problems that stopped it, none when it built. A field added or
