@@ -108,7 +108,7 @@ namespace RPGFramework.Field.Tests.Catalogue
 
                 if (type == ArgumentType.Variable      || type == ArgumentType.Value             || type == ArgumentType.FieldName ||
                     type == ArgumentType.CharacterName || type == ArgumentType.CharacterNameList || type == ArgumentType.Label     ||
-                    type == ArgumentType.ItemName)
+                    type == ArgumentType.ItemName      || type == ArgumentType.ShopName)
                 {
                     return false;
                 }

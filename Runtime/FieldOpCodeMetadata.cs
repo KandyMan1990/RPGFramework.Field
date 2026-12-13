@@ -141,6 +141,9 @@ namespace RPGFramework.Field
         /// <summary>An item in the game's item database, authored by name and encoded as that name's 64-bit hash.</summary>
         ItemName,
 
+        /// <summary>A shop in the game's shop database, authored by name and encoded as that name's 64-bit hash.</summary>
+        ShopName,
+
         /// <summary>A sound's name hash as <see cref="SoundName" />, or left empty, <c>0</c>, for the game's own.</summary>
         OptionalSoundName,
 
@@ -495,6 +498,7 @@ namespace RPGFramework.Field
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
                 case ArgumentType.ItemName:
+                case ArgumentType.ShopName:
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.AnimationName:
                 case ArgumentType.LocalisationKey:

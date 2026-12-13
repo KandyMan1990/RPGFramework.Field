@@ -444,6 +444,26 @@ namespace RPGFramework.Field.Editor
             throw new KeyNotFoundException($"line {lineNumber}: no item is named [{parts[part]}]. {parts[0]} names an item, and the name has to match one in an Item Database");
         }
 
+        private static ulong HashShopName(string[] parts, int part, IShopNames shops, int lineNumber)
+        {
+            if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} is missing its shop");
+            }
+
+            IReadOnlyList<string> names = shops.Names;
+
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (names[i] == parts[part])
+                {
+                    return Fnv1a64.Hash(parts[part]);
+                }
+            }
+
+            throw new KeyNotFoundException($"line {lineNumber}: no shop is named [{parts[part]}]. {parts[0]} names a shop, and the name has to match one in the Shop Database");
+        }
+
         private static void WriteOpCode(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap, Stack<OpenBlock> openBlocks)
         {
             switch (opCode.Layout)
@@ -718,6 +738,15 @@ namespace RPGFramework.Field.Editor
                     ulong      item  = HashItemName(parts, part, items, lineNumber);
 
                     bw.Write(item);
+                    break;
+                }
+
+                case ArgumentType.ShopName:
+                {
+                    IShopNames shops = new ShopNames();
+                    ulong      shop  = HashShopName(parts, part, shops, lineNumber);
+
+                    bw.Write(shop);
                     break;
                 }
 

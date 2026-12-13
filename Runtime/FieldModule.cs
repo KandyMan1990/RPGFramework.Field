@@ -367,9 +367,9 @@ namespace RPGFramework.Field
             m_Suspended    = false;
         }
 
-        private void RequestMenuModule(ulong menuId)
+        private void RequestMenuModule(ulong menuId, ulong argument = 0)
         {
-            MenuArgs args = new MenuArgs(menuId);
+            MenuArgs args = new MenuArgs(menuId, argument);
             m_MenuArgsStore.Set(args);
 
             m_MenuTransitionRequested = true;
@@ -604,6 +604,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetMainMenuAccessibility    += OnRequestSetMainMenuAccessibility;
             m_FieldContext.VM.RequestSetSaveEnabled              += OnRequestSetSaveEnabled;
             m_FieldContext.VM.RequestOpenSaveMenu                += OnRequestOpenSaveMenu;
+            m_FieldContext.VM.RequestOpenShop                    += OnRequestOpenShop;
             m_FieldContext.VM.RequestCreateDialogueWindow        += OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           += OnRequestFitDialogueWindow;
             m_FieldContext.VM.RequestShowDialogueWindow          += OnRequestShowDialogueWindow;
@@ -650,6 +651,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetMessageSkip              -= OnRequestSetMessageSkip;
             m_FieldContext.VM.RequestCreateDialogueWindow        -= OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           -= OnRequestFitDialogueWindow;
+            m_FieldContext.VM.RequestOpenShop                    -= OnRequestOpenShop;
             m_FieldContext.VM.RequestOpenSaveMenu                -= OnRequestOpenSaveMenu;
             m_FieldContext.VM.RequestSetSaveEnabled              -= OnRequestSetSaveEnabled;
             m_FieldContext.VM.RequestSetMainMenuAccessibility    -= OnRequestSetMainMenuAccessibility;
@@ -3174,6 +3176,11 @@ namespace RPGFramework.Field
         private void OnRequestOpenSaveMenu()
         {
             RequestMenuModule(MenuIds.Save);
+        }
+
+        private void OnRequestOpenShop(ulong shop)
+        {
+            RequestMenuModule(MenuIds.Shop, shop);
         }
 
         private void OnRequestCreateDialogueWindow(DialogueWindowArgs args)

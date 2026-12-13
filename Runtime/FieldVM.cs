@@ -109,6 +109,7 @@ namespace RPGFramework.Field
         internal event Action<bool>                            RequestSetMainMenuAccessibility;
         internal event Action<bool>                            RequestSetSaveEnabled;
         internal event Action                                  RequestOpenSaveMenu;
+        internal event Action<ulong>                           RequestOpenShop;
         internal event Action<DialogueWindowArgs>              RequestCreateDialogueWindow;
         internal event Action<byte, Vector2Int>                RequestFitDialogueWindow;
         internal event Action<byte, ulong, bool>               RequestShowDialogueWindow;
@@ -405,7 +406,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.MainMenuAccessibility, MainMenuAccessibilityOpcodeHandler },
                        // { FieldScriptOpCode.OpenMainMenu, OpenMainMenuOpcodeHandler },
                        { FieldScriptOpCode.OpenSaveMenu, OpenSaveMenuOpcodeHandler },
-                       // { FieldScriptOpCode.OpenShop, OpenShopOpcodeHandler },
+                       { FieldScriptOpCode.OpenShop, OpenShopOpcodeHandler },
                        // { FieldScriptOpCode.OpenNameEntry, OpenNameEntryOpcodeHandler },
                        // { FieldScriptOpCode.SetMapNameInMenu, SetMapNameInMenuOpcodeHandler },
                        // { FieldScriptOpCode.RunTutorial, RunTutorialOpcodeHandler },
@@ -1706,6 +1707,18 @@ namespace RPGFramework.Field
         private void OpenSaveMenuOpcodeHandler(FieldScriptContext ctx)
         {
             RequestOpenSaveMenu?.Invoke();
+
+            ctx.YieldRequested = true;
+        }
+
+        /// <summary>
+        /// Open a shop, and end the frame, so the rest of the script runs once it has closed.
+        /// </summary>
+        private void OpenShopOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong shop = ctx.ReadName();
+
+            RequestOpenShop?.Invoke(shop);
 
             ctx.YieldRequested = true;
         }

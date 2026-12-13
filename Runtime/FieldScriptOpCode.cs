@@ -960,7 +960,10 @@ namespace RPGFramework.Field
         [FieldOpCode("OPEN_SAVE_MENU", ArgumentLayout.Sequential, Summary = "Open the save menu, whether or not saving is allowed. The script carries on once it closes", StopsInit = true)]
         OpenSaveMenu = 0x030B,
 
-        OpenShop         = 0x030C, // ushort shopId
+        [FieldOpCode("OPEN_SHOP", ArgumentLayout.Sequential, Summary = "Open a shop, in the Shop menu. The script carries on once it closes", StopsInit = true)]
+        [Argument(0, "shop", ArgumentType.ShopName)]
+        OpenShop = 0x030C,
+
         OpenNameEntry    = 0x030D, // byte characterId
         SetMapNameInMenu = 0x030E,
         RunTutorial      = 0x030F,
