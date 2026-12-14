@@ -27,6 +27,7 @@ namespace RPGFramework.Field
         internal Func<ulong, int>                              GetPartySlot;
         internal event Action<ulong, bool>                     RequestSetCharacterJoined;
         internal Func<ulong, bool>                             HasCharacterJoined;
+        internal event Action<ulong, bool>                     RequestSetCharacterLocked;
         internal Func<byte, int>                               GetPartyMemberEntity;
         internal event Action<int>                             RequestJoinParty;
         internal Func<bool>                                    IsPartyJoining;
@@ -108,8 +109,10 @@ namespace RPGFramework.Field
         internal event Action<int>                             RequestStopAnimation;
         internal event Action<bool>                            RequestSetMainMenuAccessibility;
         internal event Action<bool>                            RequestSetSaveEnabled;
+        internal event Action<bool>                            RequestSetPartySelectEnabled;
         internal event Action                                  RequestOpenSaveMenu;
         internal event Action<ulong>                           RequestOpenShop;
+        internal event Action                                  RequestOpenPartySelect;
         internal event Action<DialogueWindowArgs>              RequestCreateDialogueWindow;
         internal event Action<byte, Vector2Int>                RequestFitDialogueWindow;
         internal event Action<byte, ulong, bool>               RequestShowDialogueWindow;
@@ -238,6 +241,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.RandomEncounters, RandomEncountersOpcodeHandler },
                        { FieldScriptOpCode.GameOver, GameOverOpcodeHandler },
                        { FieldScriptOpCode.SaveAccessibility, SaveAccessibilityOpcodeHandler },
+                       { FieldScriptOpCode.PartySelectAccessibility, PartySelectAccessibilityOpcodeHandler },
 
                        // Assignment and mathematics
                        { FieldScriptOpCode.SetBool, ctx => SetOpcodeHandler(ctx,   VariableWidth.Bool) },
@@ -416,6 +420,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.ShowDialogueAtNoWaitDismissible, ShowDialogueAtNoWaitDismissibleOpcodeHandler },
                        { FieldScriptOpCode.AskPlayerAt, AskPlayerAtOpcodeHandler },
                        { FieldScriptOpCode.SetMessageSkip, SetMessageSkipOpcodeHandler },
+                       { FieldScriptOpCode.OpenPartySelect, OpenPartySelectOpcodeHandler },
 
                        // Party and inventory
                        { FieldScriptOpCode.AddToParty, AddToPartyOpcodeHandler },
@@ -425,7 +430,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.GetPartySlot, GetPartySlotOpcodeHandler },
                        { FieldScriptOpCode.SetCharacterJoined, SetCharacterJoinedOpcodeHandler },
                        { FieldScriptOpCode.GetCharacterJoined, GetCharacterJoinedOpcodeHandler },
-                       // { FieldScriptOpCode.SetPartyMemberLocked, SetPartyMemberLockedOpcodeHandler },
+                       { FieldScriptOpCode.SetCharacterLocked, SetCharacterLockedOpcodeHandler },
                        { FieldScriptOpCode.AddMoney, AddMoneyOpcodeHandler },
                        { FieldScriptOpCode.AddItem, AddItemOpcodeHandler },
                        { FieldScriptOpCode.GetItemCount, GetItemCountOpcodeHandler },
@@ -1307,6 +1312,15 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
+        /// Allow or block party select from the party menu.
+        /// </summary>
+        private void PartySelectAccessibilityOpcodeHandler(FieldScriptContext ctx)
+        {
+            bool enabled = ctx.ReadBool();
+            RequestSetPartySelectEnabled?.Invoke(enabled);
+        }
+
+        /// <summary>
         /// Set a variable to a value.
         /// </summary>
         private void SetOpcodeHandler(FieldScriptContext ctx, VariableWidth width)
@@ -1810,6 +1824,16 @@ namespace RPGFramework.Field
             RequestSetMessageSkip?.Invoke(channel, skip);
         }
 
+        /// <summary>
+        /// Open party select, and end the frame, so the rest of the script runs once it has closed.
+        /// </summary>
+        private void OpenPartySelectOpcodeHandler(FieldScriptContext ctx)
+        {
+            RequestOpenPartySelect?.Invoke();
+
+            ctx.YieldRequested = true;
+        }
+
         private void AddToPartyOpcodeHandler(FieldScriptContext ctx)
         {
             ulong character = ctx.ReadName();
@@ -1863,6 +1887,14 @@ namespace RPGFramework.Field
             FieldScriptDestination destination = ctx.ReadDestination();
 
             ctx.WriteBool(destination, HasCharacterJoined(character));
+        }
+
+        private void SetCharacterLockedOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong character = ctx.ReadName();
+            bool  locked    = ctx.ReadBool();
+
+            RequestSetCharacterLocked?.Invoke(character, locked);
         }
 
         /// <summary>

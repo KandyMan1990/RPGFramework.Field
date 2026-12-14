@@ -82,6 +82,7 @@ namespace RPGFramework.Field
         private          FieldFollowers             m_Followers;
         private readonly ISettingsStore             m_SettingsStore;
         private readonly ISaveEnabledStore          m_SaveEnabledStore;
+        private readonly IPartySelectStore          m_PartySelectStore;
         private readonly ILocationNameStore         m_LocationNameStore;
         private readonly IBattleMusicStore          m_BattleMusicStore;
         private readonly IPausedMusicStore          m_PausedMusicStore;
@@ -159,6 +160,7 @@ namespace RPGFramework.Field
                              IVariableMap              variableMap,
                              ISettingsStore            settingsStore,
                              ISaveEnabledStore         saveEnabledStore,
+                             IPartySelectStore         partySelectStore,
                              ILocationNameStore        locationNameStore,
                              IBattleMusicStore         battleMusicStore,
                              ISongVolumeStore          songVolumeStore,
@@ -207,6 +209,7 @@ namespace RPGFramework.Field
             m_PartyBound               = false;
             m_SettingsStore            = settingsStore;
             m_SaveEnabledStore         = saveEnabledStore;
+            m_PartySelectStore         = partySelectStore;
             m_LocationNameStore        = locationNameStore;
             m_BattleMusicStore         = battleMusicStore;
             m_PausedMusicStore         = pausedMusicStore;
@@ -522,6 +525,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.GetPartySlot                       =  m_PartyStore.FindSlot;
             m_FieldContext.VM.RequestSetCharacterJoined          += OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  HasCharacterJoined;
+            m_FieldContext.VM.RequestSetCharacterLocked          += OnRequestSetCharacterLocked;
             m_FieldContext.VM.GetPartyMemberEntity               =  PartyMemberEntity;
             m_FieldContext.VM.RequestJoinParty                   += OnRequestJoinParty;
             m_FieldContext.VM.IsPartyJoining                     =  IsPartyJoining;
@@ -603,8 +607,10 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestStopAnimation               += OnRequestStopAnimation;
             m_FieldContext.VM.RequestSetMainMenuAccessibility    += OnRequestSetMainMenuAccessibility;
             m_FieldContext.VM.RequestSetSaveEnabled              += OnRequestSetSaveEnabled;
+            m_FieldContext.VM.RequestSetPartySelectEnabled       += OnRequestSetPartySelectEnabled;
             m_FieldContext.VM.RequestOpenSaveMenu                += OnRequestOpenSaveMenu;
             m_FieldContext.VM.RequestOpenShop                    += OnRequestOpenShop;
+            m_FieldContext.VM.RequestOpenPartySelect             += OnRequestOpenPartySelect;
             m_FieldContext.VM.RequestCreateDialogueWindow        += OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           += OnRequestFitDialogueWindow;
             m_FieldContext.VM.RequestShowDialogueWindow          += OnRequestShowDialogueWindow;
@@ -651,8 +657,10 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetMessageSkip              -= OnRequestSetMessageSkip;
             m_FieldContext.VM.RequestCreateDialogueWindow        -= OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           -= OnRequestFitDialogueWindow;
+            m_FieldContext.VM.RequestOpenPartySelect             -= OnRequestOpenPartySelect;
             m_FieldContext.VM.RequestOpenShop                    -= OnRequestOpenShop;
             m_FieldContext.VM.RequestOpenSaveMenu                -= OnRequestOpenSaveMenu;
+            m_FieldContext.VM.RequestSetPartySelectEnabled       -= OnRequestSetPartySelectEnabled;
             m_FieldContext.VM.RequestSetSaveEnabled              -= OnRequestSetSaveEnabled;
             m_FieldContext.VM.RequestSetMainMenuAccessibility    -= OnRequestSetMainMenuAccessibility;
             m_FieldContext.VM.RequestStopAnimation               -= OnRequestStopAnimation;
@@ -735,6 +743,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.GetPartySlot                       =  null;
             m_FieldContext.VM.RequestSetCharacterJoined          -= OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  null;
+            m_FieldContext.VM.RequestSetCharacterLocked          -= OnRequestSetCharacterLocked;
             m_FieldContext.VM.GetPartyMemberEntity               =  null;
             m_FieldContext.VM.RequestJoinParty                   -= OnRequestJoinParty;
             m_FieldContext.VM.IsPartyJoining                     =  null;
@@ -966,6 +975,7 @@ namespace RPGFramework.Field
             m_CurrentModuleStore.SetModuleId(FieldConstants.MODULE_ID);
 
             m_SaveEnabledStore.ResetSaveEnabled();
+            m_PartySelectStore.ResetPartySelectEnabled();
             m_LocationNameStore.SetLocationName(m_FieldDefinition.LocationName);
 
             // One VM for the module's fields, made with the first: a field returned to after a battle brings its own.
@@ -1924,6 +1934,11 @@ namespace RPGFramework.Field
             m_PartyStore.SetJoined(character, joined);
 
             RefreshParty(true);
+        }
+
+        private void OnRequestSetCharacterLocked(ulong character, bool locked)
+        {
+            m_PartyStore.SetLocked(character, locked);
         }
 
         // The entity playing the character in a party slot, as the player plays the leader's; a slot past the party, an empty
@@ -3181,6 +3196,16 @@ namespace RPGFramework.Field
         private void OnRequestOpenShop(ulong shop)
         {
             RequestMenuModule(MenuIds.Shop, shop);
+        }
+
+        private void OnRequestSetPartySelectEnabled(bool enabled)
+        {
+            m_PartySelectStore.SetPartySelectEnabled(enabled);
+        }
+
+        private void OnRequestOpenPartySelect()
+        {
+            RequestMenuModule(MenuIds.PartySelect);
         }
 
         private void OnRequestCreateDialogueWindow(DialogueWindowArgs args)

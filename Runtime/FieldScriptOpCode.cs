@@ -178,6 +178,10 @@ namespace RPGFramework.Field
         [Argument(0, "enabled", ArgumentType.Bool)]
         SaveAccessibility = 0x010A,
 
+        [FieldOpCode("PARTY_SELECT_ACCESSIBILITY", ArgumentLayout.Sequential, Summary = "Allow or block changing the party from the party menu. Every field starts at the game's default, from the variable map")]
+        [Argument(0, "enabled", ArgumentType.Bool)]
+        PartySelectAccessibility = 0x010B,
+
         // Assignment and mathematics (0x0200)
 
         [FieldOpCode("SET_BOOL", ArgumentLayout.BankBinary, Summary = "Set a bool variable")]
@@ -1011,6 +1015,9 @@ namespace RPGFramework.Field
         [Argument(1, "skip",    ArgumentType.Byte, EnumType = typeof(MessageSkip), Description = "GamesChoice gives the channel back to the game's own; a window the player does not answer always types at its speed")]
         SetMessageSkip = 0x0315,
 
+        [FieldOpCode("OPEN_PARTY_SELECT", ArgumentLayout.Sequential, Summary = "Open party select, whether or not the party menu allows it. The script carries on once it closes", StopsInit = true)]
+        OpenPartySelect = 0x0316,
+
         // Party and inventory (0x0400)
 
         [FieldOpCode("ADD_TO_PARTY", ArgumentLayout.Sequential, Summary = "Put a character in the party's first empty slot, joining them too. With no slot empty, they only join")]
@@ -1042,7 +1049,10 @@ namespace RPGFramework.Field
         [Argument(1, "destination", ArgumentType.Variable, VariableWidth.Bool)]
         GetCharacterJoined = 0x0407,
 
-        SetPartyMemberLocked = 0x0408, // byte characterId, bool locked - locked members cannot be swapped out
+        [FieldOpCode("SET_CHARACTER_LOCKED", ArgumentLayout.Sequential, Summary = "Keep a character where they are in party select, in the party in their slot or out of it, or no longer. Scripts still move them")]
+        [Argument(0, "character", ArgumentType.CharacterName)]
+        [Argument(1, "locked",    ArgumentType.Bool)]
+        SetCharacterLocked = 0x0408,
 
         [FieldOpCode("ADD_MONEY", ArgumentLayout.Sequential, Summary = "Give the party money, up to the game's maximum")]
         [Argument(0, "amount", ArgumentType.Int)]
