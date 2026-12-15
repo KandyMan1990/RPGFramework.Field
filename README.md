@@ -41,8 +41,9 @@ on.
 3. **In your global installer**, bind `IFieldArgsStore` to `FieldArgsStore`, `IGameOverFieldStore` to
    `GameOverFieldStore` and `IFieldResumeDataStore` to `FieldResumeDataStore`.
 4. **Add the scene to your game's module and scene databases** under `FieldConstants.MODULE_ID`.
-5. **Open your variable map.** Field's variables are added to it: the current field and spawn point, the player's
-   saved position and facing, and the game-over field and its spawn point. Pick the field and spawn point a new game
+5. **Open your variable map.** Field's variables are added to it: the current field and spawn point, where each
+   member of the party stood and which way it faced when the game was saved, and the game-over field and its spawn
+   point. Pick the field and spawn point a new game
    starts at as their defaults, the field a game over sends the player to, and the battle music a new game starts with,
    Core's `BattleMusic`, by name.
 
@@ -354,10 +355,10 @@ opcode of its own, offered in the palette under **Game** and compiled and checke
    ```csharp
    internal enum GameOpCode : ushort
    {
-       [FieldOpCode("COUNT_ITEMS", ArgumentLayout.Sequential, Summary = "Read how many of an item the player holds")]
+       [FieldOpCode("COUNT_CARDS", ArgumentLayout.Sequential, Summary = "Read how many of a card the player holds")]
        [Argument(0, "count", ArgumentType.Variable, VariableWidth.Int)]
-       [Argument(1, "item",  ArgumentType.Byte)]
-       CountItems = FieldScriptOpCodeRanges.GAME_BASE
+       [Argument(1, "card",  ArgumentType.Byte)]
+       CountCards = FieldScriptOpCodeRanges.GAME_BASE
    }
    ```
 
@@ -372,26 +373,26 @@ opcode of its own, offered in the palette under **Game** and compiled and checke
    ```csharp
    internal sealed class GameOpCodeDatabase : IFieldGameOpCodeDatabase
    {
-       private readonly IItemStore                             m_Items;
+       private readonly ICardStore                             m_Cards;
        private readonly Dictionary<ushort, FieldOpCodeHandler> m_Handlers;
 
-       internal GameOpCodeDatabase(IItemStore items)
+       internal GameOpCodeDatabase(ICardStore cards)
        {
-           m_Items    = items;
+           m_Cards    = cards;
            m_Handlers = new Dictionary<ushort, FieldOpCodeHandler>
                         {
-                            { (ushort)GameOpCode.CountItems, CountItems }
+                            { (ushort)GameOpCode.CountCards, CountCards }
                         };
        }
 
        IReadOnlyDictionary<ushort, FieldOpCodeHandler> IFieldGameOpCodeDatabase.Handlers => m_Handlers;
 
-       private void CountItems(FieldScriptContext context)
+       private void CountCards(FieldScriptContext context)
        {
            FieldScriptDestination count = context.ReadDestination();
-           byte                   item  = context.ReadByte();
+           byte                   card  = context.ReadByte();
 
-           context.WriteInt(count, m_Items.Count(item));
+           context.WriteInt(count, m_Cards.Count(card));
        }
    }
    ```
