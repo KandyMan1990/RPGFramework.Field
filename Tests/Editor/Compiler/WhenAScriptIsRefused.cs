@@ -39,6 +39,7 @@ namespace RPGFramework.Field.Tests.Compiler
         [TestCase("SET_BATTLE_MODE 1024",    "includes 1024, which SET_BATTLE_MODE does not read")]
         [TestCase("OPEN_SHOP",               "missing its shop")]
         [TestCase("OPEN_SHOP \"No Such Shop\"", "no shop is named [No Such Shop]")]
+        [TestCase("OPEN_NAME_ENTRY",         "missing its character")]
         public void ThenAnArgumentItCannotUseSaysWhy(string source, string why)
         {
             StringAssert.Contains(why, Refusal(source));

@@ -968,7 +968,10 @@ namespace RPGFramework.Field
         [Argument(0, "shop", ArgumentType.ShopName)]
         OpenShop = 0x030C,
 
-        OpenNameEntry    = 0x030D, // byte characterId
+        [FieldOpCode("OPEN_NAME_ENTRY", ArgumentLayout.Sequential, Summary = "Open name entry, where the player chooses a character's name. The script carries on once it closes", StopsInit = true)]
+        [Argument(0, "character", ArgumentType.CharacterName)]
+        OpenNameEntry = 0x030D,
+
         SetMapNameInMenu = 0x030E,
         RunTutorial      = 0x030F,
 

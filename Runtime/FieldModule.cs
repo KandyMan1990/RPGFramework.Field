@@ -610,6 +610,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetPartySelectEnabled       += OnRequestSetPartySelectEnabled;
             m_FieldContext.VM.RequestOpenSaveMenu                += OnRequestOpenSaveMenu;
             m_FieldContext.VM.RequestOpenShop                    += OnRequestOpenShop;
+            m_FieldContext.VM.RequestOpenNameEntry               += OnRequestOpenNameEntry;
             m_FieldContext.VM.RequestOpenPartySelect             += OnRequestOpenPartySelect;
             m_FieldContext.VM.RequestCreateDialogueWindow        += OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           += OnRequestFitDialogueWindow;
@@ -658,6 +659,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestCreateDialogueWindow        -= OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           -= OnRequestFitDialogueWindow;
             m_FieldContext.VM.RequestOpenPartySelect             -= OnRequestOpenPartySelect;
+            m_FieldContext.VM.RequestOpenNameEntry               -= OnRequestOpenNameEntry;
             m_FieldContext.VM.RequestOpenShop                    -= OnRequestOpenShop;
             m_FieldContext.VM.RequestOpenSaveMenu                -= OnRequestOpenSaveMenu;
             m_FieldContext.VM.RequestSetPartySelectEnabled       -= OnRequestSetPartySelectEnabled;
@@ -3196,6 +3198,11 @@ namespace RPGFramework.Field
         private void OnRequestOpenShop(ulong shop)
         {
             RequestMenuModule(MenuIds.Shop, shop);
+        }
+
+        private void OnRequestOpenNameEntry(ulong character)
+        {
+            RequestMenuModule(MenuIds.NameEntry, character);
         }
 
         private void OnRequestSetPartySelectEnabled(bool enabled)

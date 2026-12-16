@@ -112,6 +112,7 @@ namespace RPGFramework.Field
         internal event Action<bool>                            RequestSetPartySelectEnabled;
         internal event Action                                  RequestOpenSaveMenu;
         internal event Action<ulong>                           RequestOpenShop;
+        internal event Action<ulong>                           RequestOpenNameEntry;
         internal event Action                                  RequestOpenPartySelect;
         internal event Action<DialogueWindowArgs>              RequestCreateDialogueWindow;
         internal event Action<byte, Vector2Int>                RequestFitDialogueWindow;
@@ -411,7 +412,7 @@ namespace RPGFramework.Field
                        // { FieldScriptOpCode.OpenMainMenu, OpenMainMenuOpcodeHandler },
                        { FieldScriptOpCode.OpenSaveMenu, OpenSaveMenuOpcodeHandler },
                        { FieldScriptOpCode.OpenShop, OpenShopOpcodeHandler },
-                       // { FieldScriptOpCode.OpenNameEntry, OpenNameEntryOpcodeHandler },
+                       { FieldScriptOpCode.OpenNameEntry, OpenNameEntryOpcodeHandler },
                        // { FieldScriptOpCode.SetMapNameInMenu, SetMapNameInMenuOpcodeHandler },
                        // { FieldScriptOpCode.RunTutorial, RunTutorialOpcodeHandler },
                        { FieldScriptOpCode.ShowDialogueWindowNoWaitDismissible, ShowDialogueWindowNoWaitDismissibleOpcodeHandler },
@@ -1733,6 +1734,18 @@ namespace RPGFramework.Field
             ulong shop = ctx.ReadName();
 
             RequestOpenShop?.Invoke(shop);
+
+            ctx.YieldRequested = true;
+        }
+
+        /// <summary>
+        /// Open name entry for a character, and end the frame, so the rest of the script runs once it has closed.
+        /// </summary>
+        private void OpenNameEntryOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong character = ctx.ReadName();
+
+            RequestOpenNameEntry?.Invoke(character);
 
             ctx.YieldRequested = true;
         }
