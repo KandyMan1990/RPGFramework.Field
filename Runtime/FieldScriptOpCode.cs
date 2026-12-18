@@ -1021,6 +1021,16 @@ namespace RPGFramework.Field
         [FieldOpCode("OPEN_PARTY_SELECT", ArgumentLayout.Sequential, Summary = "Open party select, whether or not the party menu allows it. The script carries on once it closes", StopsInit = true)]
         OpenPartySelect = 0x0316,
 
+        [FieldOpCode("SET_CODEX_STATE", ArgumentLayout.Sequential, Summary = "Set a codex entry's state, lower or higher: 0 unknown, then what its category calls each, a quest started, done or failed")]
+        [Argument(0, "entry", ArgumentType.CodexEntry)]
+        [Argument(1, "state", ArgumentType.Byte)]
+        SetCodexState = 0x0317,
+
+        [FieldOpCode("GET_CODEX_STATE", ArgumentLayout.Sequential, Summary = "Store a codex entry's state")]
+        [Argument(0, "entry",       ArgumentType.CodexEntry)]
+        [Argument(1, "destination", ArgumentType.Variable, VariableWidth.Byte)]
+        GetCodexState = 0x0318,
+
         // Party and inventory (0x0400)
 
         [FieldOpCode("ADD_TO_PARTY", ArgumentLayout.Sequential, Summary = "Put a character in the party's first empty slot, joining them too. With no slot empty, they only join")]

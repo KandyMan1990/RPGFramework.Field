@@ -45,10 +45,17 @@ namespace RPGFramework.Field.Editor
         /// <summary>As <see cref="Compile(string)" />, with the opcodes of <paramref name="catalogue" />.</summary>
         internal static byte[] Compile(string source, FieldOpCodeCatalogue catalogue)
         {
+            return Compile(source, catalogue, null, null);
+        }
+
+        /// <summary>
+        /// As <see cref="Compile(string, FieldOpCodeCatalogue)" />, against a variable map and a codex of the caller's;
+        /// either left null is the project's, found the first time a line needs it.
+        /// </summary>
+        internal static byte[] Compile(string source, FieldOpCodeCatalogue catalogue, IVariableMap variableMap, ICodexNames codex)
+        {
             using MemoryStream ms = new MemoryStream();
             using BinaryWriter bw = new BinaryWriter(ms);
-
-            IVariableMap variableMap = null;
 
             // A jump names a label, which may be further down, so its argument is left blank and filled in once
             // the whole script is known. A label sits between instructions, so a jump can only ever land on one.
@@ -141,7 +148,7 @@ namespace RPGFramework.Field.Editor
                             throw new Exception($"Unknown opcode '{parts[0]}'");
                         }
 
-                        WriteOpCode(bw, ms, opCode, parts, lineIndex + 1, ref variableMap, openBlocks);
+                        WriteOpCode(bw, ms, opCode, parts, lineIndex + 1, ref variableMap, ref codex, openBlocks);
                         break;
                 }
             }
@@ -464,12 +471,12 @@ namespace RPGFramework.Field.Editor
             throw new KeyNotFoundException($"line {lineNumber}: no shop is named [{parts[part]}]. {parts[0]} names a shop, and the name has to match one in the Shop Database");
         }
 
-        private static void WriteOpCode(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap, Stack<OpenBlock> openBlocks)
+        private static void WriteOpCode(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap, ref ICodexNames codex, Stack<OpenBlock> openBlocks)
         {
             switch (opCode.Layout)
             {
                 case ArgumentLayout.Sequential:
-                    WriteSequential(bw, ms, opCode, parts, lineNumber, ref variableMap);
+                    WriteSequential(bw, ms, opCode, parts, lineNumber, ref variableMap, ref codex);
                     return;
 
                 case ArgumentLayout.BankBinary:
@@ -493,7 +500,7 @@ namespace RPGFramework.Field.Editor
         /// <summary>
         /// Encode an opcode from its argument attributes. See <see cref="ArgumentLayout.Sequential" /> for the layout.
         /// </summary>
-        private static void WriteSequential(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap)
+        private static void WriteSequential(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap, ref ICodexNames codex)
         {
             // A surplus argument would otherwise be dropped without a word, and the ones before it read as meaning
             // something else — as an old REQUEST_SCRIPT's slot would read as its event.
@@ -526,6 +533,10 @@ namespace RPGFramework.Field.Editor
                 if (argument.Type == ArgumentType.Variable)
                 {
                     WriteDestination(bw, ms, argument, parts[part], parts[0], lineNumber, ref sourcesPosition, ref variableMap);
+                }
+                else if (argument.Type == ArgumentType.CodexEntry)
+                {
+                    WriteCodexEntry(bw, ms, parts, part, lineNumber, ref sourcesPosition, ref variableMap, ref codex);
                 }
                 else if (ArgumentTypes.TakesSource(argument.Type))
                 {
@@ -669,6 +680,48 @@ namespace RPGFramework.Field.Editor
             WriteSource(bw, ms, ToArgumentSource(variable.Bank), ref sourcesPosition);
 
             bw.Write(variable.Address);
+        }
+
+        /// <summary>
+        /// A codex entry, as where it keeps its state: its element of its category's array, written as a destination is, so
+        /// nothing is looked up in play.
+        /// </summary>
+        private static void WriteCodexEntry(BinaryWriter bw, MemoryStream ms, string[] parts, int part, int lineNumber, ref int sourcesPosition, ref IVariableMap variableMap, ref ICodexNames codex)
+        {
+            if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} is missing its codex entry");
+            }
+
+            codex ??= new CodexNames();
+
+            string entry = parts[part];
+
+            if (!codex.TryGetPlace(entry, out string place))
+            {
+                throw new KeyNotFoundException(Contains(codex.Entries, entry)
+                                                   ? $"line {lineNumber}: the codex entry [{entry}] keeps its state nowhere: give it a category in the Codex Database"
+                                                   : $"line {lineNumber}: no codex entry is named [{entry}]. {parts[0]} names an entry, and the name has to match one in the Codex Database");
+            }
+
+            ScriptVariable variable = ResolveVariable(VARIABLE_PREFIX + place, parts[0], ref variableMap, VariableWidth.Byte);
+
+            WriteSource(bw, ms, ToArgumentSource(variable.Bank), ref sourcesPosition);
+
+            bw.Write(variable.Address);
+        }
+
+        private static bool Contains(IReadOnlyList<string> names, string name)
+        {
+            for (int i = 0; i < names.Count; i++)
+            {
+                if (names[i] == name)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         // A sources byte holds two arguments' sources, high nibble first, so the second fills in the byte the first wrote.

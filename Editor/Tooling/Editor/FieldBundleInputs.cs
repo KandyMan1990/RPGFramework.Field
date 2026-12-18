@@ -10,8 +10,8 @@ namespace RPGFramework.Field.Editor
     /// <summary>
     /// The hash of what goes into a field's bundle: every asset its prefab depends on, the assemblies of the scripts among
     /// them, as a change in a component's serialized fields changes the bundle, and what its scripts are compiled with —
-    /// Field's editor, which holds the compiler, the variable map's layout and the opcode table — for one platform, build
-    /// options, folder and Unity version.
+    /// Field's editor, which holds the compiler, the variable map's layout, the opcode table and the places of the codex
+    /// entries the scripts name — for one platform, build options, folder and Unity version.
     /// </summary>
     internal sealed class FieldBundleInputs
     {
@@ -21,7 +21,7 @@ namespace RPGFramework.Field.Editor
         private readonly Dictionary<string, Hash128> m_Assemblies;
         private readonly Hash128                     m_Shared;
 
-        internal FieldBundleInputs(BuildTarget platform, BuildAssetBundleOptions options, string folder, ulong layoutHash, ulong opCodeHash)
+        internal FieldBundleInputs(BuildTarget platform, BuildAssetBundleOptions options, string folder, ulong layoutHash, ulong opCodeHash, ulong codexHash)
         {
             m_Assemblies = new Dictionary<string, Hash128>();
 
@@ -35,6 +35,7 @@ namespace RPGFramework.Field.Editor
             shared.Append(folder);
             shared.Append(ref layoutHash);
             shared.Append(ref opCodeHash);
+            shared.Append(ref codexHash);
             shared.Append(ref compiler);
 
             m_Shared = shared;

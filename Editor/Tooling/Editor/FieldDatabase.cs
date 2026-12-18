@@ -60,6 +60,9 @@ namespace RPGFramework.Field.Editor
         private ulong m_ExportedOpCodeHash;
 
         [SerializeField]
+        private ulong m_ExportedCodexHash;
+
+        [SerializeField]
         private string m_ScriptFolder;
 
         [SerializeField]
@@ -112,8 +115,8 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// Whether the script holds the fields as they are, and their bundles were built against the variable map and the
-        /// opcodes as they are. A prefab edited since is not seen.
+        /// Whether the script holds the fields as they are, and their bundles were built against the variable map, the
+        /// opcodes and the codex entries' places as they are. A prefab edited since is not seen.
         /// </summary>
         internal bool IsExported()
         {
@@ -127,7 +130,16 @@ namespace RPGFramework.Field.Editor
             return File.Exists(script)
                 && File.ReadAllText(script) == ScriptText(FILE_NAME, m_ScriptNamespace)
                 && m_ExportedLayoutHash == FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap())
-                && m_ExportedOpCodeHash == FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project);
+                && m_ExportedOpCodeHash == FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project)
+                && m_ExportedCodexHash  == CodexHash();
+        }
+
+        // The project's codex is read only where a script names one of its entries.
+        private ulong CodexHash()
+        {
+            string[] named = FieldExport.NamedCodexEntries(m_Fields, FieldOpCodeCatalogue.Project);
+
+            return named.Length == 0 ? 0 : FieldExport.CodexHash(named, new CodexNames());
         }
 
         /// <summary>
@@ -2304,7 +2316,8 @@ namespace RPGFramework.Field.Editor
 
             ulong             layoutHash = FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap());
             ulong             opCodeHash = FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project);
-            FieldBundleInputs inputs     = new FieldBundleInputs(platform, options, m_AssetBundlesPath, layoutHash, opCodeHash);
+            ulong             codexHash  = CodexHash();
+            FieldBundleInputs inputs     = new FieldBundleInputs(platform, options, m_AssetBundlesPath, layoutHash, opCodeHash, codexHash);
             string[]          names      = new string[count];
             string[]          hashes     = new string[count];
             bool[]            held       = new bool[count];
@@ -2372,6 +2385,7 @@ namespace RPGFramework.Field.Editor
 
             m_ExportedLayoutHash = layoutHash;
             m_ExportedOpCodeHash = opCodeHash;
+            m_ExportedCodexHash  = codexHash;
 
             new BuiltFieldBundles(names, hashes).Write();
 

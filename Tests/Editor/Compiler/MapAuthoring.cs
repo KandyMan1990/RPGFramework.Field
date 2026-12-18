@@ -43,6 +43,23 @@ namespace RPGFramework.Field.Tests.Compiler
             return map;
         }
 
+        /// <summary>A codex's array, <c>CodexBestiary</c>, four Bytes from 8, and a Byte, <c>seen</c>, at 12, all persistent.</summary>
+        internal static VariableMapAsset Codex()
+        {
+            VariableMapAsset   map       = ScriptableObject.CreateInstance<VariableMapAsset>();
+            SerializedObject   asset     = new SerializedObject(map);
+            SerializedProperty variables = asset.FindProperty("m_Variables");
+
+            variables.arraySize = 2;
+
+            Variable(variables.GetArrayElementAtIndex(0), 1, "CodexBestiary", VariableWidth.Byte, 4, 8);
+            Variable(variables.GetArrayElementAtIndex(1), 2, "seen",          VariableWidth.Byte, 1, 12);
+
+            asset.ApplyModifiedPropertiesWithoutUndo();
+
+            return map;
+        }
+
         internal static SerializedProperty Variable(SerializedObject asset, int index)
         {
             return asset.FindProperty("m_Variables").GetArrayElementAtIndex(index);

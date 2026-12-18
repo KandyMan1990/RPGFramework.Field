@@ -144,6 +144,12 @@ namespace RPGFramework.Field
         /// <summary>A shop in the game's shop database, authored by name and encoded as that name's 64-bit hash.</summary>
         ShopName,
 
+        /// <summary>
+        /// An entry in the game's codex, authored by name and encoded as where it keeps its state: the bank in the sources
+        /// byte, as a <see cref="Variable" />'s, then the address of its element of its category's array.
+        /// </summary>
+        CodexEntry,
+
         /// <summary>A sound's name hash as <see cref="SoundName" />, or left empty, <c>0</c>, for the game's own.</summary>
         OptionalSoundName,
 

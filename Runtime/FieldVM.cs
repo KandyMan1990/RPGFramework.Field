@@ -422,6 +422,8 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.AskPlayerAt, AskPlayerAtOpcodeHandler },
                        { FieldScriptOpCode.SetMessageSkip, SetMessageSkipOpcodeHandler },
                        { FieldScriptOpCode.OpenPartySelect, OpenPartySelectOpcodeHandler },
+                       { FieldScriptOpCode.SetCodexState, SetCodexStateOpcodeHandler },
+                       { FieldScriptOpCode.GetCodexState, GetCodexStateOpcodeHandler },
 
                        // Party and inventory
                        { FieldScriptOpCode.AddToParty, AddToPartyOpcodeHandler },
@@ -1845,6 +1847,26 @@ namespace RPGFramework.Field
             RequestOpenPartySelect?.Invoke();
 
             ctx.YieldRequested = true;
+        }
+
+        /// <summary>
+        /// Set a codex entry's state in the element its entry keeps it in, which the compiler wrote in place of its name.
+        /// </summary>
+        private void SetCodexStateOpcodeHandler(FieldScriptContext ctx)
+        {
+            FieldScriptDestination entry = ctx.ReadDestination();
+            byte                   state = ctx.ReadByte();
+
+            ctx.WriteByte(entry, state);
+        }
+
+        private void GetCodexStateOpcodeHandler(FieldScriptContext ctx)
+        {
+            FieldScriptDestination entry       = ctx.ReadDestination();
+            FieldScriptDestination destination = ctx.ReadDestination();
+            byte                   state       = ctx.ReadVariableByte(entry.Bank, entry.Address);
+
+            ctx.WriteByte(destination, state);
         }
 
         private void AddToPartyOpcodeHandler(FieldScriptContext ctx)

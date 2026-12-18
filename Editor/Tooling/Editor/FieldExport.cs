@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Text;
+using RPGFramework.Core.Editor;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Hashing;
@@ -106,6 +107,97 @@ namespace RPGFramework.Field.Editor
             ulong hash = Fnv1a64.Hash(layout.ToString());
 
             return hash;
+        }
+
+        /// <summary>
+        /// The codex entries the fields' scripts name, each once, sorted. The compiler writes an entry's place in place of
+        /// its name, so these are the entries whose places the exported fields hold.
+        /// </summary>
+        internal static string[] NamedCodexEntries(IReadOnlyList<FieldDefinitionAuthoring> fields, FieldOpCodeCatalogue catalogue)
+        {
+            List<string> named = new List<string>();
+
+            for (int i = 0; i < fields.Count; i++)
+            {
+                GameObject    prefab   = fields[i].Prefab;
+                FieldEntities entities = prefab != null ? prefab.GetComponent<FieldEntities>() : null;
+
+                if (entities == null)
+                {
+                    continue;
+                }
+
+                List<FieldEntityRecord> records = entities.Entities;
+
+                for (int j = 0; j < records.Count; j++)
+                {
+                    List<FieldScriptRecord> scripts = records[j].Scripts;
+
+                    for (int k = 0; k < scripts.Count; k++)
+                    {
+                        AddNamedCodexEntries(scripts[k].Text, catalogue, named);
+                    }
+                }
+            }
+
+            named.Sort(StringComparer.Ordinal);
+
+            return named.ToArray();
+        }
+
+        /// <summary>
+        /// Where each of <paramref name="named" /> keeps its state, or 0 where none is named. An entry given another category
+        /// leaves the fields naming it writing its old place, so changes this; an entry added, or one no script names, does
+        /// not.
+        /// </summary>
+        internal static ulong CodexHash(string[] named, ICodexNames codex)
+        {
+            if (named.Length == 0)
+            {
+                return 0;
+            }
+
+            StringBuilder places = new StringBuilder();
+
+            for (int i = 0; i < named.Length; i++)
+            {
+                string place = codex.TryGetPlace(named[i], out string found) ? found : string.Empty;
+
+                places.Append(named[i]).Append(' ').Append(place).Append('\n');
+            }
+
+            return Fnv1a64.Hash(places.ToString());
+        }
+
+        // A line that will not split or names no opcode is the compiler's to refuse; it names no entry here.
+        private static void AddNamedCodexEntries(string text, FieldOpCodeCatalogue catalogue, List<string> named)
+        {
+            if (string.IsNullOrEmpty(text))
+            {
+                return;
+            }
+
+            string[] lines = text.Split('\n');
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string line = lines[i].Trim();
+
+                if (line.Length == 0 || !FieldScriptLine.TrySplit(line, out string[] parts, out _) || !catalogue.TryGet(parts[0], out FieldOpCodeInfo opCode))
+                {
+                    continue;
+                }
+
+                for (int j = 0; j < opCode.Arguments.Count; j++)
+                {
+                    int part = j + 1;
+
+                    if (opCode.Arguments[j].Type == ArgumentType.CodexEntry && part < parts.Length && !named.Contains(parts[part]))
+                    {
+                        named.Add(parts[part]);
+                    }
+                }
+            }
         }
 
         /// <summary>
