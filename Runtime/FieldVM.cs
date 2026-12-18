@@ -1579,7 +1579,7 @@ namespace RPGFramework.Field
         /// <summary>
         /// Show dialogue the player does not answer, and carry on. The window stays up until
         /// <c>CLOSE_DIALOGUE_WINDOW</c>. A channel already showing something is waited for. Showing it ends this
-        /// entity's frame, as the reference's non-waiting message does.
+        /// entity's frame.
         /// </summary>
         private void ShowDialogueWindowNoWaitOpcodeHandler(FieldScriptContext ctx)
         {

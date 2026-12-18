@@ -34,7 +34,7 @@ namespace RPGFramework.Field.Tests.Compiler
         [Test]
         public void ThenReorderingTheListKeepsTheLayout()
         {
-            m_Asset.FindProperty("m_Variables").MoveArrayElement(MapAuthoring.GIL, MapAuthoring.PARTY);
+            m_Asset.FindProperty("m_Variables").MoveArrayElement(MapAuthoring.GOLD, MapAuthoring.PARTY);
             m_Asset.ApplyModifiedPropertiesWithoutUndo();
 
             Assert.AreEqual(m_Exported, FieldExport.LayoutHash(m_Map));
@@ -52,7 +52,7 @@ namespace RPGFramework.Field.Tests.Compiler
         [Test]
         public void ThenRenamingAVariableChangesTheLayout()
         {
-            MapAuthoring.Variable(m_Asset, MapAuthoring.GIL).FindPropertyRelative("m_Name").stringValue = "money";
+            MapAuthoring.Variable(m_Asset, MapAuthoring.GOLD).FindPropertyRelative("m_Name").stringValue = "money";
             m_Asset.ApplyModifiedPropertiesWithoutUndo();
 
             Assert.AreNotEqual(m_Exported, FieldExport.LayoutHash(m_Map));

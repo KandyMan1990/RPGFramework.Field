@@ -119,8 +119,8 @@ namespace RPGFramework.Field
 #endif
 
         /// <summary>
-        /// Whether other entities are stopped by this one. Its own movement is unaffected, as the reference's through
-        /// flag is: it is read only when something else moves into it.
+        /// Whether other entities are stopped by this one. Its own movement is unaffected: it is read only when
+        /// something else moves into it.
         /// </summary>
         internal void SetSolid(bool solid)
         {
@@ -133,7 +133,7 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// A hidden entity can be walked through and raises no push, as the reference's <c>HIDE</c> makes it.
+        /// A hidden entity can be walked through and raises no push.
         /// </summary>
         internal void SetShown(bool shown)
         {

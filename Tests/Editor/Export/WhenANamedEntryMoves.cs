@@ -20,7 +20,7 @@ namespace RPGFramework.Field.Tests.Export
         public void SetUp()
         {
             m_Named   = Field("TestField1", "SET_CODEX_STATE Slime 1\nGET_CODEX_STATE Slime $seen\nRETURN");
-            m_Unnamed = Field("TestField2", "SET_BYTE $Gil 5\nRETURN");
+            m_Unnamed = Field("TestField2", "SET_BYTE $Gold 5\nRETURN");
             m_Entries = FieldExport.NamedCodexEntries(new[] { Authoring(m_Named), Authoring(m_Unnamed) }, FieldOpCodeCatalogue.Project);
 
             m_Exported = FieldExport.CodexHash(m_Entries, new FakeCodexNames().Placed("Slime", "CodexBestiary[0]"));

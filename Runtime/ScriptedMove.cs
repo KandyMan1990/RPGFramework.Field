@@ -33,7 +33,7 @@ namespace RPGFramework.Field
 
         /// <summary>
         /// Judged from where the body ended up rather than where it was sent, so one blocked short of the target is
-        /// still travelling and keeps trying, as the reference's does.
+        /// still travelling and keeps trying.
         /// </summary>
         internal readonly bool HasArrived(Vector3 position)
         {

@@ -11,7 +11,7 @@ namespace RPGFramework.Field.Tests.Compiler
     /// </summary>
     internal static class MapAuthoring
     {
-        internal const int GIL   = 0;
+        internal const int GOLD  = 0;
         internal const int FLAG  = 1;
         internal const int PARTY = 2;
 
@@ -23,7 +23,7 @@ namespace RPGFramework.Field.Tests.Compiler
 
             variables.arraySize = 3;
 
-            Variable(variables.GetArrayElementAtIndex(GIL),   1, "gil",   VariableWidth.UInt, 1, 0);
+            Variable(variables.GetArrayElementAtIndex(GOLD),  1, "gold",  VariableWidth.UInt, 1, 0);
             Variable(variables.GetArrayElementAtIndex(FLAG),  2, "flag",  VariableWidth.Bool, 1, 4);
             Variable(variables.GetArrayElementAtIndex(PARTY), 3, "party", VariableWidth.Byte, 2, 6);
 
