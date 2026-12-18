@@ -324,6 +324,7 @@ namespace RPGFramework.Field.Editor
             List<string>    actionNames      = InputActionNames.Gather();
             List<string>    arenaNames       = ArenaNames.Gather();
             List<string>    encounterNames   = EncounterNames.Gather();
+            HashSet<string> namedCharacters  = new HashSet<string>(StringComparer.Ordinal);
 
             ValidateFieldNames(m_Fields, problems);
 
@@ -400,7 +401,7 @@ namespace RPGFramework.Field.Editor
                 {
                     FieldEntityRecord fieldEntityRecord = fieldEntityRecords[j];
 
-                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, audioNames, actionNames, encounterNames, arenaNames, problems);
+                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
                 }
 
                 ValidateDialogueKeys(prefab, m_Fields[i].LocalisationSheets, fieldEntities, problems);
@@ -421,7 +422,7 @@ namespace RPGFramework.Field.Editor
                 dialogueChannels.Validate(prefab.name, problems);
             }
 
-            ValidateVariableMaps(problems);
+            ValidateVariableMaps(namedCharacters, problems);
 
             string[] found = problems.ToArray();
 
@@ -464,10 +465,10 @@ namespace RPGFramework.Field.Editor
         /// <summary>
         /// The variable map is part of what a field export depends on: a new game begins at the defaults of
         /// <see cref="FieldVariables.CURRENT_FIELD" /> and <see cref="FieldVariables.CURRENT_SPAWN" />, so they have to
-        /// name a field in this database and a spawn point it has, and the map has to declare everything the
-        /// framework reads from it.
+        /// name a field in this database and a spawn point it has, the map has to declare everything the framework
+        /// reads from it, and its chosen names need a record for each character a script names.
         /// </summary>
-        private void ValidateVariableMaps(List<string> problems)
+        private void ValidateVariableMaps(HashSet<string> namedCharacters, List<string> problems)
         {
             string[] guids = AssetDatabase.FindAssets("t:" + nameof(VariableMapAsset));
 
@@ -501,6 +502,12 @@ namespace RPGFramework.Field.Editor
                     poses.Count != party.Count)
                 {
                     problems.Add($"Variable map '{map.name}': '{FieldVariables.PARTY_POSES}' holds {poses.Count} records but '{CoreVariables.PARTY}' has {party.Count} slots, so a save would keep the wrong members' poses. Give it a record a slot in the Variable Map inspector");
+                }
+
+                if (variableMap.TryGetVariable(CoreVariables.CHOSEN_NAMES, out VariableDefinition names) &&
+                    names.Count < namedCharacters.Count)
+                {
+                    problems.Add($"Variable map '{map.name}': '{CoreVariables.CHOSEN_NAMES}' holds {names.Count} records but the fields' scripts open name entry for {namedCharacters.Count} characters, so a name past the last record could not be kept. Give it a record a character in the Variable Map inspector");
                 }
 
                 if (!variableMap.TryGetVariable(FieldVariables.CURRENT_FIELD, out VariableDefinition field) ||
@@ -593,6 +600,7 @@ namespace RPGFramework.Field.Editor
                                     List<string>         actionNames,
                                     List<string>         encounterNames,
                                     List<string>         arenaNames,
+                                    HashSet<string>      namedCharacters,
                                     List<string>         problems)
         {
             string      entityName = $"{prefab.name} / '{fieldEntityRecord.Name}'";
@@ -679,6 +687,7 @@ namespace RPGFramework.Field.Editor
                 ValidateDrawOffsets(body, scriptDescription, lines, problems);
                 ValidateMapJumps(scriptDescription, lines, problems);
                 ValidateGatewayScript(script.Type, scriptDescription, lines, problems);
+                GatherNamedCharacters(lines, namedCharacters);
                 dialogueChannels.Read(lines, scriptDescription);
             }
 
@@ -883,6 +892,22 @@ namespace RPGFramework.Field.Editor
         /// list. Deleting either leaves the number pointing at nothing, or at whatever moved into its place, and the
         /// VM looks entities up by id with nothing to say when one is missing.
         /// </summary>
+        // Each character a script opens name entry for, whose chosen name takes a record of its own.
+        private static void GatherNamedCharacters(string[] lines, HashSet<string> namedCharacters)
+        {
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string[] parts = FieldScriptLine.Split(lines[i]);
+
+                if (parts.Length > 1 &&
+                    FieldOpCodeCatalogue.Project.TryGet(parts[0], out FieldOpCodeInfo opCode) &&
+                    opCode.OpCode == FieldScriptOpCode.OpenNameEntry)
+                {
+                    namedCharacters.Add(parts[1]);
+                }
+            }
+        }
+
         private static void ValidateScriptRequests(FieldEntityRecord fieldEntityRecord, Dictionary<int, int> scriptCounts, string scriptDescription, string[] lines, List<string> problems)
         {
             for (int i = 0; i < lines.Length; i++)
