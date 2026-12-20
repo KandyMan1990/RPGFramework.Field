@@ -13,7 +13,7 @@ GameObject:
   - component: {fileID: 6855937834996256271}
   - component: {fileID: 2035661147122427583}
   m_Layer: 0
-  m_Name: Bartz4
+  m_Name: Ranger4
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -129,7 +129,7 @@ GameObject:
   - component: {fileID: 8517486916898806415}
   - component: {fileID: 1557550170192862016}
   m_Layer: 0
-  m_Name: Locke3
+  m_Name: Mage3
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2565,7 +2565,7 @@ MonoBehaviour:
     m_Scripts:
     - m_Type: 0
       m_Name: 
-      m_Text: 'SET_PARTY_CHARACTER TestCharacterTerra
+      m_Text: 'SET_PARTY_CHARACTER Knight
 
         VISIBILITY true
 
@@ -2610,24 +2610,24 @@ MonoBehaviour:
         RETURN'
       m_Slot: 0
   - m_EntityId: 3
-    m_Name: Locke3
+    m_Name: Mage3
     m_Body: {fileID: 7519382454144319874}
     m_Scripts:
     - m_Type: 0
       m_Name: 
-      m_Text: 'SET_PARTY_CHARACTER TestCharacterLocke
+      m_Text: 'SET_PARTY_CHARACTER Mage
 
         VISIBILITY true
 
         RETURN'
       m_Slot: 0
   - m_EntityId: 4
-    m_Name: Bartz4
+    m_Name: Ranger4
     m_Body: {fileID: 8719979727352563960}
     m_Scripts:
     - m_Type: 0
       m_Name: 
-      m_Text: 'SET_PARTY_CHARACTER TestCharacterBartz
+      m_Text: 'SET_PARTY_CHARACTER Ranger
 
         VISIBILITY true
 

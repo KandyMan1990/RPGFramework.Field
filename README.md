@@ -558,7 +558,7 @@ last argument or an argument left unread is logged, and the script stops there.
 drawn with Unity's built-in sprites:
 
 - `SampleField`, walked freely and larger than the screen: ground walled in, with pillars, a 2D Follow camera, a player
-  character playing the Starter's first character, `TestCharacterTerra`, a villager who turns to face whoever talks to them, and a save point;
+  character playing the Starter's first character, `Knight`, a villager who turns to face whoever talks to them, and a save point;
 - `SampleTileField`, a tile field walked a tile at a time, seen through a 2D Fixed camera: its ground the Walkable
   Tilemap, a wall across it, and a villager standing in the way, who steps aside when talked to, across and then up,
   and comes back.
