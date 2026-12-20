@@ -18,16 +18,16 @@ registry, never from their repositories, so they must be listed too. If another 
 it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine come with Unity and need no line.
 
 ```json
-"com.rpgframework.audio": "https://github.com/KandyMan1990/RPGFramework.Audio.git#v8.1.0",
-"com.rpgframework.battle.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Battle.SharedTypes.git#v0.3.0",
-"com.rpgframework.core": "https://github.com/KandyMan1990/RPGFramework.Core.git#v0.11.0",
+"com.rpgframework.audio": "https://github.com/KandyMan1990/RPGFramework.Audio.git#v8.2.0",
+"com.rpgframework.battle.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Battle.SharedTypes.git#v0.3.1",
+"com.rpgframework.core": "https://github.com/KandyMan1990/RPGFramework.Core.git#v0.12.0",
 "com.rpgframework.core.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Core.SharedTypes.git#v0.4.0",
-"com.rpgframework.di": "https://github.com/KandyMan1990/RPGFramework.DI.git#v7.0.1",
-"com.rpgframework.field": "https://github.com/KandyMan1990/RPGFramework.Field.git#v0.6.0",
-"com.rpgframework.field.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Field.SharedTypes.git#v0.4.0",
+"com.rpgframework.di": "https://github.com/KandyMan1990/RPGFramework.DI.git#v7.1.0",
+"com.rpgframework.field": "https://github.com/KandyMan1990/RPGFramework.Field.git#v0.7.0",
+"com.rpgframework.field.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Field.SharedTypes.git#v0.4.1",
 "com.rpgframework.hashing": "https://github.com/KandyMan1990/RPGFramework.Hashing.git#v3.0.0",
-"com.rpgframework.localisation": "https://github.com/KandyMan1990/RPGFramework.Localisation.git#v4.2.0",
-"com.rpgframework.menu.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Menu.SharedTypes.git#v0.6.0"
+"com.rpgframework.localisation": "https://github.com/KandyMan1990/RPGFramework.Localisation.git#v4.2.1",
+"com.rpgframework.menu.sharedtypes": "https://github.com/KandyMan1990/RPGFramework.Menu.SharedTypes.git#v0.7.0"
 ```
 
 ---
