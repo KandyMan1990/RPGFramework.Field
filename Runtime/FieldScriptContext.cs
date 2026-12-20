@@ -364,10 +364,12 @@ namespace RPGFramework.Field
 
         internal static MemoryBank ToMemoryBank(byte source)
         {
+#if UNITY_EDITOR
             if (source == ARGUMENT_IMMEDIATE)
             {
                 throw new InvalidOperationException($"{nameof(FieldScriptContext)}::{nameof(ToMemoryBank)} Argument source [{source}] is an immediate value, not a bank. A destination argument must name a bank");
             }
+#endif
 
             MemoryBank bank = (MemoryBank)(source - 1);
 

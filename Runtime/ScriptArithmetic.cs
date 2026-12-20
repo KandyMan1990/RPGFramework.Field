@@ -233,8 +233,7 @@ namespace RPGFramework.Field
                               ScriptComparison.AnyBitDifferent    => (a ^ b) != 0,
                               ScriptComparison.AnyBitSet          => (a | b) != 0,
                               ScriptComparison.BitIsSet           => b < (ulong)BitCount(width) && ((a >> (int)b) & 1) != 0,
-                              ScriptComparison.BitIsClear         => b >= (ulong)BitCount(width) || ((a >> (int)b) & 1) == 0,
-                              _                                   => throw new InvalidOperationException($"{nameof(ScriptArithmetic)}::{nameof(Compare)} Unknown comparison [{comparison}]")
+                              _                                   => b >= (ulong)BitCount(width) || ((a >> (int)b) & 1) == 0
                           };
 
             return result;

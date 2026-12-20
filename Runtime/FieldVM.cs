@@ -876,9 +876,8 @@ namespace RPGFramework.Field
         {
             bool result = comparison switch
                           {
-                              ScriptComparison.Equal    => a == b,
-                              ScriptComparison.NotEqual => a != b,
-                              _                         => throw new InvalidOperationException($"{nameof(FieldVM)}::{nameof(CompareBools)} Unknown comparison [{comparison}]")
+                              ScriptComparison.Equal => a == b,
+                              _                      => a != b
                           };
 
             return result;
@@ -893,8 +892,7 @@ namespace RPGFramework.Field
                               ScriptComparison.GreaterThan        => a > b,
                               ScriptComparison.LessThan           => a < b,
                               ScriptComparison.GreaterThanOrEqual => a >= b,
-                              ScriptComparison.LessThanOrEqual    => a <= b,
-                              _                                   => throw new InvalidOperationException($"{nameof(FieldVM)}::{nameof(CompareFloats)} Unknown comparison [{comparison}]")
+                              _                                   => a <= b
                           };
 
             return result;
