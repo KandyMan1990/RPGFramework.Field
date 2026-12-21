@@ -15,7 +15,7 @@ namespace RPGFramework.Field.Editor
         [MenuItem(INTERACTION_MENU, true)]
         private static bool ValidateInteraction()
         {
-            Menu.SetChecked(INTERACTION_MENU, FieldDebugDrawing.Interaction);
+            UnityEditor.Menu.SetChecked(INTERACTION_MENU, FieldDebugDrawing.Interaction);
 
             return true;
         }

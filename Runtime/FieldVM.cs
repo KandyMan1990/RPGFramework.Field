@@ -110,10 +110,7 @@ namespace RPGFramework.Field
         internal event Action<bool>                            RequestSetMainMenuAccessibility;
         internal event Action<bool>                            RequestSetSaveEnabled;
         internal event Action<bool>                            RequestSetPartySelectEnabled;
-        internal event Action                                  RequestOpenSaveMenu;
-        internal event Action<ulong>                           RequestOpenShop;
-        internal event Action<ulong>                           RequestOpenNameEntry;
-        internal event Action                                  RequestOpenPartySelect;
+        internal event Action<ulong, ulong>                    RequestOpenMenu;
         internal event Action<DialogueWindowArgs>              RequestCreateDialogueWindow;
         internal event Action<byte, Vector2Int>                RequestFitDialogueWindow;
         internal event Action<byte, ulong, bool>               RequestShowDialogueWindow;
@@ -409,19 +406,14 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.SetMessageSpeed, SetMessageSpeedOpcodeHandler },
                        { FieldScriptOpCode.AskPlayerToMakeAChoice, AskPlayerToMakeAChoiceOpcodeHandler },
                        { FieldScriptOpCode.MainMenuAccessibility, MainMenuAccessibilityOpcodeHandler },
-                       // { FieldScriptOpCode.OpenMainMenu, OpenMainMenuOpcodeHandler },
-                       { FieldScriptOpCode.OpenSaveMenu, OpenSaveMenuOpcodeHandler },
-                       { FieldScriptOpCode.OpenShop, OpenShopOpcodeHandler },
-                       { FieldScriptOpCode.OpenNameEntry, OpenNameEntryOpcodeHandler },
+                       { FieldScriptOpCode.OpenMenu, OpenMenuOpcodeHandler },
                        // { FieldScriptOpCode.SetMapNameInMenu, SetMapNameInMenuOpcodeHandler },
-                       // { FieldScriptOpCode.RunTutorial, RunTutorialOpcodeHandler },
                        { FieldScriptOpCode.ShowDialogueWindowNoWaitDismissible, ShowDialogueWindowNoWaitDismissibleOpcodeHandler },
                        { FieldScriptOpCode.ShowDialogueAt, ShowDialogueAtOpcodeHandler },
                        { FieldScriptOpCode.ShowDialogueAtNoWait, ShowDialogueAtNoWaitOpcodeHandler },
                        { FieldScriptOpCode.ShowDialogueAtNoWaitDismissible, ShowDialogueAtNoWaitDismissibleOpcodeHandler },
                        { FieldScriptOpCode.AskPlayerAt, AskPlayerAtOpcodeHandler },
                        { FieldScriptOpCode.SetMessageSkip, SetMessageSkipOpcodeHandler },
-                       { FieldScriptOpCode.OpenPartySelect, OpenPartySelectOpcodeHandler },
                        { FieldScriptOpCode.SetCodexState, SetCodexStateOpcodeHandler },
                        { FieldScriptOpCode.GetCodexState, GetCodexStateOpcodeHandler },
 
@@ -1717,35 +1709,14 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// Open the save menu, and end the frame, so the rest of the script runs once it has closed.
+        /// Open a menu on its argument, and end the frame, so the rest of the script runs once it has closed.
         /// </summary>
-        private void OpenSaveMenuOpcodeHandler(FieldScriptContext ctx)
+        private void OpenMenuOpcodeHandler(FieldScriptContext ctx)
         {
-            RequestOpenSaveMenu?.Invoke();
+            ulong menu     = ctx.ReadName();
+            ulong argument = ctx.ReadName();
 
-            ctx.YieldRequested = true;
-        }
-
-        /// <summary>
-        /// Open a shop, and end the frame, so the rest of the script runs once it has closed.
-        /// </summary>
-        private void OpenShopOpcodeHandler(FieldScriptContext ctx)
-        {
-            ulong shop = ctx.ReadName();
-
-            RequestOpenShop?.Invoke(shop);
-
-            ctx.YieldRequested = true;
-        }
-
-        /// <summary>
-        /// Open name entry for a character, and end the frame, so the rest of the script runs once it has closed.
-        /// </summary>
-        private void OpenNameEntryOpcodeHandler(FieldScriptContext ctx)
-        {
-            ulong character = ctx.ReadName();
-
-            RequestOpenNameEntry?.Invoke(character);
+            RequestOpenMenu?.Invoke(menu, argument);
 
             ctx.YieldRequested = true;
         }
@@ -1835,16 +1806,6 @@ namespace RPGFramework.Field
             MessageSkip skip    = (MessageSkip)ctx.ReadByte();
 
             RequestSetMessageSkip?.Invoke(channel, skip);
-        }
-
-        /// <summary>
-        /// Open party select, and end the frame, so the rest of the script runs once it has closed.
-        /// </summary>
-        private void OpenPartySelectOpcodeHandler(FieldScriptContext ctx)
-        {
-            RequestOpenPartySelect?.Invoke();
-
-            ctx.YieldRequested = true;
         }
 
         /// <summary>

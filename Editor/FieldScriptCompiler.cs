@@ -8,6 +8,7 @@ using RPGFramework.Core.Editor;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Hashing;
+using RPGFramework.Menu.SharedTypes;
 
 namespace RPGFramework.Field.Editor
 {
@@ -45,14 +46,19 @@ namespace RPGFramework.Field.Editor
         /// <summary>As <see cref="Compile(string)" />, with the opcodes of <paramref name="catalogue" />.</summary>
         internal static byte[] Compile(string source, FieldOpCodeCatalogue catalogue)
         {
-            return Compile(source, catalogue, null, null);
+            return Compile(source, catalogue, null, null, null);
         }
 
         /// <summary>
-        /// As <see cref="Compile(string, FieldOpCodeCatalogue)" />, against a variable map and a codex of the caller's;
-        /// either left null is the project's, found the first time a line needs it.
+        /// As <see cref="Compile(string, FieldOpCodeCatalogue)" />, against a variable map, a codex and the menus, each
+        /// with what it is opened on, of the caller's; any left null is the project's, found the first time a line needs
+        /// it.
         /// </summary>
-        internal static byte[] Compile(string source, FieldOpCodeCatalogue catalogue, IVariableMap variableMap, ICodexNames codex)
+        internal static byte[] Compile(string                                       source,
+                                       FieldOpCodeCatalogue                         catalogue,
+                                       IVariableMap                                 variableMap,
+                                       ICodexNames                                  codex,
+                                       IReadOnlyDictionary<string, MenuArgumentType> menus)
         {
             using MemoryStream ms = new MemoryStream();
             using BinaryWriter bw = new BinaryWriter(ms);
@@ -148,7 +154,7 @@ namespace RPGFramework.Field.Editor
                             throw new Exception($"Unknown opcode '{parts[0]}'");
                         }
 
-                        WriteOpCode(bw, ms, opCode, parts, lineIndex + 1, ref variableMap, ref codex, openBlocks);
+                        WriteOpCode(bw, ms, opCode, parts, lineIndex + 1, ref variableMap, ref codex, ref menus, openBlocks);
                         break;
                 }
             }
@@ -471,12 +477,84 @@ namespace RPGFramework.Field.Editor
             throw new KeyNotFoundException($"line {lineNumber}: no shop is named [{parts[part]}]. {parts[0]} names a shop, and the name has to match one in the Shop Database");
         }
 
-        private static void WriteOpCode(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap, ref ICodexNames codex, Stack<OpenBlock> openBlocks)
+        private static ulong HashMenuName(string[] parts, int part, int lineNumber, ref IReadOnlyDictionary<string, MenuArgumentType> menus, out MenuArgumentType opensOn)
+        {
+            if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} is missing its menu");
+            }
+
+            menus ??= MenuNames.Gather();
+
+            if (!menus.TryGetValue(parts[part], out opensOn))
+            {
+                throw new KeyNotFoundException($"line {lineNumber}: no menu is named [{parts[part]}]. {parts[0]} names a menu, and the name has to be one a menu declares with [MenuName]");
+            }
+
+            return Fnv1a64.Hash(parts[part]);
+        }
+
+        // Always written, as names are: a character's or a shop's is checked against its database, and a number is the
+        // game's own, as the menu reads it.
+        private static ulong MenuArgumentOf(string[] parts, int part, MenuArgumentType opensOn, int lineNumber)
+        {
+            bool   given = part < parts.Length && parts[part].Length > 0;
+            string menu  = parts[part - 1];
+
+            if (given && IsVariableToken(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]}'s argument is always written, never a variable");
+            }
+
+            switch (opensOn)
+            {
+                case MenuArgumentType.None:
+                    if (given)
+                    {
+                        throw new Exception($"line {lineNumber}: {menu} is opened on nothing, so {parts[0]} gives it no argument");
+                    }
+
+                    return 0UL;
+
+                case MenuArgumentType.Character:
+                    return HashCharacterName(parts, part, new CharacterNames(), lineNumber);
+
+                case MenuArgumentType.Shop:
+                {
+                    IShopNames shops = new ShopNames();
+
+                    return HashShopName(parts, part, shops, lineNumber);
+                }
+
+                default:
+                    if (!given)
+                    {
+                        throw new Exception($"line {lineNumber}: {parts[0]} is missing the number {menu} is opened on");
+                    }
+
+                    if (!ulong.TryParse(parts[part], NumberStyles.None, CultureInfo.InvariantCulture, out ulong number))
+                    {
+                        throw new Exception($"line {lineNumber}: {menu} is opened on a number, so {parts[0]} gives it a whole number from 0, not [{parts[part]}]");
+                    }
+
+                    return number;
+            }
+        }
+
+        private static void WriteOpCode(BinaryWriter                                      bw,
+                                        MemoryStream                                      ms,
+                                        FieldOpCodeInfo                                   opCode,
+                                        string[]                                          parts,
+                                        int                                               lineNumber,
+                                        ref IVariableMap                                  variableMap,
+                                        ref ICodexNames                                   codex,
+                                        ref IReadOnlyDictionary<string, MenuArgumentType> menus,
+                                        Stack<OpenBlock>                                  openBlocks)
         {
             switch (opCode.Layout)
             {
                 case ArgumentLayout.Sequential:
-                    WriteSequential(bw, ms, opCode, parts, lineNumber, ref variableMap, ref codex);
+                    WriteSequential(bw, ms, opCode, parts, lineNumber, ref variableMap, ref codex, ref menus);
                     return;
 
                 case ArgumentLayout.BankBinary:
@@ -500,7 +578,14 @@ namespace RPGFramework.Field.Editor
         /// <summary>
         /// Encode an opcode from its argument attributes. See <see cref="ArgumentLayout.Sequential" /> for the layout.
         /// </summary>
-        private static void WriteSequential(BinaryWriter bw, MemoryStream ms, FieldOpCodeInfo opCode, string[] parts, int lineNumber, ref IVariableMap variableMap, ref ICodexNames codex)
+        private static void WriteSequential(BinaryWriter                                      bw,
+                                            MemoryStream                                      ms,
+                                            FieldOpCodeInfo                                   opCode,
+                                            string[]                                          parts,
+                                            int                                               lineNumber,
+                                            ref IVariableMap                                  variableMap,
+                                            ref ICodexNames                                   codex,
+                                            ref IReadOnlyDictionary<string, MenuArgumentType> menus)
         {
             // A surplus argument would otherwise be dropped without a word, and the ones before it read as meaning
             // something else — as an old REQUEST_SCRIPT's slot would read as its event.
@@ -514,6 +599,9 @@ namespace RPGFramework.Field.Editor
             bw.Write((ushort)opCode.OpCode);
 
             int sourcesPosition = -1;
+
+            // What the menu named so far is opened on, which decides how its argument is written.
+            MenuArgumentType opensOn = MenuArgumentType.None;
 
             for (int i = 0; i < opCode.Arguments.Count; i++)
             {
@@ -537,6 +625,14 @@ namespace RPGFramework.Field.Editor
                 else if (argument.Type == ArgumentType.CodexEntry)
                 {
                     WriteCodexEntry(bw, ms, parts, part, lineNumber, ref sourcesPosition, ref variableMap, ref codex);
+                }
+                else if (argument.Type == ArgumentType.MenuName)
+                {
+                    bw.Write(HashMenuName(parts, part, lineNumber, ref menus, out opensOn));
+                }
+                else if (argument.Type == ArgumentType.MenuArgument)
+                {
+                    bw.Write(MenuArgumentOf(parts, part, opensOn, lineNumber));
                 }
                 else if (ArgumentTypes.TakesSource(argument.Type))
                 {

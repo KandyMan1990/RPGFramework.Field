@@ -145,6 +145,18 @@ namespace RPGFramework.Field
         ShopName,
 
         /// <summary>
+        /// A menu declared with a name, a game's included, authored by that name and encoded as its 64-bit hash. It
+        /// decides the <see cref="MenuArgument" /> after it.
+        /// </summary>
+        MenuName,
+
+        /// <summary>
+        /// What the menu named before it is opened on, as it declares: nothing, a number, a character or a shop, authored
+        /// as each is and always written, never a variable; eight bytes whatever it is, 0 for nothing.
+        /// </summary>
+        MenuArgument,
+
+        /// <summary>
         /// An entry in the game's codex, authored by name and encoded as where it keeps its state: the bank in the sources
         /// byte, as a <see cref="Variable" />'s, then the address of its element of its category's array.
         /// </summary>

@@ -91,6 +91,6 @@ namespace RPGFramework.Field.Tests.Compiler
             StringAssert.Contains("missing its codex entry", refused.Message);
         }
 
-        private byte[] Compile(string source) => FieldScriptCompiler.Compile(source, FieldOpCodeCatalogue.Project, m_Map, m_Codex);
+        private byte[] Compile(string source) => FieldScriptCompiler.Compile(source, FieldOpCodeCatalogue.Project, m_Map, m_Codex, null);
     }
 }

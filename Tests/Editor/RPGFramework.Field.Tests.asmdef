@@ -11,6 +11,7 @@
         "RPGFramework.Field.SharedTypes",
         "RPGFramework.Hashing",
         "RPGFramework.Localisation.Editor",
+        "RPGFramework.Menu.SharedTypes",
         "UnityEngine.TestRunner",
         "Unity.Cinemachine"
     ],

@@ -3,6 +3,7 @@ using RPGFramework.Battle.SharedTypes;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Memory;
 using RPGFramework.Field.FieldVmArgs;
+using RPGFramework.Menu.SharedTypes.Constants;
 
 namespace RPGFramework.Field
 {
@@ -959,26 +960,17 @@ namespace RPGFramework.Field
         [Argument(0, "enabled", ArgumentType.Bool)]
         MainMenuAccessibility = 0x0309,
 
-        OpenMainMenu = 0x030A,
+        [FieldOpCode("OPEN_MENU", ArgumentLayout.Sequential, Summary = "Open a menu over the field, a game's own included, whatever the main menu's, saving's and party select's flags say. The script carries on once it closes", StopsInit = true)]
+        [Argument(0, "menu",     ArgumentType.MenuName, Default = MenuIds.PARTY)]
+        [Argument(1, "argument", ArgumentType.MenuArgument, Description = "what the menu is opened on, as it declares: a shop for the Shop menu, a character for name entry, nothing for most")]
+        OpenMenu = 0x030A,
 
-        [FieldOpCode("OPEN_SAVE_MENU", ArgumentLayout.Sequential, Summary = "Open the save menu, whether or not saving is allowed. The script carries on once it closes", StopsInit = true)]
-        OpenSaveMenu = 0x030B,
-
-        [FieldOpCode("OPEN_SHOP", ArgumentLayout.Sequential, Summary = "Open a shop, in the Shop menu. The script carries on once it closes", StopsInit = true)]
-        [Argument(0, "shop", ArgumentType.ShopName)]
-        OpenShop = 0x030C,
-
-        [FieldOpCode("OPEN_NAME_ENTRY", ArgumentLayout.Sequential, Summary = "Open name entry, where the player chooses a character's name. The script carries on once it closes", StopsInit = true)]
-        [Argument(0, "character", ArgumentType.CharacterName)]
-        OpenNameEntry = 0x030D,
-
-        SetMapNameInMenu = 0x030E,
-        RunTutorial      = 0x030F,
+        SetMapNameInMenu = 0x030B,
 
         [FieldOpCode("SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE", ArgumentLayout.Sequential, Summary = "Show dialogue the player does not answer, and carry on. A press closes it once it has typed, or CLOSE_DIALOGUE_WINDOW does", StopsInit = true)]
         [Argument(0, "channel",  ArgumentType.DialogueChannel)]
         [Argument(1, "dialogue", ArgumentType.LocalisationKey)]
-        ShowDialogueWindowNoWaitDismissible = 0x0310,
+        ShowDialogueWindowNoWaitDismissible = 0x030C,
 
         [FieldOpCode("SHOW_DIALOGUE_AT", ArgumentLayout.Sequential, Summary = "Show a line of dialogue at a point, in a window sized to its text, and wait for the player to dismiss it", StopsInit = true)]
         [Argument(0, "channel",       ArgumentType.DialogueChannel)]
@@ -986,21 +978,21 @@ namespace RPGFramework.Field
         [Argument(2, "x",             ArgumentType.Int, Description = "the window's left edge, in the units a dialogue window's rectangle is in; it is kept on the screen")]
         [Argument(3, "y",             ArgumentType.Int, Description = "the window's top edge")]
         [Argument(4, "blockMovement", ArgumentType.Bool, Description = "On: the player stands still and cannot open menus while this shows. Off: a conversation in the background they can walk away from")]
-        ShowDialogueAt = 0x0311,
+        ShowDialogueAt = 0x030D,
 
         [FieldOpCode("SHOW_DIALOGUE_AT_NO_WAIT", ArgumentLayout.Sequential, Summary = "Show dialogue at a point, in a window sized to its text, and carry on. It stays up until CLOSE_DIALOGUE_WINDOW", StopsInit = true)]
         [Argument(0, "channel",  ArgumentType.DialogueChannel)]
         [Argument(1, "dialogue", ArgumentType.LocalisationKey)]
         [Argument(2, "x",        ArgumentType.Int, Description = "the window's left edge, in the units a dialogue window's rectangle is in; it is kept on the screen")]
         [Argument(3, "y",        ArgumentType.Int, Description = "the window's top edge")]
-        ShowDialogueAtNoWait = 0x0312,
+        ShowDialogueAtNoWait = 0x030E,
 
         [FieldOpCode("SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE", ArgumentLayout.Sequential, Summary = "Show dialogue at a point, in a window sized to its text, and carry on. A press closes it once it has typed, or CLOSE_DIALOGUE_WINDOW does", StopsInit = true)]
         [Argument(0, "channel",  ArgumentType.DialogueChannel)]
         [Argument(1, "dialogue", ArgumentType.LocalisationKey)]
         [Argument(2, "x",        ArgumentType.Int, Description = "the window's left edge, in the units a dialogue window's rectangle is in; it is kept on the screen")]
         [Argument(3, "y",        ArgumentType.Int, Description = "the window's top edge")]
-        ShowDialogueAtNoWaitDismissible = 0x0313,
+        ShowDialogueAtNoWaitDismissible = 0x030F,
 
         [FieldOpCode("ASK_PLAYER_AT", ArgumentLayout.Sequential, Summary = "Ask a question at a point, in a window sized to it and its answers, and store which answer the player chose", StopsInit = true)]
         [Argument(0, "destination", ArgumentType.Variable, VariableWidth.Byte)]
@@ -1011,25 +1003,22 @@ namespace RPGFramework.Field
         [Argument(5, "starting",    ArgumentType.Answer,       Description = "the answer the cursor starts on")]
         [Argument(6, "cancel",      ArgumentType.CancelAnswer, Description = "the answer cancel moves the cursor to, which the player still confirms; None for none")]
         [Argument(7, "answers",     ArgumentType.LocalisationKeyList)]
-        AskPlayerAt = 0x0314,
+        AskPlayerAt = 0x0310,
 
         [FieldOpCode("SET_MESSAGE_SKIP", ArgumentLayout.Sequential, Summary = "Choose whether a press finishes the typing of a dialogue channel's messages and questions early, up to their next wait, until the field unloads")]
         [Argument(0, "channel", ArgumentType.DialogueChannel)]
         [Argument(1, "skip",    ArgumentType.Byte, EnumType = typeof(MessageSkip), Description = "GamesChoice gives the channel back to the game's own; a window the player does not answer always types at its speed")]
-        SetMessageSkip = 0x0315,
-
-        [FieldOpCode("OPEN_PARTY_SELECT", ArgumentLayout.Sequential, Summary = "Open party select, whether or not the party menu allows it. The script carries on once it closes", StopsInit = true)]
-        OpenPartySelect = 0x0316,
+        SetMessageSkip = 0x0311,
 
         [FieldOpCode("SET_CODEX_STATE", ArgumentLayout.Sequential, Summary = "Set a codex entry's state, lower or higher: 0 unknown, then what its category calls each, a quest started, done or failed")]
         [Argument(0, "entry", ArgumentType.CodexEntry)]
         [Argument(1, "state", ArgumentType.Byte)]
-        SetCodexState = 0x0317,
+        SetCodexState = 0x0312,
 
         [FieldOpCode("GET_CODEX_STATE", ArgumentLayout.Sequential, Summary = "Store a codex entry's state")]
         [Argument(0, "entry",       ArgumentType.CodexEntry)]
         [Argument(1, "destination", ArgumentType.Variable, VariableWidth.Byte)]
-        GetCodexState = 0x0318,
+        GetCodexState = 0x0313,
 
         // Party and inventory (0x0400)
 

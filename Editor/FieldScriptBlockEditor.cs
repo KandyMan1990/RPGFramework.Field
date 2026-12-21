@@ -7,6 +7,7 @@ using RPGFramework.Core.SharedTypes;
 using RPGFramework.Core.Transitions;
 using RPGFramework.Core.UI;
 using RPGFramework.Localisation.Editor;
+using RPGFramework.Menu.SharedTypes;
 using UnityEditor;
 using UnityEditor.Animations;
 using UnityEditor.UIElements;
@@ -45,9 +46,12 @@ namespace RPGFramework.Field.Editor
         private List<string>     m_CharacterNames;
         private List<string>     m_ItemNames;
         private List<string>     m_ShopNames;
+        private List<string>     m_MenuNames;
         private List<string>     m_CodexEntries;
         private List<string>     m_OptionalSoundNames;
         private List<string>     m_ActionNames;
+
+        private Dictionary<string, MenuArgumentType> m_Menus;
 
         public FieldScriptBlockEditor(string scriptText, FieldEntities field, FieldEntityRecord entity, IReadOnlyList<LocalisationSheetAsset> sheets, Action<string> onChanged)
         {
@@ -209,6 +213,12 @@ namespace RPGFramework.Field.Editor
 
             for (int i = 0; i < block.OpCode.Arguments.Count; i++)
             {
+                // A menu opened on nothing is given nothing, so there is nothing to show for it.
+                if (block.OpCode.Arguments[i].Type == ArgumentType.MenuArgument && MenuArgumentOf(block) == MenuArgumentType.None)
+                {
+                    continue;
+                }
+
                 root.Add(BuildArgumentField(block, i));
             }
 
@@ -941,6 +951,9 @@ namespace RPGFramework.Field.Editor
                     return spawnField;
                 }
 
+                case ArgumentType.MenuArgument:
+                    return MenuArgumentControl(block, argumentIndex, current);
+
                 case ArgumentType.FieldName:
                 case ArgumentType.MusicName:
                 case ArgumentType.SoundName:
@@ -952,6 +965,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.CharacterName:
                 case ArgumentType.ItemName:
                 case ArgumentType.ShopName:
+                case ArgumentType.MenuName:
                 case ArgumentType.CodexEntry:
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.AnimationName:
@@ -989,7 +1003,11 @@ namespace RPGFramework.Field.Editor
                                           argument.Type == ArgumentType.MusicName ||
                                           argument.Type == ArgumentType.MusicNameHint;
 
-                    if (decidesAnother)
+                    if (argument.Type == ArgumentType.MenuName)
+                    {
+                        field.RegisterValueChangedCallback(e => SetMenu(block, argumentIndex, e.newValue));
+                    }
+                    else if (decidesAnother)
                     {
                         field.RegisterValueChangedCallback(e => SetDeciding(block, argumentIndex, e.newValue));
                     }
@@ -1237,6 +1255,12 @@ namespace RPGFramework.Field.Editor
 
                 case ArgumentType.ShopName:
                     return m_ShopNames ??= new List<string>(((IShopNames)new ShopNames()).Names);
+
+                case ArgumentType.MenuName:
+                    return m_MenuNames ??= MenuNames.Ordered(Menus);
+
+                case ArgumentType.MenuArgument:
+                    return MenuArgumentChoices(block);
 
                 case ArgumentType.CodexEntry:
                     return m_CodexEntries ??= new List<string>(((ICodexNames)new CodexNames()).Entries);
@@ -1743,6 +1767,96 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
+        /// A menu opened on another kind clears its argument, so a line never carries a shop into name entry, and one
+        /// opened on a character or a shop takes the first the project has; the block is rebuilt to show its control.
+        /// </summary>
+        private void SetMenu(FieldScriptBlock block, int argumentIndex, string menu)
+        {
+            MenuArgumentType before = MenuArgumentOf(block);
+
+            block.SetArgument(argumentIndex, menu);
+
+            if (MenuArgumentOf(block) != before)
+            {
+                for (int i = 0; i < block.OpCode.Arguments.Count; i++)
+                {
+                    if (block.OpCode.Arguments[i].Type == ArgumentType.MenuArgument)
+                    {
+                        block.SetArgument(i, string.Empty);
+                    }
+                }
+
+                block.PickFirstChoices(this);
+            }
+
+            RebuildBlockList();
+            NotifyChanged();
+        }
+
+        /// <summary>What the menu the block names is opened on; nothing while it names none the project declares.</summary>
+        private MenuArgumentType MenuArgumentOf(FieldScriptBlock block)
+        {
+            for (int i = 0; i < block.OpCode.Arguments.Count && i < block.Arguments.Count; i++)
+            {
+                if (block.OpCode.Arguments[i].Type == ArgumentType.MenuName && Menus.TryGetValue(block.Arguments[i], out MenuArgumentType opensOn))
+                {
+                    return opensOn;
+                }
+            }
+
+            return MenuArgumentType.None;
+        }
+
+        private List<string> MenuArgumentChoices(FieldScriptBlock block)
+        {
+            switch (MenuArgumentOf(block))
+            {
+                case MenuArgumentType.Character:
+                    return GetNameChoices(block, ArgumentType.CharacterName);
+
+                case MenuArgumentType.Shop:
+                    return GetNameChoices(block, ArgumentType.ShopName);
+
+                default:
+                    return new List<string>();
+            }
+        }
+
+        // Labelled for what the menu is opened on: a number typed, or a character or a shop picked from the project's.
+        private VisualElement MenuArgumentControl(FieldScriptBlock block, int argumentIndex, string current)
+        {
+            MenuArgumentType opensOn = MenuArgumentOf(block);
+
+            if (opensOn == MenuArgumentType.Number)
+            {
+                UnsignedLongField number = new UnsignedLongField("Number") { value = ParseULong(current) };
+                number.RegisterValueChangedCallback(e => Set(block, argumentIndex, e.newValue.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+
+                return number;
+            }
+
+            string       label   = opensOn == MenuArgumentType.Character ? "Character" : "Shop";
+            List<string> choices = MenuArgumentChoices(block);
+
+            if (choices.Count == 0)
+            {
+                TextField typed = new TextField(label) { value = current };
+                typed.RegisterValueChangedCallback(e => Set(block, argumentIndex, e.newValue));
+
+                return typed;
+            }
+
+            DropdownField field = new DropdownField(label, choices, 0);
+
+            field.SetValueWithoutNotify(current);
+            field.RegisterValueChangedCallback(e => Set(block, argumentIndex, e.newValue));
+
+            return field;
+        }
+
+        private Dictionary<string, MenuArgumentType> Menus => m_Menus ??= MenuNames.Gather();
+
+        /// <summary>
         /// Naming a field decides which spawn points it offers, and naming a track which stem states, so one the new
         /// choice lacks moves to its first, and the block is rebuilt to refresh the list beside it.
         /// </summary>
@@ -1832,6 +1946,13 @@ namespace RPGFramework.Field.Editor
         private static int ParseInt(string text)
         {
             int.TryParse(text, out int value);
+
+            return value;
+        }
+
+        private static ulong ParseULong(string text)
+        {
+            ulong.TryParse(text, out ulong value);
 
             return value;
         }

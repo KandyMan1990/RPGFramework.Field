@@ -687,7 +687,7 @@ namespace RPGFramework.Field.Editor
                 ValidateDrawOffsets(body, scriptDescription, lines, problems);
                 ValidateMapJumps(scriptDescription, lines, problems);
                 ValidateGatewayScript(script.Type, scriptDescription, lines, problems);
-                GatherNamedCharacters(lines, namedCharacters);
+                FieldOpenedMenuNames.Read(lines, null, namedCharacters);
                 dialogueChannels.Read(lines, scriptDescription);
             }
 
@@ -892,22 +892,6 @@ namespace RPGFramework.Field.Editor
         /// list. Deleting either leaves the number pointing at nothing, or at whatever moved into its place, and the
         /// VM looks entities up by id with nothing to say when one is missing.
         /// </summary>
-        // Each character a script opens name entry for, whose chosen name takes a record of its own.
-        private static void GatherNamedCharacters(string[] lines, HashSet<string> namedCharacters)
-        {
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string[] parts = FieldScriptLine.Split(lines[i]);
-
-                if (parts.Length > 1 &&
-                    FieldOpCodeCatalogue.Project.TryGet(parts[0], out FieldOpCodeInfo opCode) &&
-                    opCode.OpCode == FieldScriptOpCode.OpenNameEntry)
-                {
-                    namedCharacters.Add(parts[1]);
-                }
-            }
-        }
-
         private static void ValidateScriptRequests(FieldEntityRecord fieldEntityRecord, Dictionary<int, int> scriptCounts, string scriptDescription, string[] lines, List<string> problems)
         {
             for (int i = 0; i < lines.Length; i++)

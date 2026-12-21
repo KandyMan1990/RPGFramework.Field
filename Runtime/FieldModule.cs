@@ -608,10 +608,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetMainMenuAccessibility    += OnRequestSetMainMenuAccessibility;
             m_FieldContext.VM.RequestSetSaveEnabled              += OnRequestSetSaveEnabled;
             m_FieldContext.VM.RequestSetPartySelectEnabled       += OnRequestSetPartySelectEnabled;
-            m_FieldContext.VM.RequestOpenSaveMenu                += OnRequestOpenSaveMenu;
-            m_FieldContext.VM.RequestOpenShop                    += OnRequestOpenShop;
-            m_FieldContext.VM.RequestOpenNameEntry               += OnRequestOpenNameEntry;
-            m_FieldContext.VM.RequestOpenPartySelect             += OnRequestOpenPartySelect;
+            m_FieldContext.VM.RequestOpenMenu                    += OnRequestOpenMenu;
             m_FieldContext.VM.RequestCreateDialogueWindow        += OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           += OnRequestFitDialogueWindow;
             m_FieldContext.VM.RequestShowDialogueWindow          += OnRequestShowDialogueWindow;
@@ -658,10 +655,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetMessageSkip              -= OnRequestSetMessageSkip;
             m_FieldContext.VM.RequestCreateDialogueWindow        -= OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           -= OnRequestFitDialogueWindow;
-            m_FieldContext.VM.RequestOpenPartySelect             -= OnRequestOpenPartySelect;
-            m_FieldContext.VM.RequestOpenNameEntry               -= OnRequestOpenNameEntry;
-            m_FieldContext.VM.RequestOpenShop                    -= OnRequestOpenShop;
-            m_FieldContext.VM.RequestOpenSaveMenu                -= OnRequestOpenSaveMenu;
+            m_FieldContext.VM.RequestOpenMenu                    -= OnRequestOpenMenu;
             m_FieldContext.VM.RequestSetPartySelectEnabled       -= OnRequestSetPartySelectEnabled;
             m_FieldContext.VM.RequestSetSaveEnabled              -= OnRequestSetSaveEnabled;
             m_FieldContext.VM.RequestSetMainMenuAccessibility    -= OnRequestSetMainMenuAccessibility;
@@ -3190,29 +3184,14 @@ namespace RPGFramework.Field
             m_SaveEnabledStore.SetSaveEnabled(enabled);
         }
 
-        private void OnRequestOpenSaveMenu()
+        private void OnRequestOpenMenu(ulong menu, ulong argument)
         {
-            RequestMenuModule(MenuIds.Save);
-        }
-
-        private void OnRequestOpenShop(ulong shop)
-        {
-            RequestMenuModule(MenuIds.Shop, shop);
-        }
-
-        private void OnRequestOpenNameEntry(ulong character)
-        {
-            RequestMenuModule(MenuIds.NameEntry, character);
+            RequestMenuModule(menu, argument);
         }
 
         private void OnRequestSetPartySelectEnabled(bool enabled)
         {
             m_PartySelectStore.SetPartySelectEnabled(enabled);
-        }
-
-        private void OnRequestOpenPartySelect()
-        {
-            RequestMenuModule(MenuIds.PartySelect);
         }
 
         private void OnRequestCreateDialogueWindow(DialogueWindowArgs args)
