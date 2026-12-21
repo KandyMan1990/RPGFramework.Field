@@ -1,8 +1,8 @@
 namespace RPGFramework.Field
 {
     /// <summary>
-    /// How near the next random battle is, kept across fields and a scripted battle but not in the save, and what scales
-    /// every field's rate, which is.
+    /// How near the next random battle is, kept across fields and a scripted battle but not in the save, what scales
+    /// every field's rate, which is, and the game's step of danger walking and running.
     /// </summary>
     internal interface IFieldEncounterStore
     {
@@ -26,5 +26,11 @@ namespace RPGFramework.Field
 
         /// <summary>Multiplies every field's rate: 1 as authored, 0.5 half as often, 0 none.</summary>
         float Rate { get; }
+
+        /// <summary>What each check adds to the danger while the player walks.</summary>
+        byte DangerPerCheckWalking { get; }
+
+        /// <summary>What each check adds to the danger while the player runs.</summary>
+        byte DangerPerCheckRunning { get; }
     }
 }

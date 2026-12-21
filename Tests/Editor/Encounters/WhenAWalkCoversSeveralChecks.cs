@@ -24,7 +24,7 @@ namespace RPGFramework.Field.Tests.Encounters
         [Test]
         public void ThenEachIsTaken()
         {
-            new EncounterMeter(m_Store, m_Config, Rolls.Of(255, 255, 255)).Walk(3.5f, 1f);
+            new EncounterMeter(m_Store, m_Config, Rolls.Of(255, 255, 255)).Walk(3.5f, 1f, false);
 
             Assert.AreEqual(6, m_Store.Danger);
         }
@@ -32,7 +32,7 @@ namespace RPGFramework.Field.Tests.Encounters
         [Test]
         public void ThenWhatIsLeftCountsTowardTheNext()
         {
-            new EncounterMeter(m_Store, m_Config, Rolls.Of(255, 255, 255)).Walk(3.5f, 1f);
+            new EncounterMeter(m_Store, m_Config, Rolls.Of(255, 255, 255)).Walk(3.5f, 1f, false);
 
             Assert.AreEqual(0.5f, m_Store.StepFraction, 1e-5f);
         }
@@ -40,7 +40,7 @@ namespace RPGFramework.Field.Tests.Encounters
         [Test]
         public void ThenNoneIsTakenAfterOneStartsABattle()
         {
-            Assert.IsTrue(new EncounterMeter(m_Store, m_Config, Rolls.Of(0)).Walk(3f, 1f));
+            Assert.IsTrue(new EncounterMeter(m_Store, m_Config, Rolls.Of(0)).Walk(3f, 1f, false));
         }
     }
 }

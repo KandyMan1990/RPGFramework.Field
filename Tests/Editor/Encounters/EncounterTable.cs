@@ -55,18 +55,6 @@ namespace RPGFramework.Field.Tests.Encounters
             return config;
         }
 
-        /// <summary>A config whose checks while walking raise the danger by the step given.</summary>
-        internal static FieldEncounterConfig DangerPerCheckWalking(int step)
-        {
-            FieldEncounterConfig config   = OneCheckASecond();
-            SerializedObject     authored = new SerializedObject(config);
-
-            authored.FindProperty("m_DangerPerCheckWalking").intValue = step;
-            authored.ApplyModifiedPropertiesWithoutUndo();
-
-            return config;
-        }
-
         /// <summary>A config dividing the roll among the slots at the limits given.</summary>
         internal static FieldEncounterConfig SlotRollLimits(int first, int second, int third)
         {

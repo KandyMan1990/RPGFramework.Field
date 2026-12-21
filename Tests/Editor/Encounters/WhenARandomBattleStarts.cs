@@ -30,7 +30,7 @@ namespace RPGFramework.Field.Tests.Encounters
 
             driver.Enter(m_Field);
 
-            m_Started = driver.TryStartBattle(new PlayerWalkArgs(5f, 1f, Vector3.zero), out m_Battle);
+            m_Started = driver.TryStartBattle(new PlayerWalkArgs(5f, 1f, Vector3.zero, false), out m_Battle);
         }
 
         [TearDown]

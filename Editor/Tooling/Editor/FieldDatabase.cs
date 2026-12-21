@@ -510,6 +510,8 @@ namespace RPGFramework.Field.Editor
                     problems.Add($"Variable map '{map.name}': '{CoreVariables.CHOSEN_NAMES}' holds {names.Count} records but the fields' scripts open name entry for {namedCharacters.Count} characters, so a name past the last record could not be kept. Give it a record a character in the Variable Map inspector");
                 }
 
+                ValidateRunning(map.name, variableMap, problems);
+
                 if (!variableMap.TryGetVariable(FieldVariables.CURRENT_FIELD, out VariableDefinition field) ||
                     !variableMap.TryGetVariable(FieldVariables.CURRENT_SPAWN, out VariableDefinition spawn))
                 {
@@ -531,6 +533,36 @@ namespace RPGFramework.Field.Editor
                     problems.Add($"Variable map '{map.name}': '{FieldVariables.CURRENT_SPAWN}' defaults to spawn point [{spawnId}], which {start.name} does not have");
                 }
             }
+        }
+
+        // How the player runs, and the danger a check adds, each the game's default, held to what still walks and fights.
+        private static void ValidateRunning(string mapName, IVariableMap variableMap, List<string> problems)
+        {
+            if (variableMap.TryGetVariable(FieldVariables.RUN_SPEED, out VariableDefinition runSpeed) && FloatOf(runSpeed) < 1f)
+            {
+                problems.Add($"Variable map '{mapName}': '{FieldVariables.RUN_SPEED}' defaults to {FloatOf(runSpeed)}, slower than walking. Give it 1 or more in the Variable Map inspector");
+            }
+
+            if (variableMap.TryGetVariable(FieldVariables.RUN_TILT, out VariableDefinition runTilt) && (FloatOf(runTilt) < 0f || FloatOf(runTilt) > 1f))
+            {
+                problems.Add($"Variable map '{mapName}': '{FieldVariables.RUN_TILT}' defaults to {FloatOf(runTilt)}, but a stick tilts from 0 to 1. Give it one of those or between in the Variable Map inspector");
+            }
+
+            ValidateDangerStep(mapName, variableMap, FieldVariables.DANGER_PER_CHECK_WALKING, problems);
+            ValidateDangerStep(mapName, variableMap, FieldVariables.DANGER_PER_CHECK_RUNNING, problems);
+        }
+
+        private static void ValidateDangerStep(string mapName, IVariableMap variableMap, string name, List<string> problems)
+        {
+            if (variableMap.TryGetVariable(name, out VariableDefinition step) && new VariableBits(step.DefaultValue).ToInteger(VariableWidth.Byte) == 0)
+            {
+                problems.Add($"Variable map '{mapName}': '{name}' defaults to 0, so a check would never bring a random battle. Give it 1 or more in the Variable Map inspector");
+            }
+        }
+
+        private static float FloatOf(VariableDefinition variable)
+        {
+            return BitConverter.Int32BitsToSingle((int)(uint)variable.DefaultValue);
         }
 
         private GameObject FindFieldPrefab(ulong fieldNameHash)

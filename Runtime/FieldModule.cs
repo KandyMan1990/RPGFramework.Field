@@ -97,6 +97,9 @@ namespace RPGFramework.Field
         private readonly List<InteractionCandidate> m_InteractionCandidates;
         private readonly IFieldEncounterDriver      m_EncounterDriver;
         private readonly PlayerWalk                 m_PlayerWalk;
+        private readonly IPlayerRunStore            m_PlayerRunStore;
+        private readonly PlayerRunRule              m_PlayerRunRule;
+        private          bool                       m_PlayerRunning;
 
         private Task                                   m_MusicVolumeFade;
         private FieldModuleMonoBehaviour               m_FieldModuleMonoBehaviour;
@@ -179,6 +182,8 @@ namespace RPGFramework.Field
                              ICountdownStore           countdownStore,
                              IPlayTimeStore            playTimeStore,
                              IGameOverFieldStore       gameOverFieldStore,
+                             IPlayerRunStore           playerRunStore,
+                             IPauseStore               pauseStore,
                              IModuleScene              moduleScene)
         {
             m_CoreModule               = coreModule;
@@ -206,7 +211,7 @@ namespace RPGFramework.Field
             m_Countdown                = new FieldCountdown(countdownStore);
             m_CountdownStore           = countdownStore;
             m_PlayTimeStore            = playTimeStore;
-            m_PauseWindow              = new FieldPauseWindow();
+            m_PauseWindow              = new FieldPauseWindow(pauseStore);
             m_PauseInputContext        = new FieldPauseInputContext(Resume);
             m_GameOverFieldStore       = gameOverFieldStore;
             m_SongVolumeStore          = songVolumeStore;
@@ -233,6 +238,9 @@ namespace RPGFramework.Field
             m_InteractionCandidates    = new List<InteractionCandidate>();
             m_EncounterDriver          = encounterDriver;
             m_PlayerWalk               = new PlayerWalk();
+            m_PlayerRunStore           = playerRunStore;
+            m_PlayerRunRule            = new PlayerRunRule(playerRunStore);
+            m_PlayerRunning            = false;
             m_ExitFades                = true;
             m_Revealed                 = false;
             m_Paused                   = false;
@@ -630,6 +638,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCamera                   += OnRequestSetCamera;
             m_FieldContext.VM.RequestSetInteractionRange         += OnRequestSetInteractionRange;
             m_FieldContext.VM.RequestInputLock                   += OnRequestScriptInputLock;
+            m_FieldContext.VM.RequestSetRunningEnabled           += OnRequestSetRunningEnabled;
             m_FieldContext.VM.RequestSetEntityPosition           += OnRequestSetEntityPosition;
             m_FieldContext.VM.RequestSetEntityRotation           += OnRequestSetEntityRotation;
             m_FieldContext.VM.RequestSetEntityRotationAsync      += OnRequestSetEntityRotationAsync;
@@ -767,6 +776,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetEntityRotation           -= OnRequestSetEntityRotation;
             m_FieldContext.VM.RequestSetEntityPosition           -= OnRequestSetEntityPosition;
             m_FieldContext.VM.RequestInputLock                   -= OnRequestScriptInputLock;
+            m_FieldContext.VM.RequestSetRunningEnabled           -= OnRequestSetRunningEnabled;
             m_FieldContext.VM.RequestSetInteractionRange         -= OnRequestSetInteractionRange;
             m_FieldContext.VM.RequestSetCamera                   -= OnRequestSetCamera;
             m_FieldContext.VM.IsScreenScrolling                  =  null;
@@ -951,7 +961,7 @@ namespace RPGFramework.Field
             m_Cameras         = fieldGameObject.GetComponentsInChildren<FieldCamera>(true);
             m_StartingCamera  = byte.MaxValue;
             m_Entities        = new Dictionary<int, FieldEntityComponents>(fieldEntities.Compiled.Count);
-            m_Followers       = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Blockers, m_FieldModuleMonoBehaviour.Up), OwnSpeedOf);
+            m_Followers       = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Blockers, m_FieldModuleMonoBehaviour.Up), OwnSpeedOf, m_PlayerRunStore);
 
             for (int i = 0; i < m_Cameras.Length; i++)
             {
@@ -1614,6 +1624,12 @@ namespace RPGFramework.Field
         private void SetPlayer(FieldEntityRuntime entity)
         {
             m_PlayerMovementDriver?.SetMoveInput(Vector3.zero);
+
+            // It may have been running; a script moving it goes at its own speed.
+            if (m_PlayerEntityId != FieldEntity.NO_ENTITY && m_PlayerMovementDriver != null)
+            {
+                m_PlayerMovementDriver.SetMoveSpeed(OwnSpeedOf(m_PlayerEntityId));
+            }
 
             m_FieldContext.SetPlayerEntity(entity);
 
@@ -2503,6 +2519,8 @@ namespace RPGFramework.Field
 
             m_PlayerPush = move;
 
+            SetPlayerRunning(move);
+
             if (IsPlayerCarried())
             {
                 MovePlayer(Vector3.zero);
@@ -2525,6 +2543,27 @@ namespace RPGFramework.Field
             MovePlayer(worldMove);
         }
 
+        // Only the player's own move runs: a script moving or carrying it goes at its own speed.
+        private void SetPlayerRunning(Vector2 move)
+        {
+            if (m_PlayerEntityId == FieldEntity.NO_ENTITY || m_PlayerMovementDriver == null)
+            {
+                m_PlayerRunning = false;
+
+                return;
+            }
+
+            bool runHeld = m_InputAdapter.IsHeld(FieldActions.Run);
+
+            m_PlayerRunning = !IsPlayerCarried()                        &&
+                              !m_PlayerMovementDriver.IsMovingToTarget &&
+                              m_PlayerRunRule.Runs(move, runHeld, m_FieldContext.RunningEnabled);
+
+            float ownSpeed = OwnSpeedOf(m_PlayerEntityId);
+
+            m_PlayerMovementDriver.SetMoveSpeed(m_PlayerRunning ? ownSpeed * m_PlayerRunStore.RunSpeed : ownSpeed);
+        }
+
         /// <summary>
         /// Tells the encounter driver how far the player walked, when the walk could bring a random battle: the player's
         /// own, not a script's, with random battles allowed, the field on show and clear of any fade, and nothing else
@@ -2538,7 +2577,7 @@ namespace RPGFramework.Field
             }
 
             Vector3        position = m_Entities[m_PlayerEntityId].Entity.transform.position;
-            PlayerWalkArgs walk     = m_PlayerWalk.Take(position, m_PlayerMovementDriver.MoveSpeed, deltaTime, Time.fixedDeltaTime);
+            PlayerWalkArgs walk     = m_PlayerWalk.Take(position, m_PlayerMovementDriver.MoveSpeed, m_PlayerRunning, deltaTime, Time.fixedDeltaTime);
 
             bool counts = walk.Seconds > 0f                              &&
                           m_PlayerPush != Vector2.zero                   &&
@@ -2576,6 +2615,11 @@ namespace RPGFramework.Field
         private void OnRequestSetRandomEncountersEnabled(bool enabled)
         {
             m_FieldContext.SetRandomEncountersEnabled(enabled);
+        }
+
+        private void OnRequestSetRunningEnabled(bool enabled)
+        {
+            m_FieldContext.SetRunningEnabled(enabled);
         }
 
         private void OnRequestSetBlockerActive(byte blockerId, bool active)
@@ -2927,7 +2971,7 @@ namespace RPGFramework.Field
             float climbSeconds  = animation.LengthOf(m_AnimationNames[state.LadderClimbing]);
             float getOffSeconds = animation.LengthOf(m_AnimationNames[state.LadderGetOff]);
 
-            state.StartClimb(new LadderClimb(EntityPosition(entityId), args, GetMovementDriver(entityId).MoveSpeed, getOnSeconds, climbSeconds, getOffSeconds));
+            state.StartClimb(new LadderClimb(EntityPosition(entityId), args, OwnSpeedOf(entityId), getOnSeconds, climbSeconds, getOffSeconds));
         }
 
         private bool IsEntityClimbing(int entityId)

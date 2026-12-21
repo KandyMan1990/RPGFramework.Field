@@ -41,7 +41,7 @@ namespace RPGFramework.Field
 
             float rate = m_Encounters.Rate * m_Store.Rate;
 
-            if (rate <= 0f || !m_Meter.Walk(walk.Seconds, rate))
+            if (rate <= 0f || !m_Meter.Walk(walk.Seconds, rate, walk.Running))
             {
                 return false;
             }

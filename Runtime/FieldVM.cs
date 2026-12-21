@@ -68,6 +68,7 @@ namespace RPGFramework.Field
         internal event Action<byte, float, Easing>             RequestSetCamera;
         internal event Action<int, float>                      RequestSetInteractionRange;
         internal event Action<bool>                            RequestInputLock;
+        internal event Action<bool>                            RequestSetRunningEnabled;
         internal event Action<int, Vector3>                    RequestSetEntityPosition;
         internal event Action<int, Quaternion>                 RequestSetEntityRotation;
         internal event Action<int, SetEntityRotationAsyncArgs> RequestSetEntityRotationAsync;
@@ -434,7 +435,7 @@ namespace RPGFramework.Field
                        // Field models and animation
                        { FieldScriptOpCode.SetPartyCharacter, SetPartyCharacterOpcodeHandler },
                        { FieldScriptOpCode.LockInput, LockInputOpcodeHandler },
-                       // { FieldScriptOpCode.SetRunningEnabled, SetRunningEnabledOpcodeHandler },
+                       { FieldScriptOpCode.SetRunningEnabled, SetRunningEnabledOpcodeHandler },
                        { FieldScriptOpCode.JoinParty, JoinPartyOpcodeHandler },
                        { FieldScriptOpCode.SetFollowing, SetFollowingOpcodeHandler },
                        { FieldScriptOpCode.ResetFollowers, ResetFollowersOpcodeHandler },
@@ -1945,6 +1946,12 @@ namespace RPGFramework.Field
         {
             bool inputLocked = ctx.ReadBool();
             RequestInputLock?.Invoke(inputLocked);
+        }
+
+        private void SetRunningEnabledOpcodeHandler(FieldScriptContext ctx)
+        {
+            bool enabled = ctx.ReadBool();
+            RequestSetRunningEnabled?.Invoke(enabled);
         }
 
         private void JoinPartyOpcodeHandler(FieldScriptContext ctx)

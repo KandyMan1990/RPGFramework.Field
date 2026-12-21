@@ -14,7 +14,7 @@ namespace RPGFramework.Field.Tests.Encounters
         {
             m_Config = EncounterTable.OneCheckASecond();
             m_Store  = new FakeFieldEncounterStore();
-            m_Battle = new EncounterMeter(m_Store, m_Config, Rolls.Of()).Walk(0.5f, 1f);
+            m_Battle = new EncounterMeter(m_Store, m_Config, Rolls.Of()).Walk(0.5f, 1f, false);
         }
 
         [TearDown]

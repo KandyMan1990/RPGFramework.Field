@@ -289,7 +289,7 @@ namespace RPGFramework.Field
 
         /// <summary>
         /// Which parameters a controller offers is the game's choice, not an error: a blend tree needs speed, a sprite
-        /// needs facing, and a controller with one state per gait needs neither. It can only be asked once the
+        /// needs facing, and a controller with one state for walking and one for running needs neither. It can only be asked once the
         /// Animator is running, though — reading them from a hidden one answers nothing and warns.
         /// </summary>
         private void DiscoverParameters()

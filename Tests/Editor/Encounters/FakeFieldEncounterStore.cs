@@ -1,6 +1,6 @@
 namespace RPGFramework.Field.Tests.Encounters
 {
-    /// <summary>The meter's state, held in the fake, the rate at 1 to start.</summary>
+    /// <summary>The meter's state, held in the fake, the rate at 1 and the danger's steps at the variables' defaults to start.</summary>
     internal sealed class FakeFieldEncounterStore : IFieldEncounterStore
     {
         internal FakeFieldEncounterStore()
@@ -9,12 +9,16 @@ namespace RPGFramework.Field.Tests.Encounters
             StepFraction   = 0f;
             LastEncounter  = 0;
             Rate           = 1f;
+            WalkingStep    = 2;
+            RunningStep    = 5;
         }
 
         internal ushort Danger         { get; set; }
         internal float  StepFraction   { get; set; }
         internal ulong  LastEncounter  { get; set; }
         internal float  Rate           { get; set; }
+        internal byte   WalkingStep    { get; set; }
+        internal byte   RunningStep    { get; set; }
 
         ushort IFieldEncounterStore.Danger => Danger;
 
@@ -38,5 +42,9 @@ namespace RPGFramework.Field.Tests.Encounters
         }
 
         float IFieldEncounterStore.Rate => Rate;
+
+        byte IFieldEncounterStore.DangerPerCheckWalking => WalkingStep;
+
+        byte IFieldEncounterStore.DangerPerCheckRunning => RunningStep;
     }
 }

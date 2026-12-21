@@ -40,7 +40,7 @@ it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine 
      (Cameras, below);
    - the `UIDocument` dialogue windows are drawn in;
    - the scene's `InputAdapter`, on your gameplay map: the field reads its `Confirm` (talking, and a dialogue window's
-     pages), `Cancel`, `Menu` (the party menu) and `Pause`, and moves with the action you name;
+     pages), `Cancel`, `Menu` (the party menu), `Pause` and `Run`, held, and moves with the action you name;
    - the **Pause Text**, the key of the word shown while the field is paused, such as `Pause/Pause`: its sheet loads
      with each field's. Left empty, the field pauses with nothing on screen;
    - the game's up direction, `0,1,0` for a 3D field and `0,0,1` for a 2D one;
@@ -48,8 +48,8 @@ it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine 
      talked to, 2 by default;
    - the sounds a footstep and a ladder's rung make until a script says otherwise, and how far from a perspective camera
      a step is at its quietest;
-   - the **Encounter Config** random battles are counted by: how a field's rate brings checks, how far each raises the
-     danger, and how a roll divides among a table's four slots. Field's own is set as the module is made; to change
+   - the **Encounter Config** random battles are counted by: how a field's rate brings checks, and how a roll divides
+     among a table's four slots — how far each check raises the danger is your map's. Field's own is set as the module is made; to change
      them, make your own (Assets > Create > RPG Framework > Field > Encounter Config) and set it here.
 
    It also binds the field module, and its default presentation, loading fields from prefabs.
@@ -74,6 +74,10 @@ Field's variables:
 | `ScreenFade`, `ScreenFadeTransition`, `ScreenColour` | Persistent | how a script left the field's screen: faded, and by which transition, or tinted |
 | `EncounterDanger`, `EncounterStepFraction`, `LastEncounter` | Session | how near the next random battle is, across fields and a scripted battle |
 | `EncounterRate` | Persistent | multiplies every field's rate of random battles: 0.5 half as often, 0 none; its default is 1 |
+| `DangerPerCheckWalking`, `DangerPerCheckRunning` | Session | how far each check raises the danger of a random battle, walking and running; only their defaults are used, 2 and 5 as added, each at least 1 |
+| `RunsByDefault` | Session | whether the player runs unless `Run` is held, or walks unless it is; only its default is used, on as added |
+| `RunSpeed` | Session | how fast the player runs, as a multiple of its own walking speed, the party's members following around it too; only its default is used, 2.94 as added, at least 1 |
+| `RunTilt` | Session | how far a stick must be tilted to run, 1 being all the way, as a key or the d-pad always is; only its default is used, 0.9 as added |
 
 ---
 
@@ -175,9 +179,9 @@ wherever it stands, and a member following comes along. A field with no entity f
 - **Inside the leader**: the members hidden with it, as in a game showing the leader alone. A new leader steps out
   where the old one stood.
 - **Around the leader**: each member walks its own way, colliding as anything does, to a spot behind the leader,
-  spread to either side (**Follower Distance**), standing once it is near, running when far behind, and following the
-  leader's path round a wall between them. One left further behind than **Follower Catch Up**, as after a script has
-  moved the leader, is put at its spot.
+  spread to either side (**Follower Distance**), standing once it is near, running at the `RunSpeed` when far behind,
+  and following the leader's path round a wall between them. One left further behind than **Follower Catch Up**, as
+  after a script has moved the leader, is put at its spot.
 
 **Scripts direct them**, each from the member's own scripts, which a scene asks for by party slot
 (`REQUEST_PARTY_MEMBER_SCRIPT`):
@@ -348,7 +352,7 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED`, each naming a character as a Character Database does |
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
-| **Entities** | `SET_PARTY_CHARACTER` `LOCK_INPUT` `JOIN_PARTY` `SET_FOLLOWING` `RESET_FOLLOWERS` `VISIBILITY` `SOLIDITY` `PUSH_SCRIPT_ACTIVATION` `INTERACTION_TRIGGER_ACTIVATION` `SET_INTERACTION_RANGE` `COLLISION_TRIGGER_ACTIVATION` `SET_ENTITY_POSITION` `SET_ENTITY_ROTATION` `SET_ENTITY_ROTATION_OVER_TIME` `SET_DIRECTION_TO_FACE_ENTITY` `SET_DIRECTION_TO_FACE_POSITION` `SET_DIRECTION_TO_FACE_PARTY_MEMBER` `TURN_TO_ENTITY_AND_WAIT` `COPY_ENTITY_POSE` `ENTITY_IN_FIELD` `IS_ENTITY_IN_RANGE` `GET_ENTITY_POSITION` `GET_ENTITY_DIRECTION` `TURN_TO_PARTY_MEMBER_AND_WAIT` `GET_PARTY_MEMBER_POSITION` `GET_PARTY_MEMBER_DIRECTION` |
+| **Entities** | `SET_PARTY_CHARACTER` `LOCK_INPUT` `SET_RUNNING_ENABLED` `JOIN_PARTY` `SET_FOLLOWING` `RESET_FOLLOWERS` `VISIBILITY` `SOLIDITY` `PUSH_SCRIPT_ACTIVATION` `INTERACTION_TRIGGER_ACTIVATION` `SET_INTERACTION_RANGE` `COLLISION_TRIGGER_ACTIVATION` `SET_ENTITY_POSITION` `SET_ENTITY_ROTATION` `SET_ENTITY_ROTATION_OVER_TIME` `SET_DIRECTION_TO_FACE_ENTITY` `SET_DIRECTION_TO_FACE_POSITION` `SET_DIRECTION_TO_FACE_PARTY_MEMBER` `TURN_TO_ENTITY_AND_WAIT` `COPY_ENTITY_POSE` `ENTITY_IN_FIELD` `IS_ENTITY_IN_RANGE` `GET_ENTITY_POSITION` `GET_ENTITY_DIRECTION` `TURN_TO_PARTY_MEMBER_AND_WAIT` `GET_PARTY_MEMBER_POSITION` `GET_PARTY_MEMBER_DIRECTION` |
 | **Movement** | `SET_MOVEMENT_SPEED`; `MOVE_ENTITY` `GLIDE_ENTITY` `SLIDE_ENTITY` `MOVE_ENTITY_TO_ENTITY` `MOVE_ENTITY_TO_PARTY_MEMBER`, each also `_AND_WAIT`; `WAIT_FOR_MOVEMENT` `STOP_MOVEMENT` `SET_FOOTSTEPS_ENABLED` `SET_FOOTSTEP_SOUND` `JUMP_ENTITY_AND_WAIT` `JUMP_ENTITY_TO_PARTY_MEMBER_AND_WAIT` `CLIMB_LADDER_AND_WAIT` `SET_LADDER_ANIMATIONS` `SET_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_OFFSET_AND_WAIT` `WAIT_FOR_ENTITY_DRAW_OFFSET` |
 | **Animation** | `SET_BASE_ANIMATION`; `PLAY_ANIMATION` and `PLAY_PART_OF_ANIMATION`, each also `_AND_WAIT`, `_AND_HOLD`, `_HOLDING` and `_LOOPING`; `SET_ANIMATION_SPEED` `WAIT_FOR_ANIMATION` `STOP_ANIMATION` `PUSH_ANIMATION_STATE` `POP_ANIMATION_STATE` |
 | **The head** | `HEAD_LOOK_AT_ENTITY` `HEAD_LOOK_AT_PARTY_MEMBER` `HEAD_LOOK_AT_POSITION` `HEAD_LOOK_FORWARD`, each also `_AND_WAIT`; `WAIT_FOR_HEAD` `SET_HEAD_LIMITS` |
@@ -441,6 +445,11 @@ last argument or an argument left unread is logged, and the script stops there.
     pushed.
   - Scripts walk entities to a point, glide or slide them there, or have one follow another: straight there, or on a
     tile field a tile at a time.
+  - The player walks or runs. It runs at your map's `RunSpeed` times its own walking speed — 3 units a second, or a
+    script's `SET_MOVEMENT_SPEED` — while the stick is tilted at least `RunTilt` and `RunsByDefault` is not turned the
+    other way by `Run` held, and walks otherwise. A script holds the player to walking with `SET_RUNNING_ENABLED false`
+    until they leave the field, or lets them run again; every field starts with running allowed. Bind the stick whole, `<Gamepad>/leftStick`, for its tilt to count: a composite
+    of its four directions makes every tilt a full one. A script moving the player goes at its own speed.
   - There is no NavMesh or walkmesh: movement is physics, a tilemap or plain transforms.
 - **Facing:** every entity with a body faces one way, which walking turns it to at once, scripts set or turn over time,
   and interaction, the saved game and its animation read.
@@ -513,9 +522,10 @@ last argument or an argument left unread is logged, and the script stops there.
     tab edits: the seconds of walking between them on average, 0 for none, and four slots of what is fought and where,
     the first picked half the time, then a quarter, three sixteenths and a sixteenth, so a group in two slots comes up
     more often. Only the player's own walking counts, not
-    while the screen fades or is held covered, and a script can stop them on a field. A game wanting its own kind binds an
-    `IFieldEncounterDriver` in the field scene's installer; one with enemies on the field starts its battles from their
-    scripts.
+    while the screen fades or is held covered, and a script can stop them on a field. Running brings them sooner, each
+    check raising the danger by your map's `DangerPerCheckRunning` rather than `DangerPerCheckWalking`. A game wanting its own kind binds an
+    `IFieldEncounterDriver` in the field scene's installer, which reads from `PlayerWalkArgs` how long and how far the
+    player walked, where to, and whether it ran; one with enemies on the field starts its battles from their scripts.
   - A game over sends the player to the game-over field your map names, entered afresh: a field like any other, whose
     scripts decide what it shows and when the game goes back to the title.
   - Returning from the menu or a battle puts the field back as it was: positions, animations, visibility, blockers, the

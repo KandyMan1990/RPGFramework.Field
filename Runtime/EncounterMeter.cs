@@ -21,17 +21,21 @@ namespace RPGFramework.Field
             m_NextRoll = nextRoll;
         }
 
-        /// <summary>Walks toward the next check at a field's rate and takes each one reached; true when one starts a battle.</summary>
-        internal bool Walk(float seconds, float rate)
+        /// <summary>
+        /// Walks toward the next check at a field's rate and takes each one reached, its danger raised by walking's step
+        /// or running's; true when one starts a battle.
+        /// </summary>
+        internal bool Walk(float seconds, float rate, bool running)
         {
-            float walked = m_Store.StepFraction + seconds * rate * m_Config.ChecksPerSecondAtRateOne;
-            int   checks = (int)walked;
+            int   dangerPerCheck = running ? m_Store.DangerPerCheckRunning : m_Store.DangerPerCheckWalking;
+            float walked         = m_Store.StepFraction + seconds * rate * m_Config.ChecksPerSecondAtRateOne;
+            int   checks         = (int)walked;
 
             m_Store.SetStepFraction(walked - checks);
 
             for (int i = 0; i < checks; i++)
             {
-                if (Check())
+                if (Check(dangerPerCheck))
                 {
                     return true;
                 }
@@ -79,9 +83,9 @@ namespace RPGFramework.Field
         }
 #endif
 
-        private bool Check()
+        private bool Check(int dangerPerCheck)
         {
-            int danger = math.min(m_Store.Danger + m_Config.DangerPerCheckWalking, ushort.MaxValue);
+            int danger = math.min(m_Store.Danger + dangerPerCheck, ushort.MaxValue);
 
             if (m_NextRoll() < danger)
             {

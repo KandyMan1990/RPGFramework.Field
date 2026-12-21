@@ -1,5 +1,6 @@
 using RPGFramework.Core;
 using RPGFramework.Core.PlayerLoop;
+using RPGFramework.Core.Store;
 using RPGFramework.Core.UI;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -13,10 +14,12 @@ namespace RPGFramework.Field
     internal sealed class FieldPauseWindow : IUpdatable
     {
         private readonly PauseWindow m_Window;
+        private readonly IPauseStore m_PauseStore;
 
-        internal FieldPauseWindow()
+        internal FieldPauseWindow(IPauseStore pauseStore)
         {
-            m_Window = new PauseWindow();
+            m_Window     = new PauseWindow();
+            m_PauseStore = pauseStore;
         }
 
         internal void Enter(VisualElement root)
@@ -33,7 +36,7 @@ namespace RPGFramework.Field
 
         internal void Show(string word)
         {
-            m_Window.Show(word);
+            m_Window.Show(word, m_PauseStore.BlinkSeconds);
 
             UpdateManager.RegisterUpdatable(this);
         }

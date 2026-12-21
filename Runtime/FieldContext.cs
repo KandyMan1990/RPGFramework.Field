@@ -17,6 +17,7 @@ namespace RPGFramework.Field
         internal bool                                  GatewaysActive          => m_GatewaysActive;
         internal bool                                  MainMenuAccessible      => m_MainMenuAccessible;
         internal bool                                  RandomEncountersEnabled => m_RandomEncountersEnabled;
+        internal bool                                  RunningEnabled          => m_RunningEnabled;
         internal bool                                  IsInputLockedByScript   => m_IsInputLockedByScript;
         internal IReadOnlyList<ButtonWaitInputContext> ButtonWaits             => m_ButtonWaits;
         internal CameraFocus                           CameraFocus             => m_CameraFocus;
@@ -36,6 +37,7 @@ namespace RPGFramework.Field
         private          bool                         m_GatewaysActive;
         private          bool                         m_MainMenuAccessible;
         private          bool                         m_RandomEncountersEnabled;
+        private          bool                         m_RunningEnabled;
         private          bool                         m_IsInputLockedByScript;
         private          byte                         m_LiveCamera;
         private          ScreenShake                  m_Shake;
@@ -56,6 +58,7 @@ namespace RPGFramework.Field
             m_GatewaysActive          = true;
             m_MainMenuAccessible      = true;
             m_RandomEncountersEnabled = true;
+            m_RunningEnabled          = true;
             m_LiveCamera              = liveCamera;
 
             for (int i = 0; i < entities.Length; i++)
@@ -116,6 +119,8 @@ namespace RPGFramework.Field
         internal void SetGatewaysActive(bool active) => m_GatewaysActive = active;
 
         internal void SetRandomEncountersEnabled(bool enabled) => m_RandomEncountersEnabled = enabled;
+
+        internal void SetRunningEnabled(bool enabled) => m_RunningEnabled = enabled;
 
         internal void SetMainMenuAccessible(bool accessible) => m_MainMenuAccessible = accessible;
 

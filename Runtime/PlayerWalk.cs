@@ -18,7 +18,7 @@ namespace RPGFramework.Field
             m_Last = Vector3.zero;
         }
 
-        internal PlayerWalkArgs Take(Vector3 position, float speed, float deltaTime, float fixedDeltaTime)
+        internal PlayerWalkArgs Take(Vector3 position, float speed, bool running, float deltaTime, float fixedDeltaTime)
         {
             float moved = math.distance(m_Last, position);
 
@@ -27,7 +27,7 @@ namespace RPGFramework.Field
             float distance = math.min(moved, speed * (deltaTime + fixedDeltaTime));
             float seconds  = speed > 0f ? distance / speed : 0f;
 
-            return new PlayerWalkArgs(seconds, distance, position);
+            return new PlayerWalkArgs(seconds, distance, position, running);
         }
     }
 }

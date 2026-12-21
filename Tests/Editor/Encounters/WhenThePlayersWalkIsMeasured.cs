@@ -44,12 +44,18 @@ namespace RPGFramework.Field.Tests.Encounters
         [Test]
         public void ThenNoSpeedWalksNoTime()
         {
-            Assert.AreEqual(0f, m_Walk.Take(Vector3.one, 0f, FRAME, PHYSICS).Seconds);
+            Assert.AreEqual(0f, m_Walk.Take(Vector3.one, 0f, false, FRAME, PHYSICS).Seconds);
+        }
+
+        [Test]
+        public void ThenARunIsToldApart()
+        {
+            Assert.IsTrue(m_Walk.Take(Vector3.zero, SPEED, true, FRAME, PHYSICS).Running);
         }
 
         private PlayerWalkArgs Take(Vector3 position)
         {
-            return m_Walk.Take(position, SPEED, FRAME, PHYSICS);
+            return m_Walk.Take(position, SPEED, false, FRAME, PHYSICS);
         }
     }
 }

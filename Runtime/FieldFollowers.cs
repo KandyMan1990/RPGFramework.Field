@@ -10,12 +10,11 @@ namespace RPGFramework.Field
     /// </summary>
     internal sealed class FieldFollowers : IFollowerParty
     {
-        private const float RUN = 2f;
-
         private readonly Dictionary<int, FieldEntityComponents> m_Entities;
         private readonly Vector3                                m_Up;
         private readonly FieldSightLine                         m_SightLine;
         private readonly Func<int, float>                       m_OwnSpeed;
+        private readonly IPlayerRunStore                        m_RunStore;
         private          int                                    m_LeaderId;
         private          int[]                                  m_FollowerIds;
         private          Vector3[]                              m_Velocities;
@@ -27,12 +26,14 @@ namespace RPGFramework.Field
         /// <param name="up">The field's up.</param>
         /// <param name="sightLine">What says whether a wall stands between two points.</param>
         /// <param name="ownSpeed">An entity's own walking speed, as its scripts left it.</param>
-        internal FieldFollowers(Dictionary<int, FieldEntityComponents> entities, Vector3 up, FieldSightLine sightLine, Func<int, float> ownSpeed)
+        /// <param name="runStore">The player's run speed, which a member runs at too, so it keeps up.</param>
+        internal FieldFollowers(Dictionary<int, FieldEntityComponents> entities, Vector3 up, FieldSightLine sightLine, Func<int, float> ownSpeed, IPlayerRunStore runStore)
         {
             m_Entities    = entities;
             m_Up          = up;
             m_SightLine   = sightLine;
             m_OwnSpeed    = ownSpeed;
+            m_RunStore    = runStore;
             m_LeaderId    = FieldEntity.NO_ENTITY;
             m_FollowerIds = Array.Empty<int>();
             m_Velocities  = Array.Empty<Vector3>();
@@ -120,7 +121,7 @@ namespace RPGFramework.Field
             int             entityId = m_FollowerIds[follower];
             IMovementDriver driver   = m_Entities[entityId].MovementDriver;
 
-            driver.SetMoveSpeed(m_OwnSpeed(entityId) * (running ? RUN : 1f));
+            driver.SetMoveSpeed(m_OwnSpeed(entityId) * (running ? m_RunStore.RunSpeed : 1f));
             driver.MoveTo(to, 0f, true);
         }
 

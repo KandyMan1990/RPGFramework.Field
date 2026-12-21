@@ -24,8 +24,12 @@ namespace RPGFramework.Field
         /// <summary>The name of the action that pauses the field, and resumes it.</summary>
         internal const string PAUSE = "Pause";
 
+        /// <summary>The name of the action that, held, runs where the game walks by default, and walks where it runs.</summary>
+        internal const string RUN = "Run";
+
         internal static readonly ulong Menu  = Fnv1a64.Hash(MENU);
         internal static readonly ulong Pause = Fnv1a64.Hash(PAUSE);
+        internal static readonly ulong Run   = Fnv1a64.Hash(RUN);
 
 #if UNITY_EDITOR
         private static readonly RequiredAction[] m_Required =
@@ -34,6 +38,7 @@ namespace RPGFramework.Field
             new RequiredAction(CoreActions.CANCEL, RequiredActionKind.Button, "moves a question's cursor to its cancel answer"),
             new RequiredAction(MENU, RequiredActionKind.Button, "opens the party menu"),
             new RequiredAction(PAUSE, RequiredActionKind.Button, "pauses the field, and resumes it"),
+            new RequiredAction(RUN, RequiredActionKind.Button, "held, runs where the game walks by default, and walks where it runs"),
 #if ENABLE_RPG_FRAMEWORK_DEBUG
             new RequiredAction(DebugRoomShortcut.SHOULDER_LEFT, RequiredActionKind.Button, DebugRoomShortcut.DESCRIPTION),
             new RequiredAction(DebugRoomShortcut.TRIGGER_LEFT, RequiredActionKind.Button, DebugRoomShortcut.DESCRIPTION),

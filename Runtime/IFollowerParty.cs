@@ -29,7 +29,7 @@ namespace RPGFramework.Field
 
         /// <summary>
         /// Starts or turns a following member walking to a point with its own movement, colliding as any entity does,
-        /// facing the way it goes; running at twice its speed when <paramref name="running" />.
+        /// facing the way it goes; running at the player's run speed when <paramref name="running" />.
         /// </summary>
         void Walk(int follower, Vector3 to, bool running);
 

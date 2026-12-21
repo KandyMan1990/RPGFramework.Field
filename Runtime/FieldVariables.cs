@@ -75,6 +75,33 @@ namespace RPGFramework.Field
         /// <summary>Multiplies every field's rate of random battles: 0.5 half as often, 0 none. Its default, 1, is a new game's.</summary>
         public const string ENCOUNTER_RATE = "EncounterRate";
 
+        /// <summary>
+        /// What each check adds to the danger while the player walks: a check starts a battle when a roll of 0 to 255
+        /// lands under the danger. Only its default is used: the game's own, at least 1.
+        /// </summary>
+        public const string DANGER_PER_CHECK_WALKING = "DangerPerCheckWalking";
+
+        /// <summary>What each check adds to the danger while the player runs. Only its default is used: the game's own, at least 1.</summary>
+        public const string DANGER_PER_CHECK_RUNNING = "DangerPerCheckRunning";
+
+        /// <summary>
+        /// Whether the player runs unless the run action is held, or walks unless it is. Only its default is used: the
+        /// game's own.
+        /// </summary>
+        public const string RUNS_BY_DEFAULT = "RunsByDefault";
+
+        /// <summary>
+        /// How fast the player runs, as a multiple of its own walking speed, which a script's speed sets; the party's
+        /// members following around it run at it too. Only its default is used: the game's own, at least 1.
+        /// </summary>
+        public const string RUN_SPEED = "RunSpeed";
+
+        /// <summary>
+        /// How far the stick must be tilted for the player to run, 1 being all the way; a key or the d-pad always is.
+        /// Only its default is used: the game's own, from 0 to 1.
+        /// </summary>
+        public const string RUN_TILT = "RunTilt";
+
 #if UNITY_EDITOR
         private static readonly RequiredVariable[] m_Variables =
         {
@@ -98,7 +125,12 @@ namespace RPGFramework.Field
             new RequiredVariable(ENCOUNTER_DANGER,        MemoryBank.Session,    VariableWidth.UShort, "How near the next random battle is: it rises with each check the player walks into, and a battle clears it"),
             new RequiredVariable(ENCOUNTER_STEP_FRACTION, MemoryBank.Session,    VariableWidth.Float,  "How far the player has walked toward the next random battle's check, from 0 to 1"),
             new RequiredVariable(LAST_ENCOUNTER,          MemoryBank.Session,    VariableWidth.ULong,  "The encounter the last random battle fought, which the next does not repeat where it can help it"),
-            new RequiredVariable(ENCOUNTER_RATE,          MemoryBank.Persistent, VariableWidth.Float,  "Multiplies every field's rate of random battles: 0.5 half as often, 0 none. Its default is a new game's", (uint)System.BitConverter.SingleToInt32Bits(1f))
+            new RequiredVariable(ENCOUNTER_RATE,          MemoryBank.Persistent, VariableWidth.Float,  "Multiplies every field's rate of random battles: 0.5 half as often, 0 none. Its default is a new game's", (uint)System.BitConverter.SingleToInt32Bits(1f)),
+            new RequiredVariable(DANGER_PER_CHECK_WALKING, MemoryBank.Session,   VariableWidth.Byte,   "What each check adds to the danger of a random battle while the player walks. Only its default is used: the game's own, at least 1", 2),
+            new RequiredVariable(DANGER_PER_CHECK_RUNNING, MemoryBank.Session,   VariableWidth.Byte,   "What each check adds to the danger of a random battle while the player runs. Only its default is used: the game's own, at least 1", 5),
+            new RequiredVariable(RUNS_BY_DEFAULT,          MemoryBank.Session,   VariableWidth.Bool,   "Whether the player runs unless Run is held, or walks unless it is. Only its default is used: the game's own", 1),
+            new RequiredVariable(RUN_SPEED,                MemoryBank.Session,   VariableWidth.Float,  "How fast the player runs, as a multiple of its own walking speed. Only its default is used: the game's own, at least 1", (uint)System.BitConverter.SingleToInt32Bits(2.94f)),
+            new RequiredVariable(RUN_TILT,                 MemoryBank.Session,   VariableWidth.Float,  "How far the stick must be tilted for the player to run, 1 being all the way. Only its default is used: the game's own, from 0 to 1", (uint)System.BitConverter.SingleToInt32Bits(0.9f))
         };
 
         IReadOnlyList<RequiredVariable> IRequiredVariables.Variables => m_Variables;

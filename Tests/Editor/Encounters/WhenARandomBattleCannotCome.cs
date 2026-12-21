@@ -58,7 +58,7 @@ namespace RPGFramework.Field.Tests.Encounters
         {
             m_Driver.Enter(m_Field);
 
-            return m_Driver.TryStartBattle(new PlayerWalkArgs(5f, 1f, Vector3.zero), out _);
+            return m_Driver.TryStartBattle(new PlayerWalkArgs(5f, 1f, Vector3.zero, false), out _);
         }
     }
 }

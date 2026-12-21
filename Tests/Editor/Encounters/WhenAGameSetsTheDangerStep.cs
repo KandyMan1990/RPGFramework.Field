@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace RPGFramework.Field.Tests.Encounters
 {
-    /// <summary>A config raising the danger by 10 a check, and a check walked into.</summary>
-    internal sealed class WhenAConfigSetsTheDangerStep
+    /// <summary>A game raising the danger by 10 a check walking, and a check walked into.</summary>
+    internal sealed class WhenAGameSetsTheDangerStep
     {
         private FakeFieldEncounterStore m_Store;
         private FieldEncounterConfig    m_Config;
@@ -12,8 +12,8 @@ namespace RPGFramework.Field.Tests.Encounters
         [SetUp]
         public void SetUp()
         {
-            m_Store  = new FakeFieldEncounterStore();
-            m_Config = EncounterTable.DangerPerCheckWalking(10);
+            m_Store  = new FakeFieldEncounterStore { WalkingStep = 10 };
+            m_Config = EncounterTable.OneCheckASecond();
         }
 
         [TearDown]
@@ -25,7 +25,7 @@ namespace RPGFramework.Field.Tests.Encounters
         [Test]
         public void ThenTheDangerRisesByIt()
         {
-            new EncounterMeter(m_Store, m_Config, Rolls.Of(255)).Walk(1f, 1f);
+            new EncounterMeter(m_Store, m_Config, Rolls.Of(255)).Walk(1f, 1f, false);
 
             Assert.AreEqual(10, m_Store.Danger);
         }
@@ -33,7 +33,7 @@ namespace RPGFramework.Field.Tests.Encounters
         [Test]
         public void ThenARollUnderItStartsABattle()
         {
-            Assert.IsTrue(new EncounterMeter(m_Store, m_Config, Rolls.Of(9)).Walk(1f, 1f));
+            Assert.IsTrue(new EncounterMeter(m_Store, m_Config, Rolls.Of(9)).Walk(1f, 1f, false));
         }
     }
 }

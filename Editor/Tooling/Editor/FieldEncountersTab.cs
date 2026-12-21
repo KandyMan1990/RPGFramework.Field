@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using RPGFramework.Core.Editor;
+using RPGFramework.Core.Memory;
 using RPGFramework.Hashing;
 using Unity.Mathematics;
 using UnityEditor;
@@ -34,6 +36,7 @@ namespace RPGFramework.Field.Editor
 
             FieldEncounters      encounters = field.GetComponent<FieldEncounters>();
             FieldEncounterConfig config     = CountingConfig();
+            DangerSteps          steps      = GamesDangerSteps();
 
             m_Root.Add(new HelpBox("Random battles come as the player walks, as often as the rate says, 0 for none; the game's " +
                                    "EncounterRate variable scales every field's. The next is picked from four slots, each an " +
@@ -50,7 +53,7 @@ namespace RPGFramework.Field.Editor
                                    tooltip        = "How often random battles come, 0 for none"
                                };
 
-            Label         seconds = new Label(SecondsText(config, rate));
+            Label         seconds = new Label(SecondsText(config, steps, rate));
             seconds.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
             VisualElement slots   = new VisualElement();
 
@@ -58,7 +61,7 @@ namespace RPGFramework.Field.Editor
                                                 {
                                                     byte value = (byte)math.clamp(e.newValue, 0, byte.MaxValue);
 
-                                                    seconds.text = SecondsText(config, value);
+                                                    seconds.text = SecondsText(config, steps, value);
                                                     SetRate(field, value, config, slots);
                                                 });
 
@@ -92,18 +95,56 @@ namespace RPGFramework.Field.Editor
             return FieldEncounterConfig.LoadDefault();
         }
 
-        private static string SecondsText(FieldEncounterConfig config, byte rate)
+        // The danger a check adds walking and running, from the project's own variable map, as a new game writes them.
+        private static DangerSteps GamesDangerSteps()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:" + nameof(VariableMapAsset));
+
+            for (int i = 0; i < guids.Length; i++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[i]);
+
+                if (!path.StartsWith("Assets/", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                VariableMapAsset asset = AssetDatabase.LoadAssetAtPath<VariableMapAsset>(path);
+                IVariableMap     map   = asset;
+
+                if (map.TryGetVariable(FieldVariables.DANGER_PER_CHECK_WALKING, out VariableDefinition walking) &&
+                    map.TryGetVariable(FieldVariables.DANGER_PER_CHECK_RUNNING, out VariableDefinition running))
+                {
+                    return new DangerSteps(StepOf(walking), StepOf(running), asset.name);
+                }
+            }
+
+            return null;
+        }
+
+        private static int StepOf(VariableDefinition variable)
+        {
+            return (int)new VariableBits(variable.DefaultValue).ToInteger(VariableWidth.Byte);
+        }
+
+        private static string SecondsText(FieldEncounterConfig config, DangerSteps steps, byte rate)
         {
             if (rate == 0)
             {
                 return "No random battles.";
             }
 
-            float walking = EncounterMeter.AverageSeconds(config, rate, config.DangerPerCheckWalking);
-            float running = EncounterMeter.AverageSeconds(config, rate, config.DangerPerCheckRunning);
+            if (steps == null)
+            {
+                return $"The project's variable map has no {FieldVariables.DANGER_PER_CHECK_WALKING} and " +
+                       $"{FieldVariables.DANGER_PER_CHECK_RUNNING}: add Field's required variables to see how often battles come.";
+            }
 
-            return $"A battle about every {walking:0.#} seconds of walking, on average, or {running:0.#} of running once running " +
-                   $"is built, as {config.name} counts.";
+            float walking = EncounterMeter.AverageSeconds(config, rate, steps.Walking);
+            float running = EncounterMeter.AverageSeconds(config, rate, steps.Running);
+
+            return $"A battle about every {walking:0.#} seconds of walking, on average, or {running:0.#} of running, as " +
+                   $"{config.name} and {steps.MapName} count.";
         }
 
         // The slots are drawn in a container of their own, so the slider is not rebuilt under the pointer as it adds the table.
@@ -238,6 +279,20 @@ namespace RPGFramework.Field.Editor
             }
 
             return $"(no database holds {hash:X16})";
+        }
+
+        private sealed class DangerSteps
+        {
+            internal readonly int    Walking;
+            internal readonly int    Running;
+            internal readonly string MapName;
+
+            internal DangerSteps(int walking, int running, string mapName)
+            {
+                Walking = walking;
+                Running = running;
+                MapName = mapName;
+            }
         }
     }
 }

@@ -1084,7 +1084,9 @@ namespace RPGFramework.Field
         [Argument(0, "locked", ArgumentType.Bool)]
         LockInput = 0x0501,
 
-        SetRunningEnabled = 0x0502, // bool enabled
+        [FieldOpCode("SET_RUNNING_ENABLED", ArgumentLayout.Sequential, Summary = "Let the player run, or hold them to walking, until they leave this field. Every field starts with running allowed")]
+        [Argument(0, "enabled", ArgumentType.Bool)]
+        SetRunningEnabled = 0x0502,
 
         [FieldOpCode("JOIN_PARTY", ArgumentLayout.Sequential, Summary = "Gather the party at this entity: every other member in the field walks up to it, the leader too if this is not the leader, and the script waits until all arrive; then every member follows the leader again from where it stands. Members kept inside the leader stay there", StopsInit = true, NeedsBody = true)]
         JoinParty = 0x0503,
