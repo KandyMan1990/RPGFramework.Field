@@ -3,6 +3,7 @@ using RPGFramework.Core;
 using RPGFramework.Core.Input;
 using RPGFramework.DI;
 using RPGFramework.Field.SharedTypes;
+using RPGFramework.Localisation;
 using Unity.Cinemachine;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -24,6 +25,7 @@ namespace RPGFramework.Field
         public ulong            LadderSound            => m_LadderSound;
         public float            FollowerGap            => m_FollowerGap;
         public float            FootstepFarDistance    => m_FootstepFarDistance;
+        public string           PauseText              => m_PauseText;
 
         /// <summary>
         /// Which way is up the screen for a camera looking the usual way over the field, along the ground: forward in a
@@ -100,6 +102,11 @@ namespace RPGFramework.Field
         [SerializeField]
         [Min(0f)]
         private float m_FootstepFarDistance = 30f;
+
+        [Tooltip("The key of the word shown, blinking, while the field is paused, Sheet/Key; its sheet loads with each field's. Empty, the field pauses with nothing on screen")]
+        [SerializeField]
+        [LocalisationKey]
+        private string m_PauseText;
 
         [Tooltip("How the default random battles count; Field's own unless the game makes another")]
         [SerializeField]

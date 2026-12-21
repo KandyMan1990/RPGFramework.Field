@@ -40,7 +40,9 @@ it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine 
      (Cameras, below);
    - the `UIDocument` dialogue windows are drawn in;
    - the scene's `InputAdapter`, on your gameplay map: the field reads its `Confirm` (talking, and a dialogue window's
-     pages), `Cancel` and `Menu` (the party menu), and moves with the action you name;
+     pages), `Cancel`, `Menu` (the party menu) and `Pause`, and moves with the action you name;
+   - the **Pause Text**, the key of the word shown while the field is paused, such as `Pause/Pause`: its sheet loads
+     with each field's. Left empty, the field pauses with nothing on screen;
    - the game's up direction, `0,1,0` for a 3D field and `0,0,1` for a 2D one;
    - how wide the player's interaction angle is, 180° by default, and how far above or below them someone can be
      talked to, 2 by default;
@@ -532,6 +534,14 @@ last argument or an argument left unread is logged, and the script stops there.
   - Shown and at zero, it sends the player to the game-over field, as a lost battle does, unless the battle mode lets it
     run out. Hiding it ends a timed stretch early.
   - Restyle it through Core's `rpg-countdown` class, which battles share.
+- **Pausing:**
+  - `Pause` stops the field where it stands, still on screen: nothing moves, scripts and their waits hold, and the
+    play time and the countdown stop. The music plays on, and the Pause Text blinks in the middle of the screen until
+    `Pause` is pressed again.
+  - It is refused while the screen is fading, while `MAIN_MENU_ACCESSIBILITY` keeps the menu shut, while a script has
+    locked the player's input, and while a message that holds the player shows, a question among them. A message in
+    the background, which the player can walk away from, carries on typing under the pause.
+  - Restyle its window through Core's `rpg-pause` class and the word through `rpg-pause-word`.
 - **Music:**
   - Scripts play, crossfade and stop music, and switch its stem states.
   - They set or fade its volume, Core's `SongVolume`, which is saved so it outlasts the menu and battles, and plays

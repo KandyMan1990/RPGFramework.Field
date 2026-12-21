@@ -43,6 +43,7 @@ namespace RPGFramework.Field
         private Task         m_Fade;
         private Task         m_ColourFade;
         private int          m_ColourRun;
+        private bool         m_Paused;
 
         internal FieldScreen(ITransitionConfig config, ITransitionDatabase database, ISfxPlayer sfxPlayer, IMemoryService memoryService, IVariableMap variableMap)
         {
@@ -60,6 +61,7 @@ namespace RPGFramework.Field
             m_Fade               = Task.CompletedTask;
             m_ColourFade         = Task.CompletedTask;
             m_ColourRun          = 0;
+            m_Paused             = false;
 
             m_Host.pickingMode    = PickingMode.Ignore;
             m_Host.style.position = Position.Absolute;
@@ -138,6 +140,12 @@ namespace RPGFramework.Field
         /// <paramref name="seconds" /> from the colour shown — black after a fade out, when it is taken — or at once
         /// for 0, ending any fade. A colour of black leaves the screen clear.
         /// </summary>
+        /// <summary>Holds a colour fade where it is while the field is paused, as its fades run on real time.</summary>
+        internal void SetPaused(bool paused)
+        {
+            m_Paused = paused;
+        }
+
         internal void FadeColour(Color colour, bool add, float seconds)
         {
             Color from = m_Colour != null ? m_Shown : add ? Color.black : Color.white * m_Layer.Covered;
@@ -161,9 +169,12 @@ namespace RPGFramework.Field
 
             while (elapsed < seconds)
             {
-                elapsed = math.min(elapsed + Time.unscaledDeltaTime, seconds);
+                if (!m_Paused)
+                {
+                    elapsed = math.min(elapsed + Time.unscaledDeltaTime, seconds);
 
-                SetColour(Color.Lerp(from, to, elapsed / seconds));
+                    SetColour(Color.Lerp(from, to, elapsed / seconds));
+                }
 
                 await Awaitable.NextFrameAsync();
 

@@ -21,7 +21,11 @@ namespace RPGFramework.Field
         /// <summary>The name of the action that opens the party menu.</summary>
         internal const string MENU = "Menu";
 
-        internal static readonly ulong Menu = Fnv1a64.Hash(MENU);
+        /// <summary>The name of the action that pauses the field, and resumes it.</summary>
+        internal const string PAUSE = "Pause";
+
+        internal static readonly ulong Menu  = Fnv1a64.Hash(MENU);
+        internal static readonly ulong Pause = Fnv1a64.Hash(PAUSE);
 
 #if UNITY_EDITOR
         private static readonly RequiredAction[] m_Required =
@@ -29,6 +33,7 @@ namespace RPGFramework.Field
             new RequiredAction(CoreActions.CONFIRM, RequiredActionKind.Button, "talks to whoever is ahead, and turns a dialogue window's pages"),
             new RequiredAction(CoreActions.CANCEL, RequiredActionKind.Button, "moves a question's cursor to its cancel answer"),
             new RequiredAction(MENU, RequiredActionKind.Button, "opens the party menu"),
+            new RequiredAction(PAUSE, RequiredActionKind.Button, "pauses the field, and resumes it"),
 #if ENABLE_RPG_FRAMEWORK_DEBUG
             new RequiredAction(DebugRoomShortcut.SHOULDER_LEFT, RequiredActionKind.Button, DebugRoomShortcut.DESCRIPTION),
             new RequiredAction(DebugRoomShortcut.TRIGGER_LEFT, RequiredActionKind.Button, DebugRoomShortcut.DESCRIPTION),

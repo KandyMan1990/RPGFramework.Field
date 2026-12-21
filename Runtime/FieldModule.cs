@@ -73,6 +73,9 @@ namespace RPGFramework.Field
         private readonly FieldScreen                m_Screen;
         private readonly FieldCountdown             m_Countdown;
         private readonly ICountdownStore            m_CountdownStore;
+        private readonly IPlayTimeStore             m_PlayTimeStore;
+        private readonly FieldPauseWindow           m_PauseWindow;
+        private readonly FieldPauseInputContext     m_PauseInputContext;
         private readonly IGameOverFieldStore        m_GameOverFieldStore;
         private readonly ISongVolumeStore           m_SongVolumeStore;
         private readonly IMoneyStore                m_MoneyStore;
@@ -98,6 +101,7 @@ namespace RPGFramework.Field
         private Task                                   m_MusicVolumeFade;
         private FieldModuleMonoBehaviour               m_FieldModuleMonoBehaviour;
         private InteractionSearch                      m_InteractionSearch;
+        private string[]                               m_Sheets;
         private IInputContext                          m_ExplorationInputContext;
         private BlockAllInputContext                   m_ScriptInputLock;
         private int                                    m_OpenDialogueWindows;
@@ -133,6 +137,7 @@ namespace RPGFramework.Field
         private bool                                   m_ExitFades;
         private bool                                   m_ClosingAllDialogueWindows;
         private bool                                   m_Revealed;
+        private bool                                   m_Paused;
         private FieldVM                                m_VM;
 
         internal FieldModule(ICoreModule               coreModule,
@@ -172,6 +177,7 @@ namespace RPGFramework.Field
                              IBattleModeStore          battleModeStore,
                              IBattleCompleteStateStore battleCompleteStateStore,
                              ICountdownStore           countdownStore,
+                             IPlayTimeStore            playTimeStore,
                              IGameOverFieldStore       gameOverFieldStore,
                              IModuleScene              moduleScene)
         {
@@ -199,6 +205,9 @@ namespace RPGFramework.Field
             m_Screen                   = new FieldScreen(transitionConfig, transitionDatabase, sfxPlayer, memoryService, variableMap);
             m_Countdown                = new FieldCountdown(countdownStore);
             m_CountdownStore           = countdownStore;
+            m_PlayTimeStore            = playTimeStore;
+            m_PauseWindow              = new FieldPauseWindow();
+            m_PauseInputContext        = new FieldPauseInputContext(Resume);
             m_GameOverFieldStore       = gameOverFieldStore;
             m_SongVolumeStore          = songVolumeStore;
             m_MoneyStore               = moneyStore;
@@ -226,6 +235,7 @@ namespace RPGFramework.Field
             m_PlayerWalk               = new PlayerWalk();
             m_ExitFades                = true;
             m_Revealed                 = false;
+            m_Paused                   = false;
 
             for (int i = 0; i < m_DialogueChannels.Length; i++)
             {
@@ -250,6 +260,7 @@ namespace RPGFramework.Field
 
             m_Screen.Enter(m_RootElement);
             m_Countdown.Enter(m_RootElement);
+            m_PauseWindow.Enter(m_RootElement);
 
             m_CameraTransformHandle = m_FieldModuleMonoBehaviour.CameraTransformHandle;
 
@@ -284,6 +295,11 @@ namespace RPGFramework.Field
 
         async Task IModule.OnExitAsync()
         {
+            if (m_Paused)
+            {
+                Resume();
+            }
+
             if (m_Suspended)
             {
                 Unfreeze();
@@ -296,6 +312,7 @@ namespace RPGFramework.Field
 
             m_Screen.Exit();
             m_Countdown.Exit();
+            m_PauseWindow.Exit();
             m_InputRouter.Clear();
         }
 
@@ -317,7 +334,7 @@ namespace RPGFramework.Field
             Freeze();
 
             // One set of sheets resident at a time: what opens over the field loads its own, which may share some.
-            m_LocalisationService.UnloadLocalisationData(m_FieldDefinition.LocalisationSheets);
+            m_LocalisationService.UnloadLocalisationData(m_Sheets);
 
             m_FieldModuleMonoBehaviour.UIDocument.rootVisualElement.style.display = DisplayStyle.None;
 
@@ -328,7 +345,7 @@ namespace RPGFramework.Field
 
         async Task IModule.OnResumeAsync()
         {
-            await m_LocalisationService.LoadNewLocalisationDataAsync(m_FieldDefinition.LocalisationSheets);
+            await m_LocalisationService.LoadNewLocalisationDataAsync(m_Sheets);
 
             m_FieldModuleMonoBehaviour.Camera.enabled                             = true;
             m_FieldModuleMonoBehaviour.UIDocument.rootVisualElement.style.display = DisplayStyle.Flex;
@@ -369,6 +386,55 @@ namespace RPGFramework.Field
             Time.timeScale = m_TimeScaleBeforeSuspend;
             m_Suspended    = false;
         }
+
+        // Refused during a fade, while the menu is disabled and once a change is asked for. A script's input lock and a
+        // message that holds the player take the press before it gets here.
+        private void Pause()
+        {
+            if (!m_FieldContext.MainMenuAccessible || !m_Revealed || !m_Screen.IsClear || IsChangeRequested())
+            {
+                return;
+            }
+
+            m_Paused = true;
+
+            m_InputRouter.Push(m_PauseInputContext);
+
+            UpdateManager.UnregisterUpdatable(this);
+            UpdateManager.UnregisterFixedUpdatable(this);
+
+            m_VibrationService.Stop();
+
+            Freeze();
+
+            m_PlayTimeStore.PauseCounting();
+            m_Screen.SetPaused(true);
+
+            string word = m_FieldModuleMonoBehaviour.PauseText;
+
+            if (!string.IsNullOrEmpty(word))
+            {
+                m_PauseWindow.Show(m_LocalisationService.Get(word));
+            }
+        }
+
+        private void Resume()
+        {
+            m_PauseWindow.Hide();
+            m_Screen.SetPaused(false);
+            m_PlayTimeStore.ResumeCounting();
+
+            Unfreeze();
+
+            UpdateManager.RegisterUpdatable(this);
+            UpdateManager.RegisterFixedUpdatable(this);
+
+            m_InputRouter.Pop(m_PauseInputContext);
+
+            m_Paused = false;
+        }
+
+        private bool IsChangeRequested() => m_FieldTransitionRequested || m_BattleTransitionRequested || m_MenuTransitionRequested || m_GameOverRequested;
 
         private void RequestMenuModule(ulong menuId, ulong argument = 0)
         {
@@ -849,8 +915,9 @@ namespace RPGFramework.Field
         {
             FieldArgs fieldArgs = m_FieldArgsStore.Args;
             m_FieldDefinition = m_FieldDatabase.Get(fieldArgs.FieldId);
+            m_Sheets          = WithPauseSheet(m_FieldDefinition.LocalisationSheets);
 
-            await m_LocalisationService.LoadNewLocalisationDataAsync(m_FieldDefinition.LocalisationSheets);
+            await m_LocalisationService.LoadNewLocalisationDataAsync(m_Sheets);
 
             GameObject   fieldGameObject = await m_FieldPresentation.LoadAsync(m_FieldDefinition);
             SpawnPoint[] spawnPoints     = fieldGameObject.GetComponentsInChildren<SpawnPoint>();
@@ -1789,7 +1856,7 @@ namespace RPGFramework.Field
             UpdateManager.RegisterFixedUpdatable(this);
             UpdateManager.RegisterLateUpdatable(this);
 
-            m_ExplorationInputContext = new FieldExplorationInputContext(GetBestInteractionTrigger, OpenPartyMenu);
+            m_ExplorationInputContext = new FieldExplorationInputContext(GetBestInteractionTrigger, OpenPartyMenu, Pause);
             m_InputRouter.Push(m_ExplorationInputContext);
 
             if (m_FieldContext.IsInputLockedByScript)
@@ -1854,8 +1921,35 @@ namespace RPGFramework.Field
 
             await m_FieldPresentation.Unload();
 
-            m_LocalisationService.UnloadLocalisationData(m_FieldDefinition.LocalisationSheets);
+            m_LocalisationService.UnloadLocalisationData(m_Sheets);
         }
+
+        // The pause word's sheet beside the field's, once only, as a sheet loaded twice throws in the editor.
+        private string[] WithPauseSheet(string[] fieldSheets)
+        {
+            string word = m_FieldModuleMonoBehaviour.PauseText;
+
+            if (string.IsNullOrEmpty(word))
+            {
+                return fieldSheets;
+            }
+
+            string sheet = SheetOf(word);
+
+            if (Array.IndexOf(fieldSheets, sheet) >= 0)
+            {
+                return fieldSheets;
+            }
+
+            string[] sheets = new string[fieldSheets.Length + 1];
+
+            Array.Copy(fieldSheets, sheets, fieldSheets.Length);
+            sheets[fieldSheets.Length] = sheet;
+
+            return sheets;
+        }
+
+        private static string SheetOf(string key) => key.Substring(0, key.IndexOf('/'));
 
         private bool IsDialogueWindowOpen(byte channel)
         {

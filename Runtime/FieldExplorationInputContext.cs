@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using RPGFramework.Core.Input;
 
 namespace RPGFramework.Field
@@ -7,11 +7,13 @@ namespace RPGFramework.Field
     {
         private readonly Func<FieldInteractionTrigger> m_GetBestInteractionTrigger;
         private readonly Action                        m_OpenConfigMenu;
+        private readonly Action                        m_Pause;
 
-        public FieldExplorationInputContext(Func<FieldInteractionTrigger> getBestInteractionTrigger, Action openConfigMenu)
+        public FieldExplorationInputContext(Func<FieldInteractionTrigger> getBestInteractionTrigger, Action openConfigMenu, Action pause)
         {
             m_GetBestInteractionTrigger = getBestInteractionTrigger;
             m_OpenConfigMenu            = openConfigMenu;
+            m_Pause                     = pause;
         }
 
         bool IInputContext.TakesMovement => true;
@@ -30,6 +32,10 @@ namespace RPGFramework.Field
             else if (action == FieldActions.Menu)
             {
                 m_OpenConfigMenu();
+            }
+            else if (action == FieldActions.Pause)
+            {
+                m_Pause();
             }
 
             return true;
