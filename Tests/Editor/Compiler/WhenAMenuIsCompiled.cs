@@ -5,6 +5,7 @@ using RPGFramework.Core.Editor;
 using RPGFramework.Field.Editor;
 using RPGFramework.Hashing;
 using RPGFramework.Menu.SharedTypes;
+using Unity.Scripting.LifecycleManagement;
 
 namespace RPGFramework.Field.Tests.Compiler
 {
@@ -12,6 +13,7 @@ namespace RPGFramework.Field.Tests.Compiler
     /// OPEN_MENU written for menus opened on nothing, a number, a shop and a character: the menu's name's hash, then
     /// the argument as the menu declares it, eight bytes each.
     /// </summary>
+    [NoAutoStaticsCleanup]
     internal sealed class WhenAMenuIsCompiled
     {
         private const int MENU     = 2;
