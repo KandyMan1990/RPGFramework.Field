@@ -2824,6 +2824,7 @@ namespace RPGFramework.Field
                 m_ScriptInputLock = new BlockAllInputContext();
                 m_InputRouter.Push(m_ScriptInputLock);
 
+                RaiseDialogue();
                 RaiseButtonWaits();
             }
             else
@@ -3693,6 +3694,17 @@ namespace RPGFramework.Field
         {
             m_InputRouter.Pop(wait);
             m_FieldContext.RemoveButtonWait(wait);
+        }
+
+        // Above the script's input lock too, so a lock put on while a window shows leaves the player its presses. It lets
+        // through what no window takes, which the lock then holds.
+        private void RaiseDialogue()
+        {
+            if (m_OpenDialogueWindows > 0)
+            {
+                m_InputRouter.Pop(m_DialogueInputContext);
+                m_InputRouter.Push(m_DialogueInputContext);
+            }
         }
 
         private void RaiseButtonWaits()
