@@ -12,7 +12,7 @@ namespace RPGFramework.Field.Tests.Catalogue
     /// An opcode's width and order live in two places: the attributes the compiler writes from, and the reads its
     /// handler makes. Each sequential opcode's new block is compiled and run, with the field answering every wait at
     /// once, and the instruction after it must run. Opcodes naming a variable, a field or a character resolve them
-    /// against the project's assets, and jumps need a label, so none of them is run here. RETURN and the other returns end the script
+    /// against the project's assets, jumps need a label and a message's mark is typed, so none of them is run here. RETURN and the other returns end the script
     /// on purpose, and a call in a new block would call the script running it; what they do is tested where scripts
     /// are scheduled.
     /// </summary>
@@ -109,7 +109,7 @@ namespace RPGFramework.Field.Tests.Catalogue
                 if (type == ArgumentType.Variable      || type == ArgumentType.Value             || type == ArgumentType.FieldName ||
                     type == ArgumentType.CharacterName || type == ArgumentType.CharacterNameList || type == ArgumentType.Label     ||
                     type == ArgumentType.ItemName      || type == ArgumentType.ShopName          || type == ArgumentType.CodexEntry ||
-                    type == ArgumentType.MenuName)
+                    type == ArgumentType.MenuName      || type == ArgumentType.DialogueMark)
                 {
                     return false;
                 }

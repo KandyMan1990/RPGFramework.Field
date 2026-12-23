@@ -7,12 +7,17 @@ namespace RPGFramework.Field.Tests.Export
 {
     /// <summary>
     /// A project's text in English and French, where a line names a key by holding it whole: Field/Line names Items/Potion
-    /// in English and Items/Elixir in French.
+    /// in English and Items/Elixir in French. A line's marks are the words after a hash: Field/Marked has Slam in both,
+    /// Field/Lost has Bell in English alone, and Field/Untranslated has Knock and no French yet.
     /// </summary>
     internal sealed class FakeLineText : ILocalisationFiles, IDialogueMarkupValidator
     {
         internal const string LINE  = "Field/Line";
         internal const string PLAIN = "Field/Plain";
+
+        internal const string MARKED       = "Field/Marked";
+        internal const string LOST         = "Field/Lost";
+        internal const string UNTRANSLATED = "Field/Untranslated";
 
         private int m_Read;
 
@@ -39,13 +44,41 @@ namespace RPGFramework.Field.Tests.Export
         bool ILocalisationFiles.TryGetText(string key, string language, out string text)
         {
             m_Read++;
-            text = key == LINE ? language == "en-GB" ? "Items/Potion" : "Items/Elixir" : string.Empty;
+            text = TextOf(key, language == "en-GB");
 
             return true;
+        }
+
+        private static string TextOf(string key, bool isEnglish)
+        {
+            switch (key)
+            {
+                case LINE:
+                    return isEnglish ? "Items/Potion" : "Items/Elixir";
+
+                case MARKED:
+                    return isEnglish ? "#Slam" : "Vlan #Slam";
+
+                case LOST:
+                    return isEnglish ? "#Bell" : "Ding";
+
+                case UNTRANSLATED:
+                    return isEnglish ? "#Knock" : string.Empty;
+
+                default:
+                    return string.Empty;
+            }
         }
 
         string[] IDialogueMarkupValidator.Validate(string source, string language) => throw new NotSupportedException();
 
         string[] IDialogueMarkupValidator.KeysShown(string source) => source.Length == 0 ? Array.Empty<string>() : new[] { source };
+
+        string[] IDialogueMarkupValidator.MarksIn(string source)
+        {
+            int hash = source.IndexOf('#');
+
+            return hash < 0 ? Array.Empty<string>() : new[] { source.Substring(hash + 1) };
+        }
     }
 }

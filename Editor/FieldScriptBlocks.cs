@@ -288,6 +288,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.MenuArgument:
                 case ArgumentType.CodexEntry:
                 case ArgumentType.OptionalSoundName:
+                case ArgumentType.DialogueMark:
                     return string.Empty;
 
                 case ArgumentType.Comparison:

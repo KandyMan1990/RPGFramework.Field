@@ -245,7 +245,13 @@ namespace RPGFramework.Field
         /// The answer cancel moves a question's cursor to: one of its answers, counting from 0, <c>Last</c> for whichever
         /// is last, or <c>None</c>. Always literal.
         /// </summary>
-        CancelAnswer
+        CancelAnswer,
+
+        /// <summary>
+        /// A mark in a message's text, authored by the name the text gives it, <c>Slam</c> for <c>{Mark Slam}</c>, and
+        /// encoded as that name's 64-bit hash.
+        /// </summary>
+        DialogueMark
     }
 
     /// <summary>
@@ -520,6 +526,7 @@ namespace RPGFramework.Field
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.AnimationName:
                 case ArgumentType.LocalisationKey:
+                case ArgumentType.DialogueMark:
                     read = GameArgumentRead.Name;
                     return true;
 

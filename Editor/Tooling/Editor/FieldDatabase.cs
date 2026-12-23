@@ -328,6 +328,7 @@ namespace RPGFramework.Field.Editor
             HashSet<string> namedCharacters  = new HashSet<string>(StringComparer.Ordinal);
 
             DialogueKeysShown keysShown = new DialogueKeysShown(new LocalisationFiles(), new DialogueMarkupValidator());
+            DialogueMarks     marks     = new DialogueMarks(new LocalisationFiles(), new DialogueMarkupValidator());
 
             ValidateFieldNames(m_Fields, problems);
 
@@ -364,6 +365,7 @@ namespace RPGFramework.Field.Editor
                 HashSet<int>         cameraIds        = new HashSet<int>();
                 HashSet<int>         effectIds        = new HashSet<int>();
                 DialogueChannelUse   dialogueChannels = new DialogueChannelUse();
+                DialogueMarkUse      dialogueMarks    = new DialogueMarkUse(marks);
 
                 FieldBlocker[] blockers = prefab.GetComponentsInChildren<FieldBlocker>(true);
 
@@ -404,7 +406,7 @@ namespace RPGFramework.Field.Editor
                 {
                     FieldEntityRecord fieldEntityRecord = fieldEntityRecords[j];
 
-                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
+                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, dialogueMarks, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
                 }
 
                 ValidateDialogueKeys(prefab, m_Fields[i].LocalisationSheets, fieldEntities, localisationKeys, keysShown, problems);
@@ -423,6 +425,7 @@ namespace RPGFramework.Field.Editor
                 }
 
                 dialogueChannels.Validate(prefab.name, problems);
+                dialogueMarks.Validate(prefab.name, problems);
             }
 
             ValidateVariableMaps(namedCharacters, problems);
@@ -631,6 +634,7 @@ namespace RPGFramework.Field.Editor
                                     HashSet<int>         cameraIds,
                                     HashSet<int>         effectIds,
                                     DialogueChannelUse   dialogueChannels,
+                                    DialogueMarkUse      dialogueMarks,
                                     AudioNames           audioNames,
                                     List<string>         actionNames,
                                     List<string>         encounterNames,
@@ -724,6 +728,7 @@ namespace RPGFramework.Field.Editor
                 ValidateGatewayScript(script.Type, scriptDescription, lines, problems);
                 FieldOpenedMenuNames.Read(lines, null, namedCharacters);
                 dialogueChannels.Read(lines, scriptDescription);
+                dialogueMarks.Read(lines, scriptDescription);
             }
 
             if (initScriptCount > 1)

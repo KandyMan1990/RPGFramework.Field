@@ -133,6 +133,7 @@ namespace RPGFramework.Field
         internal event Action                                  RequestHideCountdown;
         internal Func<int>                                     GetCountdown;
         internal Func<ulong, Func<bool>>                       StartWaitingForButton;
+        internal Func<byte, ulong, Func<bool>>                 StartWaitingForDialogueMark;
 
         private readonly Dictionary<SlotKey, FieldScriptContext> m_Contexts;
         private readonly Dictionary<int, FieldEntityRuntime>     m_Entities;
@@ -417,6 +418,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.SetMessageSkip, SetMessageSkipOpcodeHandler },
                        { FieldScriptOpCode.SetCodexState, SetCodexStateOpcodeHandler },
                        { FieldScriptOpCode.GetCodexState, GetCodexStateOpcodeHandler },
+                       { FieldScriptOpCode.WaitForDialogueMark, WaitForDialogueMarkOpcodeHandler },
 
                        // Party and inventory
                        { FieldScriptOpCode.AddToParty, AddToPartyOpcodeHandler },
@@ -1827,6 +1829,19 @@ namespace RPGFramework.Field
             byte                   state       = ctx.ReadVariableByte(entry.Bank, entry.Address);
 
             ctx.WriteByte(destination, state);
+        }
+
+        /// <summary>
+        /// Wait until the message on a dialogue channel has typed as far as a mark in its text.
+        /// </summary>
+        private void WaitForDialogueMarkOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte  channel = ctx.NextByte();
+            ulong mark    = ctx.ReadName();
+
+            Func<bool> passed = StartWaitingForDialogueMark(channel, mark);
+
+            ctx.Block(new WaitUntilBlock(passed));
         }
 
         private void AddToPartyOpcodeHandler(FieldScriptContext ctx)

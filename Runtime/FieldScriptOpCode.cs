@@ -1020,6 +1020,11 @@ namespace RPGFramework.Field
         [Argument(1, "destination", ArgumentType.Variable, VariableWidth.Byte)]
         GetCodexState = 0x0313,
 
+        [FieldOpCode("WAIT_FOR_DIALOGUE_MARK", ArgumentLayout.Sequential, Summary = "Wait until the message on a dialogue channel has typed as far as a mark in its text, {Mark Slam}. The wait is over too once the whole message has typed, or is gone", StopsInit = true)]
+        [Argument(0, "channel", ArgumentType.DialogueChannel)]
+        [Argument(1, "mark",    ArgumentType.DialogueMark, Description = "the mark's name as the text has it, Slam for {Mark Slam}")]
+        WaitForDialogueMark = 0x0314,
+
         // Party and inventory (0x0400)
 
         [FieldOpCode("ADD_TO_PARTY", ArgumentLayout.Sequential, Summary = "Put a character in the party's first empty slot, joining them too. With no slot empty, they only join")]

@@ -1101,7 +1101,7 @@ namespace RPGFramework.Field.Editor
 
                 default:
                 {
-                    // Variables, localisation keys, field names and key lists are all authored as text.
+                    // Variables, localisation keys, field names, key lists and a message's marks are all authored as text.
                     TextField field = new TextField(label) { value = current };
                     field.RegisterValueChangedCallback(e => Set(block, argumentIndex, e.newValue));
                     return field;

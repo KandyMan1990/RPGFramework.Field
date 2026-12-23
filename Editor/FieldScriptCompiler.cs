@@ -877,6 +877,15 @@ namespace RPGFramework.Field.Editor
                     bw.Write(HashDialogueKey(parts, part, lineNumber));
                     break;
 
+                case ArgumentType.DialogueMark:
+                    if (part >= parts.Length || parts[part].Length == 0)
+                    {
+                        throw new Exception($"line {lineNumber}: {parts[0]} needs a mark's name, Slam for {{Mark Slam}} in the message's text");
+                    }
+
+                    bw.Write(Fnv1a64.Hash(parts[part]));
+                    break;
+
                 case ArgumentType.CharacterName:
                     bw.Write(HashCharacterName(parts, part, new CharacterNames(), lineNumber));
                     break;

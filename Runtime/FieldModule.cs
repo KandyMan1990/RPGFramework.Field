@@ -705,10 +705,12 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestHideCountdown               += OnRequestHideCountdown;
             m_FieldContext.VM.GetCountdown                       =  GetCountdown;
             m_FieldContext.VM.StartWaitingForButton              =  StartWaitingForButton;
+            m_FieldContext.VM.StartWaitingForDialogueMark        =  StartWaitingForDialogueMark;
         }
 
         private void UnsubscribeVm()
         {
+            m_FieldContext.VM.StartWaitingForDialogueMark        =  null;
             m_FieldContext.VM.StartWaitingForButton              =  null;
             m_FieldContext.VM.GetCountdown                       =  null;
             m_FieldContext.VM.RequestHideCountdown               -= OnRequestHideCountdown;
@@ -3447,6 +3449,29 @@ namespace RPGFramework.Field
         private void OnRequestWaitForDialogueWindow(byte channel)
         {
             m_DialogueInputContext.LetPressClose(m_DialogueChannels[channel].Window);
+        }
+
+        // The window is the one there at the first look, a frame after the script began to wait, so it finds the question
+        // asked by the script that set it waiting. Another on the channel after it is not the one waited for.
+        private Func<bool> StartWaitingForDialogueMark(byte channel, ulong mark)
+        {
+            IDialogueWindow window = null;
+            bool            looked = false;
+
+            Func<bool> passed = () =>
+            {
+                IDialogueWindow showing = m_DialogueChannels[channel].Window;
+
+                if (!looked)
+                {
+                    window = showing;
+                    looked = true;
+                }
+
+                return window == null || showing != window || window.HasTypedPast(mark);
+            };
+
+            return passed;
         }
 
         private void OnRequestAskPlayerToMakeAChoice(QuestionArgs question, Action<byte> storeChoice)
