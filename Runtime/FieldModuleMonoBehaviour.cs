@@ -10,13 +10,13 @@ using UnityEngine.UIElements;
 
 namespace RPGFramework.Field
 {
+    [RequireComponent(typeof(PanelRenderer))]
     internal sealed class FieldModuleMonoBehaviour : MonoBehaviour, IModuleBindings
     {
         public Vector3          Up                     => m_Up.normalized;
         public float            PlayerInteractionAngle => m_PlayerInteractionAngle;
         public float            InteractionHeight      => m_InteractionHeight;
         public InputAdapter     InputAdapter           => m_InputAdapter;
-        public UIDocument       UIDocument             => m_UIDocument;
         public TransformHandle  CameraTransformHandle  => m_CinemachineBrain.OutputCamera.transformHandle;
         public Camera           Camera                 => m_CinemachineBrain.OutputCamera;
         public CinemachineBrain CinemachineBrain       => m_CinemachineBrain;
@@ -76,9 +76,6 @@ namespace RPGFramework.Field
 
         [SerializeField]
         private InputAdapter m_InputAdapter;
-
-        [SerializeField]
-        private UIDocument m_UIDocument;
 
         [Tooltip("The Cinemachine Brain on the camera the field is seen through, taking its view from the Cinemachine camera in each field.")]
         [SerializeField]

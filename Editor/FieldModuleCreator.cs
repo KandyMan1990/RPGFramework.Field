@@ -1,3 +1,4 @@
+using RPGFramework.Core.Editor;
 using Unity.Cinemachine;
 using UnityEditor;
 using UnityEngine;
@@ -6,11 +7,17 @@ namespace RPGFramework.Field.Editor
 {
     internal static class FieldModuleCreator
     {
+        // What holds Core's dialogue windows, which the field shows.
+        private const string LAYOUT = "Packages/com.rpgframework.core/Runtime/Dialogue/UXML/Root.uxml";
+
         [MenuItem("GameObject/RPG Framework/Field/Field Module", false, 10)]
         private static void Create(MenuCommand command)
         {
             GameObject               module    = new GameObject("Field Module");
             FieldModuleMonoBehaviour behaviour = module.AddComponent<FieldModuleMonoBehaviour>();
+            IModuleUIBuilder         uiBuilder = new ModuleUIBuilder();
+
+            uiBuilder.Build(module, LAYOUT);
 
             // Each field holds the Cinemachine camera it is seen through, which a field loading cuts straight to.
             GameObject cameraObject = new GameObject("Camera");

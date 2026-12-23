@@ -38,7 +38,8 @@ it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine 
    with its camera) with:
    - the **Cinemachine Brain** on the scene's camera, set to cut: it takes its view from each field's own camera
      (Cameras, below);
-   - the `UIDocument` dialogue windows are drawn in;
+   - the **Panel Renderer** its dialogue windows are drawn in, showing Core's `Runtime/Dialogue/UXML/Root.uxml`; the
+     create menu sets it up, and a player build refuses the scene without one;
    - the scene's `InputAdapter`, on your gameplay map: the field reads its `Confirm` (talking, and a dialogue window's
      pages), `Cancel`, `Menu` (the party menu), `Pause` and `Run`, held, and moves with the action you name;
    - the **Pause Text**, the key of the word shown while the field is paused, such as `Pause/Pause`: its sheet loads

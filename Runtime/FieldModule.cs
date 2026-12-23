@@ -263,13 +263,6 @@ namespace RPGFramework.Field
             FieldGameOpCodeDatabaseCheck.Log(m_OpCodeDatabase);
 #endif
 
-            UIDocument uiDoc = m_FieldModuleMonoBehaviour.UIDocument;
-            m_RootElement = uiDoc.rootVisualElement.Q("Root");
-
-            m_Screen.Enter(m_RootElement);
-            m_Countdown.Enter(m_RootElement);
-            m_PauseWindow.Enter(m_RootElement);
-
             m_CameraTransformHandle = m_FieldModuleMonoBehaviour.CameraTransformHandle;
 
             m_CinemachineBrain              = m_FieldModuleMonoBehaviour.CinemachineBrain;
@@ -277,6 +270,13 @@ namespace RPGFramework.Field
 
             m_CameraFocus = new GameObject("Camera Focus").transform;
             m_CameraFocus.SetParent(m_FieldModuleMonoBehaviour.transform, false);
+
+            VisualElement uiRoot = await m_ModuleScene.FindUIRootAsync();
+            m_RootElement = uiRoot.Q("Root");
+
+            m_Screen.Enter(m_RootElement);
+            m_Countdown.Enter(m_RootElement);
+            m_PauseWindow.Enter(m_RootElement);
 
             FieldContext fieldContext = m_FieldResumeDataStore.Get<FieldContext>();
             bool         musicPaused  = m_PausedMusicStore.TryTake(out MusicSnapshot pausedMusic);
@@ -344,7 +344,7 @@ namespace RPGFramework.Field
             // One set of sheets resident at a time: what opens over the field loads its own, which may share some.
             m_LocalisationService.UnloadLocalisationData(m_Sheets);
 
-            m_FieldModuleMonoBehaviour.UIDocument.rootVisualElement.style.display = DisplayStyle.None;
+            m_RootElement.style.display = DisplayStyle.None;
 
             m_FieldModuleMonoBehaviour.Camera.enabled = m_FieldModuleMonoBehaviour.VisibleWhileSuspended;
 
@@ -355,8 +355,8 @@ namespace RPGFramework.Field
         {
             await m_LocalisationService.LoadNewLocalisationDataAsync(m_Sheets);
 
-            m_FieldModuleMonoBehaviour.Camera.enabled                             = true;
-            m_FieldModuleMonoBehaviour.UIDocument.rootVisualElement.style.display = DisplayStyle.Flex;
+            m_FieldModuleMonoBehaviour.Camera.enabled = true;
+            m_RootElement.style.display               = DisplayStyle.Flex;
 
             Unfreeze();
             SetAnimationsPaused(false);
