@@ -254,7 +254,9 @@ every field and writes nothing unless all of them pass. Among other things, it r
 - a body of the wrong dimension, or a dynamic rigidbody;
 - an animation state the entity's Animator lacks;
 - a music track or sound no music or SFX provider lists, or a stem state its track doesn't have;
-- a dialogue key none of the field's sheets has;
+- a dialogue key none of the field's sheets has, and one a line shows through a command of its own, such as
+  `{Text Items/Potion}` or a character's name, naming the sheet to list on the field: these are read from the text last
+  generated, so generate it before you export;
 - a jump to a spawn point its destination lacks;
 - a Walkable Tilemap in a 3D field, or two in one field, and in a tile field a spawn point or character off a tile's
   centre, or a move to a written point off a tile's centre or where there is no tile;

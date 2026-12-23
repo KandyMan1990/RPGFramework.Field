@@ -8,7 +8,8 @@ namespace RPGFramework.Field.Editor
     /// <summary>
     /// Checks the dialogue markup in the sheets fields use, when the sheets are generated — the moment a writer's
     /// text arrives, and while they can still fix it. A typo such as <c>{Locaton}</c> or an unclosed style stops
-    /// generation with the sheet, key and language, instead of turning up on screen.<br /><br />
+    /// generation with the sheet, key and language, instead of turning up on screen. The keys a line names are export's
+    /// to check, as one may be arriving in the same pull.<br /><br />
     /// Only sheets a field names are checked. Other text — a menu's, say — may use braces for its own purposes.
     /// </summary>
     internal sealed class FieldDialogueTextValidator : ILocalisationTextValidator
@@ -60,7 +61,7 @@ namespace RPGFramework.Field.Editor
                 return;
             }
 
-            string[] markupProblems = m_Markup.Validate(text);
+            string[] markupProblems = m_Markup.Validate(text, language);
 
             for (int i = 0; i < markupProblems.Length; i++)
             {

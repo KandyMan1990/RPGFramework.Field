@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Text;
 using RPGFramework.Core.Editor;
+using RPGFramework.Core.Editor.Dialogue;
 using RPGFramework.Core.Memory;
 using RPGFramework.Hashing;
 using RPGFramework.Localisation.Editor;
@@ -326,6 +327,8 @@ namespace RPGFramework.Field.Editor
             List<string>    encounterNames   = EncounterNames.Gather();
             HashSet<string> namedCharacters  = new HashSet<string>(StringComparer.Ordinal);
 
+            DialogueKeysShown keysShown = new DialogueKeysShown(new LocalisationFiles(), new DialogueMarkupValidator());
+
             ValidateFieldNames(m_Fields, problems);
 
             for (int i = 0; i < m_Fields.Count; i++)
@@ -404,7 +407,7 @@ namespace RPGFramework.Field.Editor
                     ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
                 }
 
-                ValidateDialogueKeys(prefab, m_Fields[i].LocalisationSheets, fieldEntities, problems);
+                ValidateDialogueKeys(prefab, m_Fields[i].LocalisationSheets, fieldEntities, localisationKeys, keysShown, problems);
 
                 // A body no record claims is never bound, so its triggers never fire and nothing can move or show it.
                 FieldEntity[] prefabBodies = prefab.GetComponentsInChildren<FieldEntity>(true);
@@ -2115,9 +2118,15 @@ namespace RPGFramework.Field.Editor
         /// A key the field does not load. It is hashed into the bytecode, so a typo, a key from another field's sheet
         /// or one missing its <c>Sheet/</c> prefix only shows as a missing string in play. The field's sheets record
         /// their keys when generated, so one generated before that has none to check against until it is generated
-        /// again — said so, rather than every key being reported as unknown.
+        /// again — said so, rather than every key being reported as unknown. The keys a line's own commands show are
+        /// checked with it.
         /// </summary>
-        private static void ValidateDialogueKeys(GameObject prefab, LocalisationSheetAsset[] sheets, FieldEntities fieldEntities, List<string> problems)
+        private static void ValidateDialogueKeys(GameObject               prefab,
+                                                 LocalisationSheetAsset[] sheets,
+                                                 FieldEntities            fieldEntities,
+                                                 HashSet<string>          projectKeys,
+                                                 DialogueKeysShown        keysShown,
+                                                 List<string>             problems)
         {
             HashSet<string> known       = new HashSet<string>(StringComparer.Ordinal);
             List<string>    withoutKeys = new List<string>();
@@ -2149,16 +2158,19 @@ namespace RPGFramework.Field.Editor
 
                 for (int i = 0; i < fieldEntityRecord.Scripts.Count; i++)
                 {
+                    string script = $"{prefab.name} / '{fieldEntityRecord.Name}' script [{i}] ({fieldEntityRecord.Scripts[i].Type})";
+
                     foreach (string key in DialogueKeysIn(fieldEntityRecord.Scripts[i].Text))
                     {
                         if (known.Contains(key))
                         {
+                            keysShown.Check(key, script, known, projectKeys, problems);
                             continue;
                         }
 
                         string recorded = withoutKeys.Count == 0 ? string.Empty : $". Sheet(s) {string.Join(", ", withoutKeys)} have no keys recorded — generate the localisation again so they are";
 
-                        problems.Add($"{prefab.name} / '{fieldEntityRecord.Name}' script [{i}] ({fieldEntityRecord.Scripts[i].Type}) shows [{key}], which none of this field's sheets has{recorded}");
+                        problems.Add($"{script} shows [{key}], which none of this field's sheets has{recorded}");
                     }
                 }
             }
