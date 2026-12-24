@@ -8,6 +8,7 @@ using RPGFramework.Core.SharedTypes;
 using RPGFramework.Field.BlockState;
 using RPGFramework.Field.FieldVmArgs;
 using RPGFramework.Field.SharedTypes;
+using RPGFramework.Menu.SharedTypes.Constants;
 using UnityEngine;
 
 namespace RPGFramework.Field
@@ -419,6 +420,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.SetCodexState, SetCodexStateOpcodeHandler },
                        { FieldScriptOpCode.GetCodexState, GetCodexStateOpcodeHandler },
                        { FieldScriptOpCode.WaitForDialogueMark, WaitForDialogueMarkOpcodeHandler },
+                       { FieldScriptOpCode.RunTutorial, RunTutorialOpcodeHandler },
 
                        // Party and inventory
                        { FieldScriptOpCode.AddToParty, AddToPartyOpcodeHandler },
@@ -1842,6 +1844,18 @@ namespace RPGFramework.Field
             Func<bool> passed = StartWaitingForDialogueMark(channel, mark);
 
             ctx.Block(new WaitUntilBlock(passed));
+        }
+
+        /// <summary>
+        /// Open the menu with no screen that plays a tutorial, and end the frame, as <c>OPEN_MENU</c> does.
+        /// </summary>
+        private void RunTutorialOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong tutorial = ctx.ReadName();
+
+            RequestOpenMenu?.Invoke(MenuIds.Tutorial, tutorial);
+
+            ctx.YieldRequested = true;
         }
 
         private void AddToPartyOpcodeHandler(FieldScriptContext ctx)

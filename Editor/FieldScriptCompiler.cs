@@ -477,6 +477,21 @@ namespace RPGFramework.Field.Editor
             throw new KeyNotFoundException($"line {lineNumber}: no shop is named [{parts[part]}]. {parts[0]} names a shop, and the name has to match one in the Shop Database");
         }
 
+        private static ulong HashTutorialName(string[] parts, int part, IReadOnlyList<string> tutorials, int lineNumber)
+        {
+            if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} is missing its tutorial");
+            }
+
+            if (!Contains(tutorials, parts[part]))
+            {
+                throw new KeyNotFoundException($"line {lineNumber}: no tutorial is named [{parts[part]}]. {parts[0]} names a tutorial, and the name has to match one in the Tutorial Database");
+            }
+
+            return Fnv1a64.Hash(parts[part]);
+        }
+
         private static ulong HashMenuName(string[] parts, int part, int lineNumber, ref IReadOnlyDictionary<string, MenuArgumentType> menus, out MenuArgumentType opensOn)
         {
             if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
@@ -923,6 +938,10 @@ namespace RPGFramework.Field.Editor
                     bw.Write(shop);
                     break;
                 }
+
+                case ArgumentType.TutorialName:
+                    bw.Write(HashTutorialName(parts, part, TutorialNames.Gather(), lineNumber));
+                    break;
 
                 case ArgumentType.DialogueChannel:
                     bw.Write(ParseIndex(parts, part, ArgumentTypes.DIALOGUE_CHANNEL_COUNT, "dialogue channel", lineNumber));

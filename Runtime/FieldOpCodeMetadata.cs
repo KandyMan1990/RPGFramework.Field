@@ -144,6 +144,9 @@ namespace RPGFramework.Field
         /// <summary>A shop in the game's shop database, authored by name and encoded as that name's 64-bit hash.</summary>
         ShopName,
 
+        /// <summary>A tutorial in the game's tutorial database, authored by name and encoded as that name's 64-bit hash.</summary>
+        TutorialName,
+
         /// <summary>
         /// A menu declared with a name, a game's included, authored by that name and encoded as its 64-bit hash. It
         /// decides the <see cref="MenuArgument" /> after it.
@@ -523,6 +526,7 @@ namespace RPGFramework.Field
                 case ArgumentType.CharacterName:
                 case ArgumentType.ItemName:
                 case ArgumentType.ShopName:
+                case ArgumentType.TutorialName:
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.AnimationName:
                 case ArgumentType.LocalisationKey:

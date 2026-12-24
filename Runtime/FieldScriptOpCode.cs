@@ -1025,6 +1025,10 @@ namespace RPGFramework.Field
         [Argument(1, "mark",    ArgumentType.DialogueMark, Description = "the mark's name as the text has it, Slam for {Mark Slam}")]
         WaitForDialogueMark = 0x0314,
 
+        [FieldOpCode("RUN_TUTORIAL", ArgumentLayout.Sequential, Summary = "Play a tutorial over the field: a menu that moves by itself, with words the player reads on through or cancels. The script carries on once it is over, the playthrough as it was", StopsInit = true)]
+        [Argument(0, "tutorial", ArgumentType.TutorialName)]
+        RunTutorial = 0x0315,
+
         // Party and inventory (0x0400)
 
         [FieldOpCode("ADD_TO_PARTY", ArgumentLayout.Sequential, Summary = "Put a character in the party's first empty slot, joining them too. With no slot empty, they only join")]
