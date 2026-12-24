@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -494,9 +494,9 @@ namespace RPGFramework.Field.Editor
             return Fnv1a64.Hash(parts[part]);
         }
 
-        // Always written, as names are: a character's or a shop's is checked against its database, and a number is the
-        // game's own, as the menu reads it.
-        private static ulong MenuArgumentOf(string[] parts, int part, MenuArgumentType opensOn, int lineNumber)
+        // Always written, as names are: a character's, a shop's or the codex's is checked against its database, and a number
+        // is the game's own, as the menu reads it.
+        private static ulong MenuArgumentOf(string[] parts, int part, MenuArgumentType opensOn, int lineNumber, ref ICodexNames codex)
         {
             bool   given = part < parts.Length && parts[part].Length > 0;
             string menu  = parts[part - 1];
@@ -526,6 +526,9 @@ namespace RPGFramework.Field.Editor
                     return HashShopName(parts, part, shops, lineNumber);
                 }
 
+                case MenuArgumentType.CodexEntry:
+                    return given ? HashCodexName(parts[part], menu, lineNumber, ref codex) : 0UL;
+
                 default:
                     if (!given)
                     {
@@ -539,6 +542,19 @@ namespace RPGFramework.Field.Editor
 
                     return number;
             }
+        }
+
+        // The codex holds both by the hash of their names, which no entry shares with a category.
+        private static ulong HashCodexName(string name, string menu, int lineNumber, ref ICodexNames codex)
+        {
+            codex ??= new CodexNames();
+
+            if (!Contains(codex.Entries, name) && !Contains(codex.Categories, name))
+            {
+                throw new KeyNotFoundException($"line {lineNumber}: the codex has no entry or category named [{name}]. {menu} is opened on either, as the Codex Database names it, or on nothing");
+            }
+
+            return Fnv1a64.Hash(name);
         }
 
         private static void WriteOpCode(BinaryWriter                                      bw,
@@ -632,7 +648,7 @@ namespace RPGFramework.Field.Editor
                 }
                 else if (argument.Type == ArgumentType.MenuArgument)
                 {
-                    bw.Write(MenuArgumentOf(parts, part, opensOn, lineNumber));
+                    bw.Write(MenuArgumentOf(parts, part, opensOn, lineNumber, ref codex));
                 }
                 else if (ArgumentTypes.TakesSource(argument.Type))
                 {

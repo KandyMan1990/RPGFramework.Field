@@ -962,7 +962,7 @@ namespace RPGFramework.Field
 
         [FieldOpCode("OPEN_MENU", ArgumentLayout.Sequential, Summary = "Open a menu over the field, a game's own included, whatever the main menu's, saving's and party select's flags say. The script carries on once it closes", StopsInit = true)]
         [Argument(0, "menu",     ArgumentType.MenuName, Default = MenuIds.PARTY)]
-        [Argument(1, "argument", ArgumentType.MenuArgument, Description = "what the menu is opened on, as it declares: a shop for the Shop menu, a character for name entry, nothing for most")]
+        [Argument(1, "argument", ArgumentType.MenuArgument, Description = "what the menu is opened on, as it declares: a shop for the Shop menu, a character for name entry, an entry or a category for the Codex, or nothing for its list, nothing for most")]
         OpenMenu = 0x030A,
 
         SetMapNameInMenu = 0x030B,

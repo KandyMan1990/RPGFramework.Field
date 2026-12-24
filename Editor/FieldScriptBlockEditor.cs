@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using RPGFramework.Core.Dialogue;
 using RPGFramework.Core.Editor;
@@ -48,6 +48,7 @@ namespace RPGFramework.Field.Editor
         private List<string>     m_ShopNames;
         private List<string>     m_MenuNames;
         private List<string>     m_CodexEntries;
+        private List<string>     m_CodexPages;
         private List<string>     m_OptionalSoundNames;
         private List<string>     m_ActionNames;
 
@@ -1768,7 +1769,8 @@ namespace RPGFramework.Field.Editor
 
         /// <summary>
         /// A menu opened on another kind clears its argument, so a line never carries a shop into name entry, and one
-        /// opened on a character or a shop takes the first the project has; the block is rebuilt to show its control.
+        /// opened on a character or a shop takes the first the project has, the Codex its list; the block is rebuilt to show
+        /// its control.
         /// </summary>
         private void SetMenu(FieldScriptBlock block, int argumentIndex, string menu)
         {
@@ -1817,12 +1819,43 @@ namespace RPGFramework.Field.Editor
                 case MenuArgumentType.Shop:
                     return GetNameChoices(block, ArgumentType.ShopName);
 
+                case MenuArgumentType.CodexEntry:
+                    return m_CodexPages ??= GatherCodexPages();
+
                 default:
                     return new List<string>();
             }
         }
 
-        // Labelled for what the menu is opened on: a number typed, or a character or a shop picked from the project's.
+        // Nothing first, for the codex's list, then its categories and its entries.
+        private static List<string> GatherCodexPages()
+        {
+            ICodexNames  codex = new CodexNames();
+            List<string> pages = new List<string> { string.Empty };
+
+            pages.AddRange(codex.Categories);
+            pages.AddRange(codex.Entries);
+
+            return pages;
+        }
+
+        private static string DescribeCodexPage(string name) => string.IsNullOrEmpty(name) ? "(the list)" : name;
+
+        private static string MenuArgumentLabel(MenuArgumentType opensOn)
+        {
+            switch (opensOn)
+            {
+                case MenuArgumentType.Character:
+                    return "Character";
+                case MenuArgumentType.CodexEntry:
+                    return "Opened at";
+                default:
+                    return "Shop";
+            }
+        }
+
+        // Labelled for what the menu is opened on: a number typed, or a character, a shop or a place in the codex picked
+        // from the project's.
         private VisualElement MenuArgumentControl(FieldScriptBlock block, int argumentIndex, string current)
         {
             MenuArgumentType opensOn = MenuArgumentOf(block);
@@ -1835,7 +1868,7 @@ namespace RPGFramework.Field.Editor
                 return number;
             }
 
-            string       label   = opensOn == MenuArgumentType.Character ? "Character" : "Shop";
+            string       label   = MenuArgumentLabel(opensOn);
             List<string> choices = MenuArgumentChoices(block);
 
             if (choices.Count == 0)
@@ -1847,6 +1880,12 @@ namespace RPGFramework.Field.Editor
             }
 
             DropdownField field = new DropdownField(label, choices, 0);
+
+            if (opensOn == MenuArgumentType.CodexEntry)
+            {
+                field.formatSelectedValueCallback = DescribeCodexPage;
+                field.formatListItemCallback      = DescribeCodexPage;
+            }
 
             field.SetValueWithoutNotify(current);
             field.RegisterValueChangedCallback(e => Set(block, argumentIndex, e.newValue));
