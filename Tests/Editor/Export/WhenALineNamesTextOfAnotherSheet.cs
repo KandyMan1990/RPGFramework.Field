@@ -61,9 +61,12 @@ namespace RPGFramework.Field.Tests.Export
         public void ThenALineShownTwiceIsReadOnce()
         {
             Check(FakeLineText.LINE, new[] { POTION, ELIXIR }, new[] { POTION, ELIXIR });
+
+            int read = m_Text.Read;
+
             Check(FakeLineText.LINE, new[] { POTION, ELIXIR }, new[] { POTION, ELIXIR });
 
-            Assert.AreEqual(2, m_Text.Read);
+            Assert.AreEqual(read, m_Text.Read);
         }
 
         private void Check(string line, string[] fieldKeys, string[] projectKeys)

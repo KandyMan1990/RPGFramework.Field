@@ -8,7 +8,8 @@ namespace RPGFramework.Field.Tests.Export
     /// <summary>
     /// A project's text in English and French, where a line names a key by holding it whole: Field/Line names Items/Potion
     /// in English and Items/Elixir in French. A line's marks are the words after a hash: Field/Marked has Slam in both,
-    /// Field/Lost has Bell in English alone, and Field/Untranslated has Knock and no French yet.
+    /// Field/Lost has Bell in English alone, and Field/Untranslated has Knock and no French yet. Field/Amount is a line only
+    /// a menu's text can show, in both, and Field/Wordy names Items/Marked in English, whose own words hold a command.
     /// </summary>
     internal sealed class FakeLineText : ILocalisationFiles, IDialogueMarkupValidator
     {
@@ -18,6 +19,13 @@ namespace RPGFramework.Field.Tests.Export
         internal const string MARKED       = "Field/Marked";
         internal const string LOST         = "Field/Lost";
         internal const string UNTRANSLATED = "Field/Untranslated";
+
+        internal const string AMOUNT = "Field/Amount";
+        internal const string WORDY  = "Field/Wordy";
+
+        internal const string MARKED_WORD = "Items/Marked";
+
+        internal const string AMOUNT_PROBLEM = "{Amount} has no number here";
 
         private int m_Read;
 
@@ -65,6 +73,15 @@ namespace RPGFramework.Field.Tests.Export
                 case UNTRANSLATED:
                     return isEnglish ? "#Knock" : string.Empty;
 
+                case AMOUNT:
+                    return "{Amount}";
+
+                case WORDY:
+                    return isEnglish ? MARKED_WORD : string.Empty;
+
+                case MARKED_WORD:
+                    return "{Colour red}";
+
                 default:
                     return string.Empty;
             }
@@ -72,7 +89,17 @@ namespace RPGFramework.Field.Tests.Export
 
         string[] IDialogueMarkupValidator.Validate(string source, string language) => throw new NotSupportedException();
 
-        string[] IDialogueMarkupValidator.KeysShown(string source) => source.Length == 0 ? Array.Empty<string>() : new[] { source };
+        string[] IDialogueMarkupValidator.ValidateMessage(string source, string language)
+        {
+            return source == "{Amount}" ? new[] { AMOUNT_PROBLEM } : Array.Empty<string>();
+        }
+
+        bool IDialogueMarkupValidator.HoldsCommand(string source) => source.IndexOf('{') >= 0;
+
+        string[] IDialogueMarkupValidator.KeysShown(string source)
+        {
+            return source.Length == 0 || source.IndexOf('{') >= 0 ? Array.Empty<string>() : new[] { source };
+        }
 
         string[] IDialogueMarkupValidator.MarksIn(string source)
         {

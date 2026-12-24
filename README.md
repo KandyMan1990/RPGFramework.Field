@@ -257,6 +257,8 @@ every field and writes nothing unless all of them pass. Among other things, it r
 - a dialogue key none of the field's sheets has, and one a line shows through a command of its own, such as
   `{Text Items/Potion}` or a character's name, naming the sheet to list on the field: these are read from the text last
   generated, so generate it before you export;
+- a line asking for an item's own number, `{Amount}`, which only a description has, and a word a line shows whose own text
+  holds a command, as a word's braces are shown as written;
 - a jump to a spawn point its destination lacks;
 - a Walkable Tilemap in a 3D field, or two in one field, and in a tile field a spawn point or character off a tile's
   centre, or a move to a written point off a tile's centre or where there is no tile;
