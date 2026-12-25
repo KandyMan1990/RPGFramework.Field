@@ -183,6 +183,9 @@ namespace RPGFramework.Field
         [Argument(0, "enabled", ArgumentType.Bool)]
         PartySelectAccessibility = 0x010B,
 
+        [FieldOpCode("AUTOSAVE", ArgumentLayout.Sequential, Summary = "Write an autosave of the game as it is now, the party where it stands, replacing the oldest once the game's number of them is reached. The script carries on at once, and nothing is shown")]
+        Autosave = 0x010C,
+
         // Assignment and mathematics (0x0200)
 
         [FieldOpCode("SET_BOOL", ArgumentLayout.BankBinary, Summary = "Set a bool variable")]

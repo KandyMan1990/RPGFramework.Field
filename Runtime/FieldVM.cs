@@ -112,6 +112,7 @@ namespace RPGFramework.Field
         internal event Action<bool>                            RequestSetMainMenuAccessibility;
         internal event Action<bool>                            RequestSetSaveEnabled;
         internal event Action<bool>                            RequestSetPartySelectEnabled;
+        internal event Action                                  RequestAutosave;
         internal event Action<ulong, ulong>                    RequestOpenMenu;
         internal event Action<DialogueWindowArgs>              RequestCreateDialogueWindow;
         internal event Action<byte, Vector2Int>                RequestFitDialogueWindow;
@@ -243,6 +244,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.GameOver, GameOverOpcodeHandler },
                        { FieldScriptOpCode.SaveAccessibility, SaveAccessibilityOpcodeHandler },
                        { FieldScriptOpCode.PartySelectAccessibility, PartySelectAccessibilityOpcodeHandler },
+                       { FieldScriptOpCode.Autosave, AutosaveOpcodeHandler },
 
                        // Assignment and mathematics
                        { FieldScriptOpCode.SetBool, ctx => SetOpcodeHandler(ctx,   VariableWidth.Bool) },
@@ -1316,6 +1318,14 @@ namespace RPGFramework.Field
         {
             bool enabled = ctx.ReadBool();
             RequestSetPartySelectEnabled?.Invoke(enabled);
+        }
+
+        /// <summary>
+        /// Write an autosave.
+        /// </summary>
+        private void AutosaveOpcodeHandler(FieldScriptContext ctx)
+        {
+            RequestAutosave?.Invoke();
         }
 
         /// <summary>

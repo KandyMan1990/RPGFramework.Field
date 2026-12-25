@@ -264,7 +264,10 @@ every field and writes nothing unless all of them pass. Among other things, it r
   centre, or a move to a written point off a tile's centre or where there is no tile;
 - a field with no Cinemachine camera, a camera without a Field Camera or two sharing an id, a script naming a camera the
   field lacks, and a follow camera's bounds missing or not a trigger;
-- a scroll in a field whose camera does not follow, or onto an entity with no body.
+- a scroll in a field whose camera does not follow, or onto an entity with no body;
+- a field that can be saved in, by `AUTOSAVE`, `SAVE_ACCESSIBILITY true` or `OPEN_MENU Save`, with no `PLAY_MUSIC`,
+  `CROSSFADE_MUSIC` or `STOP_MUSIC` in an init script or a script one calls, and an `AUTOSAVE` in an init (*Autosaving*,
+  below).
 
 It then writes **`FieldDatabase.cs`**, which maps each field to its bundle, sheets and location name; it is generated,
 so don't edit it, and as it is C#, a field can't be added without a new build. It is written only when that changes — a
@@ -351,7 +354,7 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | | |
 | --- | --- |
 | **Flow** | `RETURN` `REQUEST_SCRIPT` `REQUEST_SCRIPT_WAIT_START` `REQUEST_SCRIPT_WAIT_END`, each also as `REQUEST_PARTY_MEMBER_SCRIPT…`; `RETURN_TO_SCRIPT` `RETURN_TO_PRIORITY` `CALL_SCRIPT` `RETURN_FROM_CALL` `GOTO_JUMP` `GOTO_DIRECTLY` `IF_BOOL` to `IF_FLOAT` `YIELD` `WAIT_SECONDS` `NOP` |
-| **The field, saving, battles and game over** | `JUMP_TO_MAP` `GATEWAY_TRIGGER_ACTIVATION` `SET_FIELD_EXIT_FADE` `SAVE_ACCESSIBILITY` `PARTY_SELECT_ACCESSIBILITY` `SET_BATTLE_MODE` `START_BATTLE` `GET_LAST_BATTLE_RESULT` `SET_RANDOM_ENCOUNTERS_ENABLED` `GAME_OVER` |
+| **The field, saving, battles and game over** | `JUMP_TO_MAP` `GATEWAY_TRIGGER_ACTIVATION` `SET_FIELD_EXIT_FADE` `SAVE_ACCESSIBILITY` `PARTY_SELECT_ACCESSIBILITY` `AUTOSAVE` `SET_BATTLE_MODE` `START_BATTLE` `GET_LAST_BATTLE_RESULT` `SET_RANDOM_ENCOUNTERS_ENABLED` `GAME_OVER` |
 | **Variables** | `SET_` at each width from `BOOL` to `FLOAT`; `ADD_`, `SUB_`, `MUL_` and `DIV_` from `SBYTE` to `FLOAT`; `MOD_`, `INC_`, `DEC_`, `AND_`, `OR_`, `XOR_`, `NOT_`, `SET_BIT_` and `UNSET_BIT_` from `SBYTE` to `ULONG`; `_CLAMPED` forms of `ADD_`, `SUB_`, `INC_` and `DEC_`; `GET_RANDOM` `RANDOM_SEED` |
 | **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `WAIT_FOR_DIALOGUE_MARK` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `SET_MESSAGE_SKIP` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_MENU`, naming any menu declared with `[MenuName]`, your own included, and what it is opened on — a shop as a Shop Database names it for `OPEN_MENU Shop`, a character as a Character Database does for `OPEN_MENU NameEntry`, in the party or not, an entry or a category as a Codex Database does for `OPEN_MENU Codex`, or nothing for its list, a number for a menu of yours opened on one, nothing for most — the script going on once it closes, `RUN_TUTORIAL`, playing one of your Tutorial Database's tutorials by its name, the script going on once it has ended or the player cancels it, and `SET_CODEX_STATE` and `GET_CODEX_STATE`, for an entry named as a Codex Database does, setting or reading its state |
 | **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED`, each naming a character as a Character Database does |
@@ -511,6 +514,21 @@ last argument or an argument left unread is logged, and the script stops there.
     The wait is over too once the whole line has typed, or its window is gone, so it never holds a script for good. A
     question holds the script that asks it: have another entity's wait, asked for with `REQUEST_SCRIPT` just before. Export
     refuses a mark no line the field shows on that channel has, and one a translation has lost.
+- **Autosaving:**
+  - `AUTOSAVE` writes an autosave of the game as it is at that line, the party where it stands, and the script carries on
+    in the same frame. Nothing autosaves by itself, so put one wherever your game has a checkpoint: before a boss, after a
+    long scene. How many are kept is the variable map's `AutosaveSlots`.
+  - Nothing is shown. Show a line or an effect of your own beside it for the player to know.
+  - **Put it before what should happen again.** A load runs the field's scripts from the start with the variables as they
+    were saved, so what a script does after its `AUTOSAVE` is not in it.
+  - **A script that starts by itself runs again after a load**: a default script, or the enter script of an area the player
+    is standing in. An `AUTOSAVE` there would be written over an older one at every load, so set a flag before it and test
+    the flag first, or save in the area's leave script.
+  - **The field must say what music it has.** Walking in, a field that says nothing plays on what the last one left; after
+    a load there was no last one, so it would be silent. Export asks a field that can be saved in for a `PLAY_MUSIC`,
+    `CROSSFADE_MUSIC` or `STOP_MUSIC` in an init script, which starts nothing again if the song is already playing. If a
+    script changes the song and then saves, have the init test the same flag and pick the song. A game whose variable map
+    allows saving everywhere, `SaveEnabled` true, has no script for export to go by.
 - **Scrolling:**
   - A scroll moves the view from wherever it is to a point or onto an entity, over seconds, steadily or easing in and
     out, or at once; `WAIT_FOR_SCROLLING` waits for it to arrive. A point stays put; an entity is followed as it moves,
@@ -599,7 +617,8 @@ last argument or an argument left unread is logged, and the script stops there.
 drawn with Unity's built-in sprites:
 
 - `SampleField`, walked freely and larger than the screen: ground walled in, with pillars, a 2D Follow camera, a player
-  character playing the Starter's first character, `Knight`, a villager who turns to face whoever talks to them, and a save point;
+  character playing the Starter's first character, `Knight`, a villager who turns to face whoever talks to them, a save
+  point, and a checkpoint before the gateway, an area with nothing to see that autosaves as the player walks out of it;
 - `SampleTileField`, a tile field walked a tile at a time, seen through a 2D Fixed camera: its ground the Walkable
   Tilemap, a wall across it, and a villager standing in the way, who steps aside when talked to, across and then up,
   and comes back.

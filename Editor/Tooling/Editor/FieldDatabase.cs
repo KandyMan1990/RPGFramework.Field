@@ -366,6 +366,7 @@ namespace RPGFramework.Field.Editor
                 HashSet<int>         effectIds        = new HashSet<int>();
                 DialogueChannelUse   dialogueChannels = new DialogueChannelUse();
                 DialogueMarkUse      dialogueMarks    = new DialogueMarkUse(marks);
+                FieldSaveUse         saves            = new FieldSaveUse();
 
                 FieldBlocker[] blockers = prefab.GetComponentsInChildren<FieldBlocker>(true);
 
@@ -406,7 +407,7 @@ namespace RPGFramework.Field.Editor
                 {
                     FieldEntityRecord fieldEntityRecord = fieldEntityRecords[j];
 
-                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, dialogueMarks, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
+                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, dialogueMarks, saves, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
                 }
 
                 ValidateDialogueKeys(prefab, m_Fields[i].LocalisationSheets, fieldEntities, localisationKeys, keysShown, problems);
@@ -426,6 +427,7 @@ namespace RPGFramework.Field.Editor
 
                 dialogueChannels.Validate(prefab.name, problems);
                 dialogueMarks.Validate(prefab.name, problems);
+                saves.Validate(prefab.name, problems);
             }
 
             ValidateVariableMaps(namedCharacters, problems);
@@ -635,6 +637,7 @@ namespace RPGFramework.Field.Editor
                                     HashSet<int>         effectIds,
                                     DialogueChannelUse   dialogueChannels,
                                     DialogueMarkUse      dialogueMarks,
+                                    FieldSaveUse         saves,
                                     AudioNames           audioNames,
                                     List<string>         actionNames,
                                     List<string>         encounterNames,
@@ -745,6 +748,7 @@ namespace RPGFramework.Field.Editor
             ValidatePushScript(fieldEntityRecord, entityName, problems);
             ValidateScriptCalls(entityName, fieldEntityRecord.Scripts, problems);
             ValidateLadderAnimations(entityName, fieldEntityRecord.Scripts, problems);
+            saves.Read(entityName, fieldEntityRecord.Scripts, problems);
         }
 
         private const int ENDLESS_CALLS = -1;
@@ -796,7 +800,7 @@ namespace RPGFramework.Field.Editor
             }
         }
 
-        private static List<int> CalledScripts(string[] lines, int scriptCount)
+        internal static List<int> CalledScripts(string[] lines, int scriptCount)
         {
             List<int> called = new List<int>();
 

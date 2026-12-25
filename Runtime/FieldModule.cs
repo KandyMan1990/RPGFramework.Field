@@ -13,6 +13,7 @@ using RPGFramework.Core.Dialogue.Flows;
 using RPGFramework.Core.Input;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.PlayerLoop;
+using RPGFramework.Core.SaveData;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.Transitions;
@@ -86,6 +87,7 @@ namespace RPGFramework.Field
         private readonly ISettingsStore             m_SettingsStore;
         private readonly ISaveEnabledStore          m_SaveEnabledStore;
         private readonly IPartySelectStore          m_PartySelectStore;
+        private readonly ISaveDataService           m_SaveDataService;
         private readonly ILocationNameStore         m_LocationNameStore;
         private readonly IBattleMusicStore          m_BattleMusicStore;
         private readonly IPausedMusicStore          m_PausedMusicStore;
@@ -169,6 +171,7 @@ namespace RPGFramework.Field
                              ISettingsStore            settingsStore,
                              ISaveEnabledStore         saveEnabledStore,
                              IPartySelectStore         partySelectStore,
+                             ISaveDataService          saveDataService,
                              ILocationNameStore        locationNameStore,
                              IBattleMusicStore         battleMusicStore,
                              ISongVolumeStore          songVolumeStore,
@@ -224,6 +227,7 @@ namespace RPGFramework.Field
             m_SettingsStore            = settingsStore;
             m_SaveEnabledStore         = saveEnabledStore;
             m_PartySelectStore         = partySelectStore;
+            m_SaveDataService          = saveDataService;
             m_LocationNameStore        = locationNameStore;
             m_BattleMusicStore         = battleMusicStore;
             m_PausedMusicStore         = pausedMusicStore;
@@ -683,6 +687,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetMainMenuAccessibility    += OnRequestSetMainMenuAccessibility;
             m_FieldContext.VM.RequestSetSaveEnabled              += OnRequestSetSaveEnabled;
             m_FieldContext.VM.RequestSetPartySelectEnabled       += OnRequestSetPartySelectEnabled;
+            m_FieldContext.VM.RequestAutosave                    += OnRequestAutosave;
             m_FieldContext.VM.RequestOpenMenu                    += OnRequestOpenMenu;
             m_FieldContext.VM.RequestCreateDialogueWindow        += OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           += OnRequestFitDialogueWindow;
@@ -734,6 +739,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestFitDialogueWindow           -= OnRequestFitDialogueWindow;
             m_FieldContext.VM.RequestOpenMenu                    -= OnRequestOpenMenu;
             m_FieldContext.VM.RequestSetPartySelectEnabled       -= OnRequestSetPartySelectEnabled;
+            m_FieldContext.VM.RequestAutosave                    -= OnRequestAutosave;
             m_FieldContext.VM.RequestSetSaveEnabled              -= OnRequestSetSaveEnabled;
             m_FieldContext.VM.RequestSetMainMenuAccessibility    -= OnRequestSetMainMenuAccessibility;
             m_FieldContext.VM.RequestStopAnimation               -= OnRequestStopAnimation;
@@ -1726,8 +1732,8 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// The menu is where a save is made, so these are the poses a save holds, slot by slot: a member kept inside the
-        /// leader, or with no entity here, stands where the leader does.
+        /// The poses a save holds, slot by slot, written as the menu opens, where the player saves, and before an autosave:
+        /// a member kept inside the leader, or with no entity here, stands where the leader does.
         /// </summary>
         private void WritePartyPoses()
         {
@@ -3333,6 +3339,13 @@ namespace RPGFramework.Field
         private void OnRequestSetPartySelectEnabled(bool enabled)
         {
             m_PartySelectStore.SetPartySelectEnabled(enabled);
+        }
+
+        private void OnRequestAutosave()
+        {
+            WritePartyPoses();
+
+            m_SaveDataService.WriteAutosave();
         }
 
         private void OnRequestCreateDialogueWindow(DialogueWindowArgs args)
