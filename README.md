@@ -140,6 +140,20 @@ the menu or a battle it is on the one it was. `SET_CAMERA` changes it, cutting a
 the field a zone of its own, overlapping where they meet, as the physics may report leaving one after entering the next.
 A direction held through a cut follows the new camera at once.
 
+**A camera shows at least the picture you framed, and more where the screen has room**, with nothing to set. A Field Camera's
+**Shape** is the one you framed it in, 16 by 9 as it is added: a wider screen sees further to each side, and on a narrower
+one, a 16:10 handheld's, the view is made taller so that none of the sides is lost. So a dialogue window stays over what you
+placed it by. What is just outside your picture can therefore be seen: end the set further out, or tick **Keep Shape**.
+
+- **Keep Shape** shows the picture exactly as framed, with black bars beside it. It is for a painted backdrop, or a set that
+  ends where the picture does. A fade or a screen colour covers the bars too. Leave it off with URP's Pixel Perfect Camera, as
+  both set the camera's viewport.
+- **A follow camera whose field is smaller than the view** is centred on it that way and still follows the other way, the
+  camera's background colour showing beyond the field. That is Cinemachine's **Oversize Window** on its Confiner 2D, which the
+  create menu turns on: turn it on for one you add yourself, or the camera stops following altogether. Prefer a box for the
+  bounds. Cinemachine works the bounds out again each time the screen's shape changes: a box takes a tenth of a
+  millisecond, a shape drawn by hand with 40 corners took 138.
+
 ### Entities
 
 An entity is an id, a name, its scripts and, if it is something in the world, a **body**. An entity with no body is

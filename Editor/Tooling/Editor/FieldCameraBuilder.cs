@@ -50,6 +50,9 @@ namespace RPGFramework.Field.Editor
             confiner.Damping         = 0f;
             confiner.SlowingDistance = 0f;
 
+            // Without it the camera follows neither way on a screen that shows more than the bounds hold either way.
+            confiner.OversizeWindow.Enabled = true;
+
             FieldEntityBodyBuilder.Place(group, context, field, "Create 2D Follow Camera");
 
             bounds.transform.position = area.center;

@@ -78,10 +78,13 @@ namespace RPGFramework.Field
         /// <summary>Neither fading nor covered; a colour shown does not count.</summary>
         internal bool IsClear => m_Fade.IsCompleted && m_Layer.Covered <= 0f;
 
-        /// <summary>Puts the layer at the back of the field's UI, showing where the save says the screen was left.</summary>
-        internal void Enter(VisualElement root)
+        /// <summary>
+        /// Puts the layer at the back of <paramref name="screen" />, the whole of it, behind the frame the field's windows
+        /// are placed in, showing where the save says the screen was left.
+        /// </summary>
+        internal void Enter(VisualElement screen)
         {
-            root.Insert(0, m_Host);
+            screen.Insert(0, m_Host);
 
             ScreenFade fade = (ScreenFade)m_MemoryService.ReadByte(MemoryBank.Persistent, m_FadeAddress);
 
@@ -96,6 +99,11 @@ namespace RPGFramework.Field
                     ShowColour(Unpack(m_MemoryService.ReadInt(MemoryBank.Persistent, m_ColourAddress)), fade == ScreenFade.ColourAdded);
                     break;
             }
+        }
+
+        internal void SetShown(bool shown)
+        {
+            m_Host.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
         }
 
         /// <summary>Stops drawing as the field module exits, leaving what the save holds.</summary>

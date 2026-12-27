@@ -72,6 +72,7 @@ namespace RPGFramework.Field
         private readonly IFieldResumeDataStore      m_FieldResumeDataStore;
         private readonly SavedPartyPoses            m_SavedPartyPoses;
         private readonly FieldScreen                m_Screen;
+        private readonly FieldView                  m_View;
         private readonly FieldCountdown             m_Countdown;
         private readonly ICountdownStore            m_CountdownStore;
         private readonly IPlayTimeStore             m_PlayTimeStore;
@@ -85,6 +86,9 @@ namespace RPGFramework.Field
         private readonly IFollowerDriver            m_FollowerDriver;
         private          FieldFollowers             m_Followers;
         private readonly ISettingsStore             m_SettingsStore;
+
+        private readonly EventCallback<GeometryChangedEvent> m_OnScreenResized;
+
         private readonly ISaveEnabledStore          m_SaveEnabledStore;
         private readonly IPartySelectStore          m_PartySelectStore;
         private readonly ISaveDataService           m_SaveDataService;
@@ -113,9 +117,9 @@ namespace RPGFramework.Field
         private TransformHandle                        m_CameraTransformHandle;
         private CinemachineBrain                       m_CinemachineBrain;
         private FollowPlayer[]                         m_PlayerCameras;
-        private FieldCamera[]                          m_Cameras;
         private byte                                   m_StartingCamera;
         private Transform                              m_CameraFocus;
+        private VisualElement                          m_ScreenElement;
         private VisualElement                          m_RootElement;
         private InputAdapter                           m_InputAdapter;
         private FieldContext                           m_FieldContext;
@@ -215,6 +219,8 @@ namespace RPGFramework.Field
             m_CountdownStore           = countdownStore;
             m_PlayTimeStore            = playTimeStore;
             m_PauseWindow              = new FieldPauseWindow(pauseStore);
+            m_View                     = new FieldView();
+            m_OnScreenResized          = OnScreenResized;
             m_PauseInputContext        = new FieldPauseInputContext(Resume);
             m_GameOverFieldStore       = gameOverFieldStore;
             m_SongVolumeStore          = songVolumeStore;
@@ -275,10 +281,12 @@ namespace RPGFramework.Field
             m_CameraFocus = new GameObject("Camera Focus").transform;
             m_CameraFocus.SetParent(m_FieldModuleMonoBehaviour.transform, false);
 
-            VisualElement uiRoot = await m_ModuleScene.FindUIRootAsync();
-            m_RootElement = uiRoot.Q("Root");
+            m_ScreenElement = await m_ModuleScene.FindUIRootAsync();
+            m_RootElement   = m_ScreenElement.Q("Root");
 
-            m_Screen.Enter(m_RootElement);
+            m_Screen.Enter(m_ScreenElement);
+            m_View.Enter(m_FieldModuleMonoBehaviour.Camera, m_ScreenElement);
+            m_ScreenElement.panel.visualTree.RegisterCallback(m_OnScreenResized);
             m_Countdown.Enter(m_RootElement);
             m_PauseWindow.Enter(m_RootElement);
 
@@ -322,6 +330,8 @@ namespace RPGFramework.Field
             m_SoundChannels.StopAll();
             m_SfxPlayer.SetAllSoundsVolume(1f, 0f);
 
+            m_ScreenElement.panel.visualTree.UnregisterCallback(m_OnScreenResized);
+            m_View.Exit();
             m_Screen.Exit();
             m_Countdown.Exit();
             m_PauseWindow.Exit();
@@ -348,9 +358,10 @@ namespace RPGFramework.Field
             // One set of sheets resident at a time: what opens over the field loads its own, which may share some.
             m_LocalisationService.UnloadLocalisationData(m_Sheets);
 
-            m_RootElement.style.display = DisplayStyle.None;
+            ShowUI(false);
 
             m_FieldModuleMonoBehaviour.Camera.enabled = m_FieldModuleMonoBehaviour.VisibleWhileSuspended;
+            m_View.SetShown(m_FieldModuleMonoBehaviour.VisibleWhileSuspended);
 
             return Task.CompletedTask;
         }
@@ -360,7 +371,8 @@ namespace RPGFramework.Field
             await m_LocalisationService.LoadNewLocalisationDataAsync(m_Sheets);
 
             m_FieldModuleMonoBehaviour.Camera.enabled = true;
-            m_RootElement.style.display               = DisplayStyle.Flex;
+            m_View.SetShown(true);
+            ShowUI(true);
 
             Unfreeze();
             SetAnimationsPaused(false);
@@ -379,6 +391,25 @@ namespace RPGFramework.Field
         void IModule.OnRevealed()
         {
             m_Revealed = true;
+        }
+
+        private void ShowUI(bool shown)
+        {
+            m_Screen.SetShown(shown);
+
+            m_RootElement.style.display = shown ? DisplayStyle.Flex : DisplayStyle.None;
+        }
+
+        // Also while paused or under a menu, when nothing else moves the camera.
+        private void OnScreenResized(GeometryChangedEvent evt)
+        {
+            m_View.Fit();
+
+            if (m_Suspended)
+            {
+                m_FieldModuleMonoBehaviour.Camera.ResetProjectionMatrix();
+                m_CinemachineBrain.ManualUpdate();
+            }
         }
 
         private void Freeze()
@@ -958,16 +989,18 @@ namespace RPGFramework.Field
             m_WalkableTilemap = FindWalkableTilemap(fieldGameObject);
             m_EncounterDriver.Enter(fieldGameObject);
             m_PlayerCameras   = fieldGameObject.GetComponentsInChildren<FollowPlayer>(true);
-            m_Cameras         = fieldGameObject.GetComponentsInChildren<FieldCamera>(true);
             m_StartingCamera  = byte.MaxValue;
             m_Entities        = new Dictionary<int, FieldEntityComponents>(fieldEntities.Compiled.Count);
             m_Followers       = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Blockers, m_FieldModuleMonoBehaviour.Up), OwnSpeedOf, m_PlayerRunStore);
 
-            for (int i = 0; i < m_Cameras.Length; i++)
+            FieldCamera[] cameras = fieldGameObject.GetComponentsInChildren<FieldCamera>(true);
+            m_View.SetCameras(cameras);
+
+            for (int i = 0; i < cameras.Length; i++)
             {
-                if (m_Cameras[i].Id < m_StartingCamera)
+                if (cameras[i].Id < m_StartingCamera)
                 {
-                    m_StartingCamera = m_Cameras[i].Id;
+                    m_StartingCamera = cameras[i].Id;
                 }
             }
 
@@ -1861,7 +1894,7 @@ namespace RPGFramework.Field
         private void PostFieldLoad()
         {
             PointCamerasAtFocus();
-            ShowLiveCamera();
+            m_View.LookThrough(m_FieldContext.LiveCamera);
 
             m_CinemachineBrain.ManualUpdate(Time.frameCount, -1f);
 
@@ -1906,6 +1939,7 @@ namespace RPGFramework.Field
             SetAnimationsPaused(true);
 
             m_VibrationService.Stop();
+            m_View.ClearCameras();
             m_FieldModuleMonoBehaviour.Camera.ResetProjectionMatrix();
 
             UnsubscribeVm();
@@ -2749,16 +2783,7 @@ namespace RPGFramework.Field
                                                   ? new CinemachineBlendDefinition(easing == Easing.Smooth ? CinemachineBlendDefinition.Styles.EaseInOut : CinemachineBlendDefinition.Styles.Linear, seconds)
                                                   : new CinemachineBlendDefinition(CinemachineBlendDefinition.Styles.Cut,                                                                            0f);
 
-            ShowLiveCamera();
-        }
-
-        // Only the live camera is on, so nothing else can take the view.
-        private void ShowLiveCamera()
-        {
-            for (int i = 0; i < m_Cameras.Length; i++)
-            {
-                m_Cameras[i].SetLive(m_Cameras[i].Id == m_FieldContext.LiveCamera);
-            }
+            m_View.LookThrough(cameraId);
         }
 
         private void OnGatewayEntered(int entityId, int eventId)
