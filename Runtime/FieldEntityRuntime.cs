@@ -1,4 +1,6 @@
-﻿namespace RPGFramework.Field
+using Unity.Mathematics;
+
+namespace RPGFramework.Field
 {
     /// <summary>
     /// An entity's script execution state.<br /><br />
@@ -25,6 +27,9 @@
         private readonly int[]  m_ScriptIdByEvent;
         private readonly byte[] m_SlotByEvent;
 
+        // Part of one included, so a frame too short for a whole instruction still counts.
+        private float m_SavedInstructions;
+
         /// <param name="slotsByEvent">The slot each script runs in, from its type — see <see cref="FieldScriptSlots" />.</param>
         internal FieldEntityRuntime(int entityId, int[] scriptIdsByEvent, byte[] slotsByEvent)
         {
@@ -34,6 +39,8 @@
             m_ScriptIdByEvent = scriptIdsByEvent;
             m_SlotByEvent     = slotsByEvent;
             m_ScriptIdBySlot  = new int[PRIORITY_COUNT];
+
+            m_SavedInstructions = FieldVM.MAX_SAVED_INSTRUCTIONS;
 
             for (int i = 0; i < PRIORITY_COUNT; i++)
             {
@@ -147,24 +154,38 @@
         /// <summary>
         /// Advance this entity by one frame.<br /><br />
         /// <b>Only the most urgent occupied slot runs.</b> An entity is one actor and runs one script at a
-        /// time; the slots below hold their scripts and their instruction pointers untouched. The frame's
+        /// time; the slots below hold their scripts and their instruction pointers untouched. The
         /// instruction budget is the entity's: when the running script returns or is preempted, the next slot
-        /// runs straight away on what is left of it. Occupying a slot is what marks a script pending, and
-        /// returning is what releases it.<br /><br />
+        /// runs straight away on what is left of it. It goes by time and not by frame: an entity earns
+        /// <see cref="FieldVM.INSTRUCTIONS_PER_SECOND" />, and saves up to <see cref="FieldVM.MAX_SAVED_INSTRUCTIONS" />.
+        /// Occupying a slot is what marks a script pending, and returning is what releases it.<br /><br />
         /// A script that is waiting still holds the entity — nothing below it runs while it waits. Only
         /// a <b>more urgent</b> priority arriving takes over, which is the point of the ordering: a trigger
         /// preempts a Default script at <see cref="FieldScriptPriority.Main" /> however long that Default script has
         /// been looping, and Default picks up again afterwards.
         /// </summary>
-        internal void Update(FieldVM vm)
+        internal void Update(FieldVM vm, float deltaTime)
         {
             if (!IsActive)
             {
                 return;
             }
 
-            int instructionBudget = FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME;
+            float earned = FieldVM.INSTRUCTIONS_PER_SECOND * deltaTime;
 
+            // A frame longer than what can be saved up is still due all it earned, or a slow game's scripts would drag.
+            m_SavedInstructions = math.min(m_SavedInstructions + earned, math.max(earned, FieldVM.MAX_SAVED_INSTRUCTIONS));
+
+            int instructionBudget = (int)m_SavedInstructions;
+            int left              = instructionBudget;
+
+            RunSlots(vm, deltaTime, ref left);
+
+            m_SavedInstructions -= instructionBudget - left;
+        }
+
+        private void RunSlots(FieldVM vm, float deltaTime, ref int instructionBudget)
+        {
             while (true)
             {
                 int priority = RunningPriority;
@@ -174,7 +195,7 @@
                     return;
                 }
 
-                ScriptRunOutcome outcome = vm.Execute(EntityId, (byte)priority, m_ScriptIdBySlot[priority], this, ref instructionBudget);
+                ScriptRunOutcome outcome = vm.Execute(EntityId, (byte)priority, m_ScriptIdBySlot[priority], this, deltaTime, ref instructionBudget);
 
                 if (outcome != ScriptRunOutcome.Ended && outcome != ScriptRunOutcome.Preempted)
                 {
@@ -192,7 +213,7 @@
         {
             int              scriptId          = m_ScriptIdBySlot[(int)FieldScriptPriority.Main];
             int              instructionBudget = FieldVM.INIT_INSTRUCTION_CEILING;
-            ScriptRunOutcome outcome           = vm.Execute(EntityId, (byte)FieldScriptPriority.Main, scriptId, this, ref instructionBudget);
+            ScriptRunOutcome outcome           = vm.Execute(EntityId, (byte)FieldScriptPriority.Main, scriptId, this, 0f, ref instructionBudget);
 
             return outcome;
         }

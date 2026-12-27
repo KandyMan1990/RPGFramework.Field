@@ -122,7 +122,7 @@ namespace RPGFramework.Field
         [Argument(2, "b",          ArgumentType.Value,      VariableWidth.Float)]
         CompareFloat = 0x0015,
 
-        [FieldOpCode("YIELD", ArgumentLayout.Sequential, Summary = "Give up the rest of this frame and resume next frame", StopsInit = true)]
+        [FieldOpCode("YIELD", ArgumentLayout.Sequential, Summary = "Give up the rest of this frame and resume next frame. To wait for a length of time, use WAIT_SECONDS", StopsInit = true)]
         Yield = 0x0016,
 
         [FieldOpCode("WAIT_SECONDS", ArgumentLayout.Sequential, Summary = "Pause this script for a length of time", StopsInit = true)]

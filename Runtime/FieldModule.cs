@@ -460,16 +460,17 @@ namespace RPGFramework.Field
         {
             IReadOnlyList<FieldEntityRuntime> runtimes = m_FieldContext.Entities;
 
+            float deltaTime = Time.deltaTime;
+
             for (int i = 0; i < runtimes.Count; i++)
             {
-                runtimes[i].Update(m_FieldContext.VM);
+                runtimes[i].Update(m_FieldContext.VM, deltaTime);
             }
 
             ReadPlayerMove();
 
-            float   deltaTime = Time.deltaTime;
-            Vector3 north     = m_FieldModuleMonoBehaviour.North;
-            Vector3 east      = Vector3.ProjectOnPlane(Vector3.right, m_FieldModuleMonoBehaviour.Up).normalized;
+            Vector3 north = m_FieldModuleMonoBehaviour.North;
+            Vector3 east  = Vector3.ProjectOnPlane(Vector3.right, m_FieldModuleMonoBehaviour.Up).normalized;
 
             bool placing = m_Followers.HasLeader && !IsPartyJoining();
 

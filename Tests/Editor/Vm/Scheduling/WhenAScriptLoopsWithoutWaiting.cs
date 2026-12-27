@@ -24,7 +24,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
         [Test]
         public void ThenItGivesTheFrameBackWhenItsInstructionsAreSpent()
         {
-            Assert.AreEqual(FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME / 2, m_Field.CountAt(LOOPS));
+            Assert.AreEqual(FieldVM.MAX_SAVED_INSTRUCTIONS / 2, m_Field.CountAt(LOOPS));
         }
     }
 }

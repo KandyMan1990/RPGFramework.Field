@@ -11,6 +11,9 @@ namespace RPGFramework.Field.Tests.Vm
     {
         internal const int TEMP_BYTES = 64;
 
+        /// <summary>The frame a test runs unless it says otherwise: a thirtieth of a second, which earns an entity 16 instructions.</summary>
+        internal const float FRAME = 1f / 30f;
+
         private int m_NextScriptId;
         private int m_NextEntityId;
 
@@ -77,10 +80,35 @@ namespace RPGFramework.Field.Tests.Vm
 
         internal void Tick(FieldEntityRuntime entity, int frames = 1)
         {
+            Tick(entity, frames, FRAME);
+        }
+
+        internal void Tick(FieldEntityRuntime entity, int frames, float deltaTime)
+        {
             for (int i = 0; i < frames; i++)
             {
-                entity.Update(Vm);
+                entity.Update(Vm, deltaTime);
             }
+        }
+
+        /// <summary>
+        /// Runs the entity until the <see cref="Script.Count" /> at <paramref name="address" /> reaches
+        /// <paramref name="count" />, at frames of <paramref name="deltaTime" />.
+        /// </summary>
+        /// <returns>The seconds from the first frame to the one it was reached in; more than <paramref name="most" /> when it was not.</returns>
+        internal float SecondsUntil(FieldEntityRuntime entity, ushort address, int count, float deltaTime, float most)
+        {
+            int frames = 0;
+
+            Tick(entity, 1, deltaTime);
+
+            while (CountAt(address) < count && frames * deltaTime <= most)
+            {
+                Tick(entity, 1, deltaTime);
+                frames++;
+            }
+
+            return frames * deltaTime;
         }
     }
 }

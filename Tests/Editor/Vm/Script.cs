@@ -92,6 +92,11 @@ namespace RPGFramework.Field.Tests.Vm
             return Op(FieldScriptOpCode.Yield);
         }
 
+        internal Script Wait(float seconds)
+        {
+            return Op(FieldScriptOpCode.WaitSeconds).Sources(Source.Immediate, Source.Immediate).Float(seconds);
+        }
+
         /// <summary>A jump by <paramref name="offset" /> bytes from the end of the jump.</summary>
         internal Script Goto(int offset)
         {

@@ -30,7 +30,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
         [Test]
         public void ThenTheScriptAskedForRunsOnWhatIsLeftOfTheFrame()
         {
-            Assert.AreEqual(FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME - 1, m_Field.CountAt(REQUESTED));
+            Assert.AreEqual(FieldVM.MAX_SAVED_INSTRUCTIONS - 1, m_Field.CountAt(REQUESTED));
         }
     }
 }

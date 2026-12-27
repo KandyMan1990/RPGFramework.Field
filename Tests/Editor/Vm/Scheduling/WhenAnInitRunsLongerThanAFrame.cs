@@ -15,7 +15,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
         {
             m_Field = new TestField();
 
-            int init = m_Field.Add(new Script().Count(RAN, FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME * 4).Return());
+            int init = m_Field.Add(new Script().Count(RAN, FieldVM.MAX_SAVED_INSTRUCTIONS * 4).Return());
 
             m_Entity = m_Field.AddEntity(1, new byte[2], init, m_Field.Add(new Script().Return()));
             m_Entity.RunInitScript(m_Field.Vm);
@@ -24,7 +24,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
         [Test]
         public void ThenItRunsToItsReturn()
         {
-            Assert.AreEqual(FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME * 4, m_Field.CountAt(RAN));
+            Assert.AreEqual(FieldVM.MAX_SAVED_INSTRUCTIONS * 4, m_Field.CountAt(RAN));
         }
 
         [Test]

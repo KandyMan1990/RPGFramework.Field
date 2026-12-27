@@ -1,4 +1,4 @@
-﻿namespace RPGFramework.Field.BlockState
+namespace RPGFramework.Field.BlockState
 {
     internal sealed class WaitSecondsBlock : IBlockState
     {
@@ -10,6 +10,8 @@
         }
 
         bool IBlockState.IsComplete => m_RemainingSeconds <= 0f;
+
+        float IBlockState.SecondsOver => -m_RemainingSeconds;
 
         void IBlockState.Update(float deltaTime)
         {

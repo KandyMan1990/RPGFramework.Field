@@ -24,7 +24,7 @@ namespace RPGFramework.Field.Tests.Entities
         [Test]
         public void ThenItRunsNothing()
         {
-            m_Entity.Update(m_Field.Vm);
+            m_Entity.Update(m_Field.Vm, 1f / 30f);
 
             Assert.AreEqual(0, m_Field.Memory.ReadByte(MemoryBank.Persistent, MARK));
         }

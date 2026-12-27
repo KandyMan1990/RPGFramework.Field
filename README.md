@@ -313,8 +313,12 @@ triggers, gateways and blockers in the Game view.
   runs in its type's slot however it starts. A more urgent script interrupts a less urgent one, which carries on where
   it left off once the urgent one returns. A requested script chooses its slot, as the slot decides what may interrupt
   it.
-- **Each entity runs up to 16 instructions a frame**, so a loop can't stall the game. A long script simply carries on
-  next frame.
+- **Each entity runs 480 instructions a second**, so a loop can't stall the game and a script takes the same time at any
+  frame rate. An entity saves up to 16 while it waits, so a stretch that long between two waits runs in one frame; a longer
+  one simply carries on next frame.
+- **A script carries on in the frame its wait ends**, and `WAIT_SECONDS` makes up for a frame that ends late: what one ran
+  over by comes off the next, if the script reaches it in the same frame. So ten waits of 0.1 seconds in a row take a second
+  at any frame rate, to within a frame. A wait for something else, a move or a window, ends on a whole frame.
 - **Scratch values are Session or Temp variables.** A Temp variable is one script's own, zeroed as it starts. For a
   value two entities share — a roll one makes and another reads — declare a few Session variables as your game's shared
   scratch, and have each field set one before reading it: Session isn't saved, and nothing clears it as a field loads.

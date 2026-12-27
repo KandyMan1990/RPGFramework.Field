@@ -39,7 +39,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
         {
             m_Field.Tick(m_Caller);
 
-            Assert.AreEqual(FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME, m_Field.CountAt(AFTER));
+            Assert.AreEqual(FieldVM.MAX_SAVED_INSTRUCTIONS, m_Field.CountAt(AFTER));
         }
     }
 }

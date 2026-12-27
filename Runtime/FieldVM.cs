@@ -9,6 +9,7 @@ using RPGFramework.Field.BlockState;
 using RPGFramework.Field.FieldVmArgs;
 using RPGFramework.Field.SharedTypes;
 using RPGFramework.Menu.SharedTypes.Constants;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace RPGFramework.Field
@@ -613,10 +614,16 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// Shared by an entity's slots within a frame: a script that returns, or is preempted, leaves the rest
-        /// for the slot that runs after it.
+        /// How fast an entity's scripts run, whatever the frame rate. Shared by its slots: a script that returns, or is
+        /// preempted, leaves the rest for the slot that runs after it.
         /// </summary>
-        internal const int INSTRUCTIONS_PER_ENTITY_PER_FRAME = 16;
+        internal const float INSTRUCTIONS_PER_SECOND = 480f;
+
+        /// <summary>
+        /// How many an entity saves up while it waits, so a stretch this long between two waits runs in one frame at any
+        /// frame rate.
+        /// </summary>
+        internal const int MAX_SAVED_INSTRUCTIONS = 16;
 
         /// <summary>
         /// Init runs until it returns, however many instructions that takes. This only stops one that
@@ -643,7 +650,7 @@ namespace RPGFramework.Field
             entity.ClearSlot((byte)FieldScriptPriority.Main);
         }
 
-        internal ScriptRunOutcome Execute(int entityId, byte priority, int scriptId, FieldEntityRuntime entity, ref int instructionBudget)
+        internal ScriptRunOutcome Execute(int entityId, byte priority, int scriptId, FieldEntityRuntime entity, float deltaTime, ref int instructionBudget)
         {
             SlotKey key = new SlotKey(entityId, priority);
 
@@ -661,12 +668,8 @@ namespace RPGFramework.Field
                 m_Contexts[key] = ctx;
             }
 
-            // The frame a block completes on is spent, so the next instruction runs next frame.
-            if (ctx.IsBlocked())
-            {
-                ctx.UpdateBlock(Time.deltaTime);
-                return ScriptRunOutcome.Waiting;
-            }
+            ctx.SecondsOver = 0f;
+            ctx.UpdateBlock(deltaTime);
 
             while (!ctx.IsBlocked())
             {
@@ -944,7 +947,7 @@ namespace RPGFramework.Field
             return true;
         }
 
-        // Already satisfied: carry on next frame. Otherwise wait, and the frame the wait ends on is spent too.
+        // Already satisfied: carry on next frame. Otherwise wait, and carry on in the frame the wait ends.
         private static void WaitForRequest(FieldScriptContext ctx, Func<bool> isSatisfied)
         {
             if (isSatisfied())
@@ -1178,12 +1181,21 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// Block this script for a number of seconds.
+        /// Block this script for a number of seconds, less what a wait that ended this frame ran over by, so waits one after
+        /// another last as long as they say at any frame rate.
         /// </summary>
         private void WaitSecondsOpcodeHandler(FieldScriptContext ctx)
         {
-            float seconds = ctx.ReadFloat();
-            ctx.Block(new WaitSecondsBlock(seconds));
+            // A variable can hold less than 0, which would shorten the wait after it.
+            float seconds = math.max(ctx.ReadFloat(), 0f);
+
+            if (ctx.SecondsOver > 0f && ctx.SecondsOver >= seconds)
+            {
+                ctx.SecondsOver -= seconds;
+                return;
+            }
+
+            ctx.Block(new WaitSecondsBlock(seconds - ctx.SecondsOver));
         }
 
         /// <summary>

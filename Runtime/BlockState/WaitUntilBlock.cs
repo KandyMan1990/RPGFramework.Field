@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 
 namespace RPGFramework.Field.BlockState
 {
@@ -12,6 +12,8 @@ namespace RPGFramework.Field.BlockState
         }
 
         bool IBlockState.IsComplete => m_WaitUntilFunc();
+
+        float IBlockState.SecondsOver => 0f;
 
         void IBlockState.Update(float deltaTime)
         {

@@ -30,7 +30,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
         [Test]
         public void ThenItHasTheFramesInstructions()
         {
-            Assert.AreEqual(FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME, m_Field.CountAt(UPPER));
+            Assert.AreEqual(FieldVM.MAX_SAVED_INSTRUCTIONS, m_Field.CountAt(UPPER));
         }
 
         [Test]
@@ -39,7 +39,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
             m_Entity.ClearSlot(1);
             m_Field.Tick(m_Entity);
 
-            Assert.AreEqual(FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME, m_Field.CountAt(LOWER));
+            Assert.AreEqual(FieldVM.MAX_SAVED_INSTRUCTIONS, m_Field.CountAt(LOWER));
         }
     }
 }

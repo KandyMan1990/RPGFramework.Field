@@ -39,6 +39,12 @@ namespace RPGFramework.Field
         internal int    InstructionPointer;
         internal bool   YieldRequested;
 
+        /// <summary>
+        /// What the wait that ended this frame ran over by, in seconds, for a <c>WAIT_SECONDS</c> reached in the same
+        /// frame to take off. Forgotten with the frame, so a hitch saves up nothing.
+        /// </summary>
+        internal float SecondsOver;
+
         private readonly IMemoryService m_MemoryService;
         private readonly int            m_TempBytes;
 
@@ -68,6 +74,7 @@ namespace RPGFramework.Field
             Bytecode           = bytecode;
             InstructionPointer = 0;
             YieldRequested     = false;
+            SecondsOver        = 0f;
             m_MemoryService    = memoryService;
             m_TempBytes        = tempBytes;
         }
@@ -344,6 +351,7 @@ namespace RPGFramework.Field
 
             if (m_BlockingState.IsComplete)
             {
+                SecondsOver     = m_BlockingState.SecondsOver;
                 m_BlockingState = null;
             }
         }

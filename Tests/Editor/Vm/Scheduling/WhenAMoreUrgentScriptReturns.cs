@@ -22,7 +22,7 @@ namespace RPGFramework.Field.Tests.Vm.Scheduling
         [Test]
         public void ThenTheScriptBelowRunsOnWhatIsLeftOfTheFrame()
         {
-            Assert.AreEqual(FieldVM.INSTRUCTIONS_PER_ENTITY_PER_FRAME - 1, m_Field.CountAt(BELOW));
+            Assert.AreEqual(FieldVM.MAX_SAVED_INSTRUCTIONS - 1, m_Field.CountAt(BELOW));
         }
     }
 }
