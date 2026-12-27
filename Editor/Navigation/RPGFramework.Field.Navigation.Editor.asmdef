@@ -1,0 +1,29 @@
+{
+    "name": "RPGFramework.Field.Navigation.Editor",
+    "rootNamespace": "RPGFramework.Field.Navigation.Editor",
+    "references": [
+        "RPGFramework.Field",
+        "RPGFramework.Field.Editor",
+        "RPGFramework.Field.Navigation",
+        "Unity.AI.Navigation"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "RPGFRAMEWORK_AI_NAVIGATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ai.navigation",
+            "expression": "2.0.0",
+            "define": "RPGFRAMEWORK_AI_NAVIGATION"
+        }
+    ],
+    "noEngineReferences": false
+}

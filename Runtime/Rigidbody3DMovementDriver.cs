@@ -12,8 +12,16 @@ namespace RPGFramework.Field
         private const int   MAX_SLIDES         = 3;
         private const float MIN_MOTION_SQR     = 1e-10f;
         private const float MIN_FACING_SQR     = 0.000001f;
-        private const int   MAX_OVERLAPS       = 16;
         private const float MIN_MOVE_INPUT_SQR = 0.0001f;
+
+        // The ground's own pieces are among what a body overlaps, and stairs can be many.
+        private const int MAX_OVERLAPS = 64;
+
+        // On the ground a body rests this far into what stops it, so what it leans on is still met in the next frame.
+        private const float CONTACT = 0.001f;
+
+        // Something met almost from above has no way out along the ground.
+        private const float MIN_WAY_OUT = 0.2f;
 
         private readonly Collider[]        m_Overlaps = new Collider[MAX_OVERLAPS];
         private readonly List<FieldEntity> m_Pushed   = new List<FieldEntity>();
@@ -21,14 +29,17 @@ namespace RPGFramework.Field
         private Collider[] m_SolidColliders;
 
         private Rigidbody     m_Rigidbody;
+        private FieldGround   m_Ground;
         private float         m_Speed;
         private Vector3       m_MoveInput;
         private RotationState m_RotationState;
         private ScriptedMove  m_ScriptedMove;
 
-        public void Init(Rigidbody rb, float speed)
+        /// <summary>The body is held to the ground, or walks among the field's colliders where that is null.</summary>
+        internal void Init(Rigidbody rb, float speed, FieldGround ground)
         {
             m_Rigidbody      = rb;
+            m_Ground         = ground;
             m_Speed          = speed;
             m_RotationState  = default;
             m_SolidColliders = GatherSolidColliders(rb);
@@ -128,12 +139,17 @@ namespace RPGFramework.Field
 
         void IMovementDriver.MoveTo(Vector3 target, float stopDistance, bool faceTravel)
         {
+            // A slide, the one move that does not turn, carries a character: it goes straight to its point, off the ground
+            // if that is where it is.
+            bool alongGround = m_Ground != null && faceTravel;
+
             m_ScriptedMove = new ScriptedMove
                              {
                                  Active       = true,
-                                 Target       = target,
+                                 Target       = alongGround ? m_Ground.NearestTo(target) : target,
                                  StopDistance = stopDistance,
-                                 FaceTravel   = faceTravel
+                                 FaceTravel   = faceTravel,
+                                 AlongGround  = alongGround
                              };
         }
 
@@ -184,8 +200,11 @@ namespace RPGFramework.Field
             }
 
             Vector3 direction = m_MoveInput.normalized;
-            Vector3 origin    = Depenetrate(m_Rigidbody.position);
-            Vector3 target    = SweepAndSlide(origin, direction * (m_Speed * deltaTime));
+            float   length    = m_Speed * deltaTime;
+            Vector3 motion    = direction * length;
+            Vector3 target    = m_Ground != null
+                                    ? StepOnGround(m_Rigidbody.position, motion, length)
+                                    : SweepAndSlide(Depenetrate(m_Rigidbody.position), motion);
 
             Place(target);
             Turn(Quaternion.LookRotation(direction));
@@ -193,9 +212,11 @@ namespace RPGFramework.Field
 
         private void HandleScriptedMove(float deltaTime)
         {
-            Vector3 origin = Depenetrate(m_Rigidbody.position);
-            Vector3 motion = m_ScriptedMove.Motion(origin, m_Speed * deltaTime);
-            Vector3 target = SweepAndSlide(origin, motion);
+            bool    alongGround = m_ScriptedMove.AlongGround;
+            float   length      = m_Speed * deltaTime;
+            Vector3 origin      = alongGround ? m_Rigidbody.position : Depenetrate(m_Rigidbody.position);
+            Vector3 motion      = m_ScriptedMove.Motion(origin, length);
+            Vector3 target      = alongGround ? StepOnGround(origin, motion, length) : SweepAndSlide(origin, motion);
 
             Place(target);
 
@@ -207,10 +228,114 @@ namespace RPGFramework.Field
                 Turn(Quaternion.LookRotation(facing));
             }
 
-            if (m_ScriptedMove.HasArrived(target))
+            // Over its point but still coming down to the ground, it has not arrived.
+            if (m_ScriptedMove.HasArrived(target) && (!alongGround || FieldGround.IsOn(target, m_Ground.NearestTo(target))))
             {
                 m_ScriptedMove.Active = false;
             }
+        }
+
+        /// <summary>
+        /// A step held to the ground, and out of whatever is solid that is not part of it. It does not sweep, as a sweep
+        /// along the ground keeps hitting the slope or the stairs it is on. A body off the ground goes to the nearest of
+        /// it first, <paramref name="length" /> at a time.
+        /// </summary>
+        private Vector3 StepOnGround(Vector3 origin, Vector3 motion, float length)
+        {
+            if (!m_Ground.TryFindNearest(origin, out Vector3 nearest))
+            {
+                return SweepAndSlide(Depenetrate(origin), motion);
+            }
+
+            if (!FieldGround.IsOn(origin, nearest))
+            {
+                Vector3 landing = Vector3.MoveTowards(origin, nearest, length);
+
+                return FieldGround.IsOn(landing, nearest) ? nearest : landing;
+            }
+
+            Vector3 walked   = m_Ground.Walk(origin, motion);
+            Vector3 position = walked;
+
+            for (int slide = 0; slide < MAX_SLIDES; slide++)
+            {
+                Vector3 clear = PushOutAlongGround(position, motion, out bool wasInside);
+
+                if (!wasInside)
+                {
+                    return position;
+                }
+
+                position = m_Ground.Walk(position, clear - position);
+            }
+
+            PushOutAlongGround(position, motion, out bool isInside);
+
+            if (!isInside)
+            {
+                return position;
+            }
+
+            // Wedged between something and the ground's edge, it stays where it was; but if that is inside something too,
+            // as when a blocker closes on it, it can still walk out.
+            PushOutAlongGround(origin, Vector3.zero, out bool wasAlreadyInside);
+
+            return wasAlreadyInside ? walked : origin;
+        }
+
+        /// <summary>
+        /// Where a body at a position would stand clear of everything solid that is not part of the ground, moved along
+        /// the ground alone.
+        /// </summary>
+        private Vector3 PushOutAlongGround(Vector3 position, Vector3 motion, out bool wasInside)
+        {
+            wasInside = false;
+
+            for (int j = 0; j < m_SolidColliders.Length; j++)
+            {
+                Collider own   = m_SolidColliders[j];
+                int      count = FindOverlaps(own, position);
+
+                for (int i = 0; i < count; i++)
+                {
+                    Collider other = m_Overlaps[i];
+
+                    if (m_Ground.Owns(other) || !TryFindWayOut(own, position, other, out Vector3 outward, out float depth))
+                    {
+                        continue;
+                    }
+
+                    if (!FieldEntity.Blocks(other))
+                    {
+                        FieldEntity.AddOwnerOf(other, m_Pushed);
+
+                        continue;
+                    }
+
+                    if (Vector3.Dot(outward, motion) < 0f)
+                    {
+                        FieldEntity.AddOwnerOf(other, m_Pushed);
+                    }
+
+                    if (depth <= 2f * CONTACT)
+                    {
+                        continue;
+                    }
+
+                    wasInside = true;
+
+                    Vector3 flat = Vector3.ProjectOnPlane(outward, Vector3.up);
+                    float   size = flat.magnitude;
+
+                    if (size > MIN_WAY_OUT)
+                    {
+                        // Further than the depth where the way out leans up or down, as only its part along the ground is gone.
+                        position += flat * ((depth - CONTACT) / (size * size));
+                    }
+                }
+            }
+
+            return position;
         }
 
         private Vector3 SweepAndSlide(Vector3 origin, Vector3 motion)
@@ -244,8 +369,8 @@ namespace RPGFramework.Field
 
         /// <summary>
         /// The nearest thing the body would hit. The single-hit sweep cannot skip a collider, so only when it lands on
-        /// an entity others may walk through is every hit asked for — rare enough that its allocation is not paid in
-        /// every frame.
+        /// an entity others may walk through, or on the ground a slide leaves, is every hit asked for — rare enough that
+        /// its allocation is not paid in every frame.
         /// </summary>
         private bool TrySweep(Vector3 heading, float distance, out RaycastHit nearest)
         {
@@ -254,7 +379,7 @@ namespace RPGFramework.Field
                 return false;
             }
 
-            if (FieldEntity.Blocks(nearest.collider))
+            if (Stops(nearest.collider))
             {
                 return true;
             }
@@ -267,7 +392,7 @@ namespace RPGFramework.Field
             {
                 RaycastHit hit = hits[i];
 
-                if (!FieldEntity.Blocks(hit.collider) || found && hit.distance >= nearest.distance)
+                if (!Stops(hit.collider) || found && hit.distance >= nearest.distance)
                 {
                     continue;
                 }
@@ -283,33 +408,21 @@ namespace RPGFramework.Field
         {
             for (int j = 0; j < m_SolidColliders.Length; j++)
             {
-                Collider own = m_SolidColliders[j];
-
-                Bounds bounds = own.bounds;
-
-                int count = Physics.OverlapBoxNonAlloc(bounds.center, bounds.extents, m_Overlaps, Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore);
-
-                Vector3 offset = own.transform.position - m_Rigidbody.position;
+                Collider own   = m_SolidColliders[j];
+                int      count = FindOverlaps(own, m_Rigidbody.position);
 
                 for (int i = 0; i < count; i++)
                 {
                     Collider other = m_Overlaps[i];
 
-                    if (other.attachedRigidbody == m_Rigidbody)
-                    {
-                        continue;
-                    }
-
-                    Transform otherTransform = other.transform;
-
-                    if (!Physics.ComputePenetration(own, position + offset, own.transform.rotation, other, otherTransform.position, otherTransform.rotation, out Vector3 outward, out float depth))
+                    if (!TryFindWayOut(own, position, other, out Vector3 outward, out float depth))
                     {
                         continue;
                     }
 
                     FieldEntity.AddOwnerOf(other, m_Pushed);
 
-                    if (!FieldEntity.Blocks(other))
+                    if (!Stops(other))
                     {
                         continue;
                     }
@@ -319,6 +432,39 @@ namespace RPGFramework.Field
             }
 
             return position;
+        }
+
+        /// <summary>What is around one of the body's colliders, were the body at a position; read from m_Overlaps.</summary>
+        private int FindOverlaps(Collider own, Vector3 position)
+        {
+            Bounds  bounds = own.bounds;
+            Vector3 centre = bounds.center + (position - m_Rigidbody.position);
+
+            return Physics.OverlapBoxNonAlloc(centre, bounds.extents, m_Overlaps, Quaternion.identity, Physics.AllLayers, QueryTriggerInteraction.Ignore);
+        }
+
+        /// <summary>The shortest way out of another collider for one of the body's, were the body at a position.</summary>
+        private bool TryFindWayOut(Collider own, Vector3 position, Collider other, out Vector3 outward, out float depth)
+        {
+            outward = Vector3.zero;
+            depth   = 0f;
+
+            if (other.attachedRigidbody == m_Rigidbody)
+            {
+                return false;
+            }
+
+            Transform ownTransform   = own.transform;
+            Transform otherTransform = other.transform;
+            Vector3   ownPosition    = position + (ownTransform.position - m_Rigidbody.position);
+
+            return Physics.ComputePenetration(own, ownPosition, ownTransform.rotation, other, otherTransform.position, otherTransform.rotation, out outward, out depth);
+        }
+
+        /// <summary>Whether a collider stops this body: solid, and not part of the ground it is held to.</summary>
+        private bool Stops(Component collider)
+        {
+            return FieldEntity.Blocks(collider) && (m_Ground == null || !m_Ground.Owns(collider));
         }
 
         private static Collider[] GatherSolidColliders(Rigidbody body)

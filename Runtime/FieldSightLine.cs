@@ -5,7 +5,8 @@ namespace RPGFramework.Field
 {
     /// <summary>
     /// Whether a wall stands between two points of a field: anything solid that is not an entity, and in a tile field a
-    /// cell with no walkable tile or one a blocker holds. Entities are left out, as they move aside or are walked round.
+    /// cell with no walkable tile or one a blocker holds. A field with ground to hold its characters to has its edge for a
+    /// wall as well. Entities are left out, as they move aside or are walked round.
     /// </summary>
     internal sealed class FieldSightLine
     {
@@ -17,16 +18,18 @@ namespace RPGFramework.Field
 
         private readonly FieldDimension  m_Dimension;
         private readonly Tilemap         m_Walkable;
+        private readonly FieldGround     m_Ground;
         private readonly FieldBlocker[]  m_Blockers;
         private readonly Vector3         m_Up;
         private readonly RaycastHit[]    m_Hits;
         private readonly RaycastHit2D[]  m_Hits2D;
         private readonly ContactFilter2D m_SolidOnly;
 
-        internal FieldSightLine(FieldDimension dimension, Tilemap walkable, FieldBlocker[] blockers, Vector3 up)
+        internal FieldSightLine(FieldDimension dimension, Tilemap walkable, FieldGround ground, FieldBlocker[] blockers, Vector3 up)
         {
             m_Dimension = dimension;
             m_Walkable  = walkable;
+            m_Ground    = ground;
             m_Blockers  = blockers;
             m_Up        = up;
             m_Hits      = new RaycastHit[16];
@@ -64,6 +67,11 @@ namespace RPGFramework.Field
                 }
 
                 return true;
+            }
+
+            if (m_Ground != null && !m_Ground.IsClear(from, to))
+            {
+                return false;
             }
 
             int count = Physics.RaycastNonAlloc(from + m_Up * HEIGHT, direction, m_Hits, distance, Physics.AllLayers, QueryTriggerInteraction.Ignore);
@@ -118,13 +126,39 @@ namespace RPGFramework.Field
                 return true;
             }
 
-            // The first thing in the way alone: an entity there is walked round, as it moves.
             if (body3D != null)
             {
-                return !body3D.SweepTest(direction, out RaycastHit hit, distance, QueryTriggerInteraction.Ignore) || !IsWall(hit.collider);
+                return (m_Ground == null || m_Ground.IsClear(from, to)) && IsBodyClear(body3D, direction, distance);
             }
 
             return IsClear(from, to);
+        }
+
+        private bool IsBodyClear(Rigidbody body, Vector3 direction, float distance)
+        {
+            if (!body.SweepTest(direction, out RaycastHit first, distance, QueryTriggerInteraction.Ignore))
+            {
+                return true;
+            }
+
+            // The first thing in the way alone: an entity there is walked round, as it moves.
+            if (m_Ground == null || !m_Ground.Owns(first.collider))
+            {
+                return !IsWall(first.collider);
+            }
+
+            // The ground itself, as at the foot of a slope. Only then is every hit asked for, as that allocates.
+            RaycastHit[] hits = body.SweepTestAll(direction, distance, QueryTriggerInteraction.Ignore);
+
+            for (int i = 0; i < hits.Length; i++)
+            {
+                if (IsWall(hits[i].collider))
+                {
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private bool CanWalkOnTiles(Vector3 from, Vector3 to)
@@ -180,9 +214,9 @@ namespace RPGFramework.Field
             return false;
         }
 
-        private static bool IsWall(Component collider)
+        private bool IsWall(Component collider)
         {
-            return collider.GetComponentInParent<FieldEntity>() == null;
+            return collider.GetComponentInParent<FieldEntity>() == null && (m_Ground == null || !m_Ground.Owns(collider));
         }
     }
 }

@@ -17,12 +17,18 @@ namespace RPGFramework.Field
         internal bool    FaceTravel;
 
         /// <summary>
+        /// Whether the way is measured along the ground, for a body held to it: a target written at slightly the wrong
+        /// height is still reached.
+        /// </summary>
+        internal bool AlongGround;
+
+        /// <summary>
         /// How far to move toward the target this step, going no further than <paramref name="maxDistance" /> and
         /// stopping <see cref="StopDistance" /> short of it.
         /// </summary>
         internal readonly Vector3 Motion(Vector3 position, float maxDistance)
         {
-            Vector3 toTarget = Target - position;
+            Vector3 toTarget = ToTarget(position);
             float   distance = toTarget.magnitude;
             float   travel   = Mathf.Min(distance - StopDistance, maxDistance);
 
@@ -37,9 +43,16 @@ namespace RPGFramework.Field
         /// </summary>
         internal readonly bool HasArrived(Vector3 position)
         {
-            bool hasArrived = (Target - position).magnitude <= StopDistance + ARRIVAL_DISTANCE;
+            bool hasArrived = ToTarget(position).magnitude <= StopDistance + ARRIVAL_DISTANCE;
 
             return hasArrived;
+        }
+
+        private readonly Vector3 ToTarget(Vector3 position)
+        {
+            Vector3 toTarget = Target - position;
+
+            return AlongGround ? Vector3.ProjectOnPlane(toTarget, Vector3.up) : toTarget;
         }
     }
 }

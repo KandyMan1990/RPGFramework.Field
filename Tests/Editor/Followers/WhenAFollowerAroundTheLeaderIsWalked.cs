@@ -25,16 +25,16 @@ namespace RPGFramework.Field.Tests.Followers
         {
             m_Leader = new GameObject("Leader");
             m_Member = new GameObject("Member");
-            m_Driver = MovementDriverFactory.Create(m_Member, 1f, Array.Empty<FieldBlocker>(), FieldDimension.ThreeD, null);
+            m_Driver = MovementDriverFactory.Create(m_Member, 1f, Array.Empty<FieldBlocker>(), FieldDimension.ThreeD, null, null);
 
             Dictionary<int, FieldEntityComponents> entities = new Dictionary<int, FieldEntityComponents>
             {
-                { LEADER, Entity(m_Leader, MovementDriverFactory.Create(m_Leader, 1f, Array.Empty<FieldBlocker>(), FieldDimension.ThreeD, null)) },
+                { LEADER, Entity(m_Leader, MovementDriverFactory.Create(m_Leader, 1f, Array.Empty<FieldBlocker>(), FieldDimension.ThreeD, null, null)) },
                 { MEMBER, Entity(m_Member, m_Driver) },
             };
 
-            FieldSightLine sightLine = new FieldSightLine(FieldDimension.ThreeD, null, Array.Empty<FieldBlocker>(), Vector3.up);
-            FieldFollowers followers = new FieldFollowers(entities, Vector3.up, sightLine, _ => OWN_SPEED, new FakePlayerRunStore { RunSpeed = RUN_SPEED });
+            FieldSightLine sightLine = new FieldSightLine(FieldDimension.ThreeD, null, null, Array.Empty<FieldBlocker>(), Vector3.up);
+            FieldFollowers followers = new FieldFollowers(entities, Vector3.up, sightLine, null, _ => OWN_SPEED, new FakePlayerRunStore { RunSpeed = RUN_SPEED });
 
             followers.Set(LEADER, new[] { MEMBER });
 

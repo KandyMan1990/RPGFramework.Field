@@ -330,6 +330,8 @@ namespace RPGFramework.Field.Editor
             DialogueKeysShown keysShown = new DialogueKeysShown(new LocalisationFiles(), new DialogueMarkupValidator());
             DialogueMarks     marks     = new DialogueMarks(new LocalisationFiles(), new DialogueMarkupValidator());
 
+            WalkableSurfaceBakers surfaceBakers = new WalkableSurfaceBakers();
+
             ValidateFieldNames(m_Fields, problems);
 
             for (int i = 0; i < m_Fields.Count; i++)
@@ -385,6 +387,7 @@ namespace RPGFramework.Field.Editor
                 }
 
                 ValidateTileField(prefab, fieldEntities, problems);
+                FieldGroundCheck.Validate(prefab, fieldEntities, surfaceBakers, problems);
                 ValidateCamera(prefab, cameraIds, problems);
                 ValidateScrolls(prefab, fieldEntities, problems);
                 ValidateEncounters(prefab, encounterNames, arenaNames, problems);
@@ -1149,14 +1152,10 @@ namespace RPGFramework.Field.Editor
                 bool isLadder = opCode.OpCode == FieldScriptOpCode.ClimbLadderAndWait;
                 int  first    = isLadder ? LADDER_FINISH_PART : 1;
 
-                if ((!isLadder && Array.IndexOf(m_MovesToAPoint, opCode.OpCode) < 0) || parts.Length < first + 3 ||
-                    !TryParseFloat(parts[first], out float x)                        || !TryParseFloat(parts[first + 1], out float y) ||
-                    !TryParseFloat(parts[first + 2], out float z))
+                if ((!isLadder && Array.IndexOf(m_MovesToAPoint, opCode.OpCode) < 0) || !TryParsePoint(parts, first, out Vector3 point))
                 {
                     continue;
                 }
-
-                Vector3 point = new Vector3(x, y, z);
 
                 switch (PlaceOnTile(walkable, point, out Vector3 centre))
                 {
@@ -1168,6 +1167,17 @@ namespace RPGFramework.Field.Editor
                         break;
                 }
             }
+        }
+
+        /// <summary>A point written in a script's line, its three numbers starting at a part; false for one of variables.</summary>
+        internal static bool TryParsePoint(string[] parts, int first, out Vector3 point)
+        {
+            point = Vector3.zero;
+
+            return parts.Length >= first + 3
+                && TryParseFloat(parts[first],     out point.x)
+                && TryParseFloat(parts[first + 1], out point.y)
+                && TryParseFloat(parts[first + 2], out point.z);
         }
 
         private static bool TryParseFloat(string token, out float value)
@@ -2374,6 +2384,16 @@ namespace RPGFramework.Field.Editor
                 return problems;
             }
 
+            GameObject[] prefabs = new GameObject[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                prefabs[i] = m_Fields[i].Prefab;
+            }
+
+            // Before the inputs are hashed, as the ground is one of them.
+            new WalkableSurfaceBakers().Save(prefabs);
+
             const BuildAssetBundleOptions options = BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode;
 
             ulong             layoutHash = FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap());
@@ -2386,7 +2406,7 @@ namespace RPGFramework.Field.Editor
 
             for (int i = 0; i < count; i++)
             {
-                GameObject prefab = m_Fields[i].Prefab;
+                GameObject prefab = prefabs[i];
                 string     bundle = Path.Combine(m_AssetBundlesPath, prefab.name.ToLowerInvariant());
 
                 names[i]  = prefab.name;
@@ -2430,7 +2450,7 @@ namespace RPGFramework.Field.Editor
                         fieldsToBuild[built++] = new AssetBundleBuild
                                                  {
                                                      assetBundleName = names[i],
-                                                     assetNames      = new string[] { FieldExport.WriteBuildCopy(m_Fields[i].Prefab) }
+                                                     assetNames      = new string[] { FieldExport.WriteBuildCopy(prefabs[i]) }
                                                  };
                     }
 

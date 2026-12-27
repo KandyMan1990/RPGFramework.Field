@@ -40,6 +40,13 @@ namespace RPGFramework.Field
         bool IsWalking(int follower);
 
         /// <summary>
+        /// Where a step from a point ends: in a field that holds its characters to its ground, as a walk that way would,
+        /// along its slopes and stopped by its edges, so always somewhere that can be walked to; in any other, simply
+        /// that far away.
+        /// </summary>
+        Vector3 StepFrom(Vector3 position, Vector3 step);
+
+        /// <summary>
         /// Whether nothing but entities stands between two points: no wall, and in a tile field no cell it cannot walk.
         /// </summary>
         bool IsClear(Vector3 from, Vector3 to);
@@ -49,5 +56,11 @@ namespace RPGFramework.Field
         /// body's width counted, nothing but entities in the way, and in a tile field by the cells its walk would take.
         /// </summary>
         bool CanWalk(int follower, Vector3 to);
+
+        /// <summary>
+        /// The first place to walk to on a following member's own way round to a point; false where there is none, and in
+        /// a field that cannot tell, which is any but a 3D one with ground.
+        /// </summary>
+        bool TryFindWay(int follower, Vector3 to, out Vector3 next);
     }
 }

@@ -26,7 +26,7 @@ namespace RPGFramework.Field.Tests.Movement
             Rigidbody2D body = m_Character.AddComponent<Rigidbody2D>();
             body.interpolation = RigidbodyInterpolation2D.Interpolate;
 
-            MovementDriverFactory.Create(m_Character, 1f, null, FieldDimension.TwoD, null);
+            MovementDriverFactory.Create(m_Character, 1f, null, FieldDimension.TwoD, null, null);
 
             Assert.AreEqual(RigidbodyInterpolation2D.None, body.interpolation);
         }
@@ -37,7 +37,7 @@ namespace RPGFramework.Field.Tests.Movement
             Rigidbody body = m_Character.AddComponent<Rigidbody>();
             body.interpolation = RigidbodyInterpolation.Interpolate;
 
-            MovementDriverFactory.Create(m_Character, 1f, null, FieldDimension.ThreeD, null);
+            MovementDriverFactory.Create(m_Character, 1f, null, FieldDimension.ThreeD, null, null);
 
             Assert.AreEqual(RigidbodyInterpolation.None, body.interpolation);
         }

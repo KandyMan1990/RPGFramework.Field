@@ -96,7 +96,7 @@ spawn point 0.
 - **2D:** an empty **Ground** and **Walls** tilemap to paint, the walls stopping the player.
 - **2D tiles:** the same, but the ground is a Walkable Tilemap and the walls are only drawn. Paint the tile under spawn
   point 0 before exporting, since a spawn point needs a tile to stand on.
-- **3D:** nothing else, as 3D has no ground to walk on yet.
+- **3D:** nothing else. Add colliders to walk among, or ground to walk on (below).
 
 A field's name is its prefab's: scripts, saves and its bundle know it by that name, so no two fields may share one,
 even in a different case.
@@ -112,6 +112,31 @@ character pushes it, as in a free field. Characters keep their rigidbodies, so t
 point is in, so it always ends on a tile's centre. For another route, a script uses two moves. A tile it cannot enter is
 waited at, the character facing it, until it clears or a script stops the move, and stopping finishes the step under
 way. Walking up to an entity stops on the first tile within the stop distance, so a distance of 1 is the tile beside it.
+
+**Ground for a 3D field.** Without any, characters in a 3D field walk level among its colliders and stop at them, which
+suits a flat field. For slopes, stairs and bridges, give it ground:
+
+1. Install Unity's **AI Navigation** package, 2.0 or later, which bakes it. In **Window > AI > Navigation**, its Humanoid agent
+   is as wide and as tall as the bodies made here; lower its *Step Height*, or characters walk up anything under 0.75.
+2. With the field's prefab open, choose **GameObject > RPG Framework > Field > Walkable Surface**, which makes **Ground** under
+   its root, set up.
+3. Put everything solid of the floor and walls under Ground, with colliders. For stairs, lay a ramp's collider over the drawn
+   steps, or a character's height jumps at each.
+4. Press **Bake** on Ground's NavMesh Surface to see where characters can walk, in blue in the Scene view. A gap is where they
+   cannot: a doorway too narrow, a slope over 45°, a step too high. **Export bakes it again**, saving it beside the prefab where it
+   changed, so what you play is never older than the field.
+
+Every character is then held to that surface: they follow its slopes at their own speed, slide along its edges and cannot
+leave it. What is solid outside that object — a crate, a character, a blocker — stops them as in any field, so keep
+anything that moves or opens there. A scripted walk goes to the ground nearest its point; `SLIDE_ENTITY` alone leaves the
+ground, for a lift or a fall, and a jump, a ladder or `SET_ENTITY_POSITION` puts a character exactly where it says, until they
+next walk. A closed blocker is also cut out of the ground, so nobody finding their way round is led to it.
+
+Export refuses ground in a 2D field, a second ground, and one that bakes to nothing; an entity or a blocker under it; and a
+spawn point, a character or a scripted walk's point that is off it, naming the nearest place on it.
+
+**Ground of your own** is a component implementing `IWalkableSurface` on that object instead. An `IWalkableSurfaceBaker` in an
+editor assembly has export bake and check it too.
 
 ### Cameras
 
@@ -195,7 +220,7 @@ wherever it stands, and a member following comes along. A field with no entity f
   where the old one stood.
 - **Around the leader**: each member walks its own way, colliding as anything does, to a spot behind the leader,
   spread to either side (**Follower Distance**), standing once it is near, running at the `RunSpeed` when far behind,
-  and following the leader's path round a wall between them. One left further behind than **Follower Catch Up**, as
+  and getting round a wall between them by its own way on a 3D field's ground, or by the leader's path anywhere else. One left further behind than **Follower Catch Up**, as
   after a script has moved the leader, is put at its spot.
 
 **Scripts direct them**, each from the member's own scripts, which a scene asks for by party slot
@@ -212,7 +237,9 @@ wherever it stands, and a member following comes along. A field with no entity f
 **A way of your own** is an `IFollowerDriver` bound in your field scene's installer or your global one, which replaces
 the setting; it may wrap one of the framework's three, `InsideTheLeaderFollowerDriver`, `PathFollowerDriver` and
 `AroundTheLeaderFollowerDriver`, for the following and add what is your game's. Each
-frame it is handed an `IFollowerParty` — the leader's pose and each following member's — and places the members.
+frame it is handed an `IFollowerParty` — the leader's pose and each following member's — and places the members. In a 3D
+field with ground, `StepFrom` gives where a walk from a point would end, held to the ground, and `TryFindWay` the first place to
+walk to on a member's own way round.
  The opcodes naming a **party slot**,
 0 the leader — `REQUEST_PARTY_MEMBER_SCRIPT`, `TURN_TO_PARTY_MEMBER_AND_WAIT`, `GET_PARTY_MEMBER_POSITION` and the
 rest — act on whichever entity plays that slot's character, so one script serves whoever is in the party; a slot no one
@@ -250,7 +277,7 @@ For each field you set:
   - Add and delete entities, scripts and blockers, and give an entity a body built from a preset.
   - Edit the selected script in the **block editor**, check it compiles, and save the field.
 
-Entities, blockers, spawn points and cameras can also be made from **GameObject > RPG Framework > Field** while
+Entities, blockers, spawn points, cameras and a 3D field's ground can also be made from **GameObject > RPG Framework > Field** while
 editing a field's prefab, and effects with an entity selected.
 
 In the block editor, the `SHAKE_SCREEN` and `SET_VIBRATION` blocks have a ▶ button that tries them with no play mode: a
@@ -480,7 +507,8 @@ last argument or an argument left unread is logged, and the script stops there.
     other way by `Run` held, and walks otherwise. A script holds the player to walking with `SET_RUNNING_ENABLED false`
     until they leave the field, or lets them run again; every field starts with running allowed. Bind the stick whole, `<Gamepad>/leftStick`, for its tilt to count: a composite
     of its four directions makes every tilt a full one. A script moving the player goes at its own speed.
-  - There is no NavMesh or walkmesh: movement is physics, a tilemap or plain transforms.
+  - In a 3D field with ground, a body with a 3D rigidbody is held to it. Everywhere else movement is physics, a tilemap or
+    plain transforms. A scripted walk is straight: only a party member around the leader finds a way round, on that ground.
 - **Facing:** every entity with a body faces one way, which walking turns it to at once, scripts set or turn over time,
   and interaction, the saved game and its animation read.
   - A 3D entity faces by turning its body.
@@ -666,6 +694,7 @@ testable: add it to `testables` in `Packages/manifest.json`,
 then open **Window › General › Test Runner** and run the **EditMode** tests. They run scripts' bytecode through the VM —
 maths, comparisons, waits, priority slots, requests between scripts, init, and what scripts ask the field for — compile
 and run every opcode's new block, and test the compiler, the block editor's text and a new block's choices, the opcode
-list, who confirm talks to, 2D facing, walking a tile field under input and by script, and export's camera, audio and
-tile checks. The field itself,
+list, who confirm talks to, 2D facing, walking a tile field under input and by script, walking a 3D field's ground, and
+export's camera, audio and tile checks. With AI Navigation installed there are more, on ground they bake: walks, ways round, and
+export's bake and checks. The field itself,
 which needs loading in play mode, is not tested yet.

@@ -133,6 +133,7 @@ namespace RPGFramework.Field
         private FieldDimension                         m_Dimension;
         private Vector2                                m_PlayerPush;
         private Tilemap                                m_WalkableTilemap;
+        private FieldGround                            m_Ground;
         private int                                    m_PlayerEntityId;
         private bool                                   m_PartyBound;
         private bool                                   m_FieldTransitionRequested;
@@ -987,11 +988,14 @@ namespace RPGFramework.Field
             FieldEntities fieldEntities = fieldGameObject.GetComponent<FieldEntities>();
             m_Dimension       = fieldEntities.Dimension;
             m_WalkableTilemap = FindWalkableTilemap(fieldGameObject);
+            m_Ground          = m_Dimension == FieldDimension.ThreeD ? FieldGround.In(fieldGameObject) : null;
             m_EncounterDriver.Enter(fieldGameObject);
             m_PlayerCameras   = fieldGameObject.GetComponentsInChildren<FollowPlayer>(true);
             m_StartingCamera  = byte.MaxValue;
             m_Entities        = new Dictionary<int, FieldEntityComponents>(fieldEntities.Compiled.Count);
-            m_Followers       = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Blockers, m_FieldModuleMonoBehaviour.Up), OwnSpeedOf, m_PlayerRunStore);
+
+            FieldSightLine sightLine = new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Ground, m_Blockers, m_FieldModuleMonoBehaviour.Up);
+            m_Followers = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, sightLine, m_Ground, OwnSpeedOf, m_PlayerRunStore);
 
             FieldCamera[] cameras = fieldGameObject.GetComponentsInChildren<FieldCamera>(true);
             m_View.SetCameras(cameras);
@@ -1399,7 +1403,10 @@ namespace RPGFramework.Field
                     IMovementDriver       member = GetMovementDriver(entityId);
                     Vector3               back   = -Vector3.ProjectOnPlane(FacingOf(leader), m_FieldModuleMonoBehaviour.Up).normalized;
 
-                    member.SetPosition(leader.Entity.transform.position + back * (m_FieldModuleMonoBehaviour.FollowerGap * SlotOf(entityId)));
+                    Vector3               at     = leader.Entity.transform.position;
+                    Vector3               behind = back * (m_FieldModuleMonoBehaviour.FollowerGap * SlotOf(entityId));
+
+                    member.SetPosition(m_Ground != null ? m_Ground.Walk(at, behind) : at + behind);
                     member.SetRotation(RotationOf(leader));
                     MakeOrdinary(entityId);
                 }
@@ -3301,7 +3308,7 @@ namespace RPGFramework.Field
 
             if (entity.MovementDriver == null)
             {
-                movementDriver = MovementDriverFactory.Create(entity.Entity.gameObject, WALK_SPEED, m_Blockers, m_Dimension, m_WalkableTilemap);
+                movementDriver = MovementDriverFactory.Create(entity.Entity.gameObject, WALK_SPEED, m_Blockers, m_Dimension, m_WalkableTilemap, m_Ground);
                 entity.SetMovementDriver(movementDriver);
             }
 

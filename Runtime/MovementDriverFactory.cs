@@ -8,9 +8,10 @@ namespace RPGFramework.Field
     {
         /// <summary>
         /// A 2D tile field moves every body a tile at a time on its <paramref name="walkableTilemap" />, a rigidbody kept
-        /// for its triggers; any other field moves a body by what it has: a 3D rigidbody, a 2D one, or a plain transform.
+        /// for its triggers; any other field moves a body by what it has: a 3D rigidbody, a 2D one, or a plain transform. A
+        /// 3D rigidbody is held to the field's <paramref name="ground" />, where it has one.
         /// </summary>
-        internal static IMovementDriver Create(GameObject gameObject, float speed, IReadOnlyList<FieldBlocker> blockers, FieldDimension dimension, Tilemap walkableTilemap)
+        internal static IMovementDriver Create(GameObject gameObject, float speed, IReadOnlyList<FieldBlocker> blockers, FieldDimension dimension, Tilemap walkableTilemap, FieldGround ground)
         {
             if (walkableTilemap != null)
             {
@@ -23,7 +24,7 @@ namespace RPGFramework.Field
             if (gameObject.TryGetComponent(out Rigidbody rb))
             {
                 Rigidbody3DMovementDriver rigidbody3DMovementDriver = gameObject.AddComponent<Rigidbody3DMovementDriver>();
-                rigidbody3DMovementDriver.Init(rb, speed);
+                rigidbody3DMovementDriver.Init(rb, speed, ground);
 
                 return rigidbody3DMovementDriver;
             }

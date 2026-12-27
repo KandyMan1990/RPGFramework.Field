@@ -18,6 +18,9 @@ namespace RPGFramework.Field.Tests.Followers
         internal int                         Placings;
         internal Func<Vector3, Vector3, bool> Clear;
 
+        /// <summary>The first place on a member's own way round, or null where the field knows none.</summary>
+        internal Vector3? Way;
+
         internal FakeFollowerParty(int followers)
         {
             Leader    = Vector3.zero;
@@ -28,6 +31,7 @@ namespace RPGFramework.Field.Tests.Followers
             Running   = new bool[followers];
             Placings  = 0;
             Clear     = Open;
+            Way       = null;
         }
 
         /// <summary>The member walking reaches where it was sent.</summary>
@@ -67,9 +71,18 @@ namespace RPGFramework.Field.Tests.Followers
 
         bool IFollowerParty.IsWalking(int follower) => Walking[follower];
 
+        Vector3 IFollowerParty.StepFrom(Vector3 position, Vector3 step) => position + step;
+
         bool IFollowerParty.IsClear(Vector3 from, Vector3 to) => Clear(from, to);
 
         bool IFollowerParty.CanWalk(int follower, Vector3 to) => Clear(Positions[follower], to);
+
+        bool IFollowerParty.TryFindWay(int follower, Vector3 to, out Vector3 next)
+        {
+            next = Way ?? to;
+
+            return Way != null;
+        }
 
         private static bool Open(Vector3 from, Vector3 to) => true;
     }

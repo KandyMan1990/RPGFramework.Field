@@ -13,6 +13,7 @@ namespace RPGFramework.Field
         private readonly Dictionary<int, FieldEntityComponents> m_Entities;
         private readonly Vector3                                m_Up;
         private readonly FieldSightLine                         m_SightLine;
+        private readonly FieldGround                            m_Ground;
         private readonly Func<int, float>                       m_OwnSpeed;
         private readonly IPlayerRunStore                        m_RunStore;
         private          int                                    m_LeaderId;
@@ -25,13 +26,15 @@ namespace RPGFramework.Field
         /// <param name="entities">The field's entities by id.</param>
         /// <param name="up">The field's up.</param>
         /// <param name="sightLine">What says whether a wall stands between two points.</param>
+        /// <param name="ground">What the field holds its characters to, or null.</param>
         /// <param name="ownSpeed">An entity's own walking speed, as its scripts left it.</param>
         /// <param name="runStore">The player's run speed, which a member runs at too, so it keeps up.</param>
-        internal FieldFollowers(Dictionary<int, FieldEntityComponents> entities, Vector3 up, FieldSightLine sightLine, Func<int, float> ownSpeed, IPlayerRunStore runStore)
+        internal FieldFollowers(Dictionary<int, FieldEntityComponents> entities, Vector3 up, FieldSightLine sightLine, FieldGround ground, Func<int, float> ownSpeed, IPlayerRunStore runStore)
         {
             m_Entities    = entities;
             m_Up          = up;
             m_SightLine   = sightLine;
+            m_Ground      = ground;
             m_OwnSpeed    = ownSpeed;
             m_RunStore    = runStore;
             m_LeaderId    = FieldEntity.NO_ENTITY;
@@ -132,11 +135,20 @@ namespace RPGFramework.Field
 
         bool IFollowerParty.IsWalking(int follower) => m_Entities[m_FollowerIds[follower]].MovementDriver.IsMovingToTarget;
 
+        Vector3 IFollowerParty.StepFrom(Vector3 position, Vector3 step) => m_Ground != null ? m_Ground.Walk(position, step) : position + step;
+
         bool IFollowerParty.IsClear(Vector3 from, Vector3 to) => m_SightLine.IsClear(from, to);
 
         bool IFollowerParty.CanWalk(int follower, Vector3 to)
         {
             return m_SightLine.CanWalk(m_Bodies[follower], m_Entities[m_FollowerIds[follower]].Entity.transform.position, to);
+        }
+
+        bool IFollowerParty.TryFindWay(int follower, Vector3 to, out Vector3 next)
+        {
+            next = to;
+
+            return m_Ground != null && m_Ground.TryFindWay(m_Entities[m_FollowerIds[follower]].Entity.transform.position, to, out next);
         }
     }
 }

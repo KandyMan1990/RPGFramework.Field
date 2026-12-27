@@ -5,9 +5,10 @@ namespace RPGFramework.Field
     /// <summary>
     /// The party around the leader, each member walking with its own movement, colliding as any entity does, to a spot of
     /// its own behind the leader, spread to either side by its place. It runs when far behind and stands once within
-    /// reach of its spot. Where it cannot walk straight to its spot, it walks the leader's path, only ever forward, to the
-    /// furthest point along it it can walk straight to, until it can; and it is put at its spot once it has fallen too
-    /// far behind, as after a script has moved the leader.
+    /// reach of its spot. Where it cannot walk straight to its spot, it finds its own way round on a 3D field's ground;
+    /// anywhere else, or where that way is barred, it walks the leader's path, only ever forward, to the furthest point
+    /// along it it can walk straight to, until it can. It is put at its spot once it has fallen too far behind, as after a
+    /// script has moved the leader.
     /// </summary>
     public sealed class AroundTheLeaderFollowerDriver : IFollowerDriver
     {
@@ -80,6 +81,14 @@ namespace RPGFramework.Field
 
                 if (!party.CanWalk(i, spot))
                 {
+                    // Once on the leader's path it stays on it, as the two may round a wall by different ends.
+                    if (m_OnTrail[i] < 0 && party.TryFindWay(i, spot, out Vector3 next) && party.CanWalk(i, next))
+                    {
+                        party.Walk(i, next, true);
+                        m_Walking[i] = true;
+                        continue;
+                    }
+
                     // A new point only once the last is reached, and never one behind it, so the walk cannot double back.
                     if (m_OnTrail[i] < 0 || !party.IsWalking(i))
                     {
@@ -131,7 +140,7 @@ namespace RPGFramework.Field
             int     rank = follower / 2 + 1;
             float   sign = follower % 2 == 0 ? 1f : -1f;
 
-            return party.LeaderPosition + back * (m_Distance * rank) + side * (sign * m_Distance * SIDE);
+            return party.StepFrom(party.LeaderPosition, back * (m_Distance * rank) + side * (sign * m_Distance * SIDE));
         }
 
         // The furthest point of the leader's path past `from` the member can walk straight to, so it rounds the corner the

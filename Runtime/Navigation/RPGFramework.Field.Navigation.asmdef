@@ -1,0 +1,25 @@
+{
+    "name": "RPGFramework.Field.Navigation",
+    "rootNamespace": "RPGFramework.Field.Navigation",
+    "references": [
+        "RPGFramework.Field",
+        "Unity.AI.Navigation"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [
+        "RPGFRAMEWORK_AI_NAVIGATION"
+    ],
+    "versionDefines": [
+        {
+            "name": "com.unity.ai.navigation",
+            "expression": "2.0.0",
+            "define": "RPGFRAMEWORK_AI_NAVIGATION"
+        }
+    ],
+    "noEngineReferences": false
+}

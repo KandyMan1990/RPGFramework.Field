@@ -499,6 +499,31 @@ namespace RPGFramework.Field.Editor
             return field != null && field.Dimension == FieldDimension.TwoD;
         }
 
+        [MenuItem(MENU + "Walkable Surface", false, MENU_PRIORITY)]
+        private static void CreateWalkableSurface(MenuCommand command)
+        {
+            FieldEntities         field = FindField(command.context as GameObject);
+            IWalkableSurfaceBaker baker = new WalkableSurfaceBakers().First;
+
+            if (baker == null)
+            {
+                EditorUtility.DisplayDialog("Walkable Surface", "Ground for a 3D field is baked by Unity's AI Navigation package. Install it in the Package Manager, then make the surface again.", "OK");
+                return;
+            }
+
+            // Under the root, never inside an entity right-clicked, which would carry the ground about.
+            Place(baker.Create(), null, field, "Create Walkable Surface");
+        }
+
+        /// <summary>Only a 3D field is walked on a surface, and on one.</summary>
+        [MenuItem(MENU + "Walkable Surface", true)]
+        private static bool IsIn3DFieldWithoutGround()
+        {
+            FieldEntities field = FindField(Selection.activeGameObject);
+
+            return field != null && field.Dimension == FieldDimension.ThreeD && field.GetComponentInChildren<IWalkableSurface>(true) == null;
+        }
+
         /// <summary>
         /// Everything here belongs to a field, so the items are offered only inside one: under a
         /// <see cref="FieldEntities" /> root, or in the prefab view of one.
