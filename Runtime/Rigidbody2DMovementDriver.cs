@@ -1,14 +1,18 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using RPGFramework.Field.FieldVmArgs;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace RPGFramework.Field
 {
     internal sealed class Rigidbody2DMovementDriver : MonoBehaviour, IMovementDriver
     {
-        private const float SKIN_WIDTH     = 0.01f;
-        private const int   MAX_SLIDES     = 3;
-        private const float MIN_MOTION_SQR = 0.000001f;
+        private const float SKIN_WIDTH         = 0.01f;
+        private const int   MAX_SLIDES         = 3;
+        private const int   MAX_SETTLES        = 3;
+        private const float MIN_MOTION_SQR     = 1e-10f;
+        private const float MIN_SETTLE         = 0.00001f;
+        private const float MIN_PUSH           = 0.0001f;
         private const float MIN_MOVE_INPUT_SQR = 0.0001f;
 
         private static readonly ContactFilter2D SOLID_ONLY = new ContactFilter2D { useTriggers = false };
@@ -31,6 +35,9 @@ namespace RPGFramework.Field
             m_Speed          = speed;
             m_Facing         = new SpriteFacing();
             m_SolidColliders = GatherSolidColliders(rb);
+
+            // The body is placed in every frame, so Unity's smoothing would only draw it late.
+            rb.interpolation = RigidbodyInterpolation2D.None;
         }
 
         void IMovementDriver.SetMoveInput(Vector3 worldMove)
@@ -47,25 +54,17 @@ namespace RPGFramework.Field
 
         void IMovementDriver.Tick(float deltaTime)
         {
-            // noop - this driver moves a rigidbody, which is physics-step work.
-        }
-
-        void IMovementDriver.PhysicsTick(float fixedDeltaTime)
-        {
             m_Pushed.Clear();
 
-            HandleMovement(fixedDeltaTime);
-            m_Facing.Tick(fixedDeltaTime);
+            Walk(deltaTime);
+            m_Facing.Tick(deltaTime);
         }
 
         IReadOnlyList<FieldEntity> IMovementDriver.Pushed => m_Pushed;
 
         void IMovementDriver.SetPosition(Vector3 position)
         {
-            Transform bodyTransform = m_Rigidbody.transform;
-
-            m_Rigidbody.position   = position;
-            bodyTransform.position = new Vector3(position.x, position.y, bodyTransform.position.z);
+            Place(position);
         }
 
         void IMovementDriver.SetRotation(Quaternion rotation)
@@ -134,6 +133,27 @@ namespace RPGFramework.Field
 
         bool IMovementDriver.IsMovingToTarget => m_ScriptedMove.Active;
 
+        private void Place(Vector2 position)
+        {
+            Transform bodyTransform = m_Rigidbody.transform;
+
+            m_Rigidbody.position   = position;
+            bodyTransform.position = new Vector3(position.x, position.y, bodyTransform.position.z);
+        }
+
+        private void Walk(float deltaTime)
+        {
+            bool  scripted = m_ScriptedMove.Active;
+            float seconds  = scripted ? deltaTime : math.min(deltaTime, WalkFrame.LONGEST_BY_HAND);
+            int   parts    = WalkFrame.PartsOf(seconds);
+            float part     = seconds / parts;
+
+            for (int i = 0; i < parts && m_ScriptedMove.Active == scripted; i++)
+            {
+                HandleMovement(part);
+            }
+        }
+
         private void HandleMovement(float deltaTime)
         {
             if (m_ScriptedMove.Active)
@@ -149,24 +169,25 @@ namespace RPGFramework.Field
             }
 
             Vector2 velocity = new Vector2(m_MoveInput.x, m_MoveInput.y).normalized * m_Speed;
-            Vector2 origin   = Depenetrate(m_Rigidbody.position);
+            Vector2 origin   = Settle(m_Rigidbody.position);
             Vector2 target   = SweepAndSlide(origin, velocity * deltaTime);
 
-            m_Rigidbody.MovePosition(target);
+            Place(Settle(target));
             m_Facing.Face(m_MoveInput);
         }
 
         private void HandleScriptedMove(float deltaTime)
         {
-            Vector2 origin = Depenetrate(m_Rigidbody.position);
+            Vector2 origin = Settle(m_Rigidbody.position);
             Vector2 motion = m_ScriptedMove.Motion(origin, m_Speed * deltaTime);
-            Vector2 target = SweepAndSlide(origin, motion);
+            Vector2 target = Settle(SweepAndSlide(origin, motion));
 
-            m_Rigidbody.MovePosition(target);
+            Place(target);
 
             if (m_ScriptedMove.FaceTravel)
             {
-                m_Facing.Face(motion);
+                // By the way it goes, not how far: at a high frame rate a step is too small to tell a direction by.
+                m_Facing.Face(motion.normalized);
             }
 
             if (m_ScriptedMove.HasArrived(target))
@@ -177,7 +198,6 @@ namespace RPGFramework.Field
 
         private Vector2 SweepAndSlide(Vector2 origin, Vector2 motion)
         {
-            Vector2 start    = m_Rigidbody.position;
             Vector2 position = origin;
 
             for (int slide = 0; slide < MAX_SLIDES && motion.sqrMagnitude > MIN_MOTION_SQR; slide++)
@@ -207,46 +227,77 @@ namespace RPGFramework.Field
                 motion = remaining - Vector2.Dot(remaining, nearest.normal) * nearest.normal;
             }
 
-            m_Rigidbody.position = start;
+            return position;
+        }
+
+        /// <summary>
+        /// Moves a place a skin's width clear of everything solid by it, noting what is nearer. Unity's sweep meets a
+        /// shape only once the two are 0.015 inside each other, further than the skin, so a body kept clear by its sweeps
+        /// alone sinks in and is pushed out again, shaking against a slanted wall.
+        /// </summary>
+        private Vector2 Settle(Vector2 position)
+        {
+            for (int pass = 0; pass < MAX_SETTLES; pass++)
+            {
+                Vector2 settled = position;
+
+                for (int i = 0; i < m_SolidColliders.Length; i++)
+                {
+                    settled = SettleCollider(m_SolidColliders[i], settled);
+                }
+
+                if (settled == position)
+                {
+                    break;
+                }
+
+                position = settled;
+            }
 
             return position;
         }
 
-        private Vector2 Depenetrate(Vector2 position)
+        private Vector2 SettleCollider(Collider2D own, Vector2 position)
         {
-            for (int j = 0; j < m_SolidColliders.Length; j++)
+            m_Rigidbody.position = position;
+
+            Bounds  bounds = own.bounds;
+            Vector2 size   = (Vector2)bounds.size + 2f * SKIN_WIDTH * Vector2.one;
+            int     count  = Physics2D.OverlapBox(bounds.center, size, 0f, SOLID_ONLY, m_Overlaps);
+
+            for (int i = 0; i < count; i++)
             {
-                Collider2D own = m_SolidColliders[j];
+                Collider2D other = m_Overlaps[i];
 
-                int count = own.Overlap(SOLID_ONLY, m_Overlaps);
-
-                for (int i = 0; i < count; i++)
+                if (other.attachedRigidbody == m_Rigidbody)
                 {
-                    Collider2D other = m_Overlaps[i];
-
-                    if (other.attachedRigidbody == m_Rigidbody)
-                    {
-                        continue;
-                    }
-
-                    ColliderDistance2D separation = own.Distance(other);
-
-                    if (!separation.isOverlapped)
-                    {
-                        continue;
-                    }
-
-                    FieldEntity.AddOwnerOf(other, m_Pushed);
-
-                    if (!FieldEntity.Blocks(other))
-                    {
-                        continue;
-                    }
-
-                    Vector2 push = separation.pointB - separation.pointA;
-
-                    position += push + push.normalized * SKIN_WIDTH;
+                    continue;
                 }
+
+                m_Rigidbody.position = position;
+
+                ColliderDistance2D separation = own.Distance(other);
+                float              nearer     = SKIN_WIDTH - separation.distance;
+
+                if (!separation.isValid || nearer <= MIN_SETTLE)
+                {
+                    continue;
+                }
+
+                if (nearer > MIN_PUSH)
+                {
+                    FieldEntity.AddOwnerOf(other, m_Pushed);
+                }
+
+                if (!FieldEntity.Blocks(other))
+                {
+                    continue;
+                }
+
+                // The normal points from the other shape while they are apart, and into it once they overlap.
+                Vector2 outward = separation.isOverlapped ? -separation.normal : separation.normal;
+
+                position += outward * nearer;
             }
 
             return position;

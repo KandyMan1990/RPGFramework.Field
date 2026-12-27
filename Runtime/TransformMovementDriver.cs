@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using RPGFramework.Field.FieldVmArgs;
 using RPGFramework.Field.Utils;
 using Unity.Mathematics;
@@ -49,11 +49,6 @@ namespace RPGFramework.Field
             {
                 HandleRotation(deltaTime);
             }
-        }
-
-        void IMovementDriver.PhysicsTick(float fixedDeltaTime)
-        {
-            // noop - this driver moves a transform, which is per-frame work.
         }
 
         void IMovementDriver.SetPosition(Vector3 position)
@@ -184,7 +179,8 @@ namespace RPGFramework.Field
 
             if (m_ScriptedMove.FaceTravel)
             {
-                FaceAlong(motion);
+                // By the way it goes, not how far: at a high frame rate a step is too small to tell a direction by.
+                FaceAlong(motion.normalized);
             }
 
             if (m_ScriptedMove.HasArrived(m_Transform.position))

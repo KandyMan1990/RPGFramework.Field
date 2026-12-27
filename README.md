@@ -451,6 +451,10 @@ last argument or an argument left unread is logged, and the script stops there.
     chosen from what it has: a 3D rigidbody, a 2D rigidbody, or a plain transform.
   - Bodies are kinematic. The rigidbody drivers sweep and slide along what they hit, rather than pushing or being
     pushed.
+  - Everything moves in every frame, so a walk is as smooth and as fast at any frame rate. Below 20 frames a second a
+    character walked freely by the player slows down instead, and on tiles one frame covers at most the tile under way and
+    half the next, so a long frame never carries anyone past a trigger unseen. A body's Interpolate setting is turned off
+    as the field starts, as it would only draw the body late.
   - Scripts walk entities to a point, glide or slide them there, or have one follow another: straight there, or on a
     tile field a tile at a time.
   - The player walks or runs. It runs at your map's `RunSpeed` times its own walking speed — 3 units a second, or a

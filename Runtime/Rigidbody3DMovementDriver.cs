@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using RPGFramework.Field.FieldVmArgs;
 using RPGFramework.Field.Utils;
 using Unity.Mathematics;
@@ -8,10 +8,11 @@ namespace RPGFramework.Field
 {
     internal sealed class Rigidbody3DMovementDriver : MonoBehaviour, IMovementDriver
     {
-        private const float SKIN_WIDTH     = 0.01f;
-        private const int   MAX_SLIDES     = 3;
-        private const float MIN_MOTION_SQR = 0.000001f;
-        private const int   MAX_OVERLAPS   = 16;
+        private const float SKIN_WIDTH         = 0.01f;
+        private const int   MAX_SLIDES         = 3;
+        private const float MIN_MOTION_SQR     = 1e-10f;
+        private const float MIN_FACING_SQR     = 0.000001f;
+        private const int   MAX_OVERLAPS       = 16;
         private const float MIN_MOVE_INPUT_SQR = 0.0001f;
 
         private readonly Collider[]        m_Overlaps = new Collider[MAX_OVERLAPS];
@@ -31,6 +32,9 @@ namespace RPGFramework.Field
             m_Speed          = speed;
             m_RotationState  = default;
             m_SolidColliders = GatherSolidColliders(rb);
+
+            // The body is placed in every frame, so Unity's smoothing would only draw it late.
+            rb.interpolation = RigidbodyInterpolation.None;
         }
 
         void IMovementDriver.SetMoveInput(Vector3 worldMove)
@@ -47,29 +51,21 @@ namespace RPGFramework.Field
 
         void IMovementDriver.Tick(float deltaTime)
         {
-            // noop - this driver moves a rigidbody, which is physics-step work.
-        }
-
-        void IMovementDriver.PhysicsTick(float fixedDeltaTime)
-        {
             m_Pushed.Clear();
 
-            HandleMovement(fixedDeltaTime);
-            HandleRotation(fixedDeltaTime);
+            Walk(deltaTime);
+            HandleRotation(deltaTime);
         }
-
         IReadOnlyList<FieldEntity> IMovementDriver.Pushed => m_Pushed;
 
         void IMovementDriver.SetPosition(Vector3 position)
         {
-            m_Rigidbody.position           = position;
-            m_Rigidbody.transform.position = position;
+            Place(position);
         }
 
         void IMovementDriver.SetRotation(Quaternion rotation)
         {
-            m_Rigidbody.rotation           = rotation;
-            m_Rigidbody.transform.rotation = rotation;
+            Turn(rotation);
         }
 
         Quaternion IMovementDriver.Rotation => m_Rigidbody.rotation;
@@ -80,15 +76,12 @@ namespace RPGFramework.Field
         {
             Vector3 flat = Vector3.ProjectOnPlane(direction, Vector3.up);
 
-            if (flat.sqrMagnitude < MIN_MOTION_SQR)
+            if (flat.sqrMagnitude < MIN_FACING_SQR)
             {
                 return;
             }
 
-            Quaternion rotation = Quaternion.LookRotation(flat);
-
-            m_Rigidbody.rotation           = rotation;
-            m_Rigidbody.transform.rotation = rotation;
+            Turn(Quaternion.LookRotation(flat));
         }
 
         Quaternion IMovementDriver.RotationAlong(Vector3 direction)
@@ -151,6 +144,31 @@ namespace RPGFramework.Field
 
         bool IMovementDriver.IsMovingToTarget => m_ScriptedMove.Active;
 
+        private void Place(Vector3 position)
+        {
+            m_Rigidbody.position           = position;
+            m_Rigidbody.transform.position = position;
+        }
+
+        private void Turn(Quaternion rotation)
+        {
+            m_Rigidbody.rotation           = rotation;
+            m_Rigidbody.transform.rotation = rotation;
+        }
+
+        private void Walk(float deltaTime)
+        {
+            bool  scripted = m_ScriptedMove.Active;
+            float seconds  = scripted ? deltaTime : math.min(deltaTime, WalkFrame.LONGEST_BY_HAND);
+            int   parts    = WalkFrame.PartsOf(seconds);
+            float part     = seconds / parts;
+
+            for (int i = 0; i < parts && m_ScriptedMove.Active == scripted; i++)
+            {
+                HandleMovement(part);
+            }
+        }
+
         private void HandleMovement(float deltaTime)
         {
             if (m_ScriptedMove.Active)
@@ -169,8 +187,8 @@ namespace RPGFramework.Field
             Vector3 origin    = Depenetrate(m_Rigidbody.position);
             Vector3 target    = SweepAndSlide(origin, direction * (m_Speed * deltaTime));
 
-            m_Rigidbody.MovePosition(target);
-            m_Rigidbody.MoveRotation(Quaternion.LookRotation(direction));
+            Place(target);
+            Turn(Quaternion.LookRotation(direction));
         }
 
         private void HandleScriptedMove(float deltaTime)
@@ -179,13 +197,14 @@ namespace RPGFramework.Field
             Vector3 motion = m_ScriptedMove.Motion(origin, m_Speed * deltaTime);
             Vector3 target = SweepAndSlide(origin, motion);
 
-            m_Rigidbody.MovePosition(target);
+            Place(target);
 
-            Vector3 facing = Vector3.ProjectOnPlane(motion, Vector3.up);
+            // By the way it goes, not how far: at a high frame rate a step is too small to tell a direction by.
+            Vector3 facing = Vector3.ProjectOnPlane(motion.normalized, Vector3.up);
 
-            if (m_ScriptedMove.FaceTravel && facing.sqrMagnitude > MIN_MOTION_SQR)
+            if (m_ScriptedMove.FaceTravel && facing.sqrMagnitude > MIN_FACING_SQR)
             {
-                m_Rigidbody.MoveRotation(Quaternion.LookRotation(facing));
+                Turn(Quaternion.LookRotation(facing));
             }
 
             if (m_ScriptedMove.HasArrived(target))
@@ -196,7 +215,6 @@ namespace RPGFramework.Field
 
         private Vector3 SweepAndSlide(Vector3 origin, Vector3 motion)
         {
-            Vector3 start    = m_Rigidbody.position;
             Vector3 position = origin;
 
             for (int slide = 0; slide < MAX_SLIDES && motion.sqrMagnitude > MIN_MOTION_SQR; slide++)
@@ -221,15 +239,13 @@ namespace RPGFramework.Field
                 motion   =  Vector3.ProjectOnPlane(motion - heading * travelled, hit.normal);
             }
 
-            m_Rigidbody.position = start;
-
             return position;
         }
 
         /// <summary>
         /// The nearest thing the body would hit. The single-hit sweep cannot skip a collider, so only when it lands on
-        /// an entity others may walk through is every hit asked for — rare enough that its allocation is not paid on
-        /// every step.
+        /// an entity others may walk through is every hit asked for — rare enough that its allocation is not paid in
+        /// every frame.
         /// </summary>
         private bool TrySweep(Vector3 heading, float distance, out RaycastHit nearest)
         {
@@ -353,11 +369,11 @@ namespace RPGFramework.Field
 
             Quaternion rot = Quaternion.Slerp(m_RotationState.Start, m_RotationState.Target, t);
 
-            m_Rigidbody.MoveRotation(rot);
+            Turn(rot);
 
             if (m_RotationState.Elapsed >= m_RotationState.Duration)
             {
-                m_Rigidbody.MoveRotation(m_RotationState.Target);
+                Turn(m_RotationState.Target);
 
                 m_RotationState.Active = false;
             }

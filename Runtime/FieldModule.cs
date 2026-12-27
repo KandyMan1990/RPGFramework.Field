@@ -575,16 +575,7 @@ namespace RPGFramework.Field
 
         void IFixedUpdatable.FixedUpdate()
         {
-            float fixedDeltaTime = Time.fixedDeltaTime;
-
-            foreach (FieldEntityComponents entity in m_Entities.Values)
-            {
-                if (!entity.IsLeftOut)
-                {
-                    entity.MovementDriver?.PhysicsTick(fixedDeltaTime);
-                }
-            }
-
+            // On the physics step, so what a push starts comes no faster at a higher frame rate.
             RaisePushes();
         }
 
@@ -1706,15 +1697,12 @@ namespace RPGFramework.Field
                 return;
             }
 
-            m_PlayerEntityId = playerEntity.EntityId;
-
-            FieldEntity playerFieldEntity = m_Entities[m_PlayerEntityId].Entity;
-
+            m_PlayerEntityId       = playerEntity.EntityId;
             m_PlayerMovementDriver = GetMovementDriver(m_PlayerEntityId);
 
             if (loaded)
             {
-                playerFieldEntity.transform.position = m_SavedPartyPoses.PositionOf(0);
+                m_PlayerMovementDriver.SetPosition(m_SavedPartyPoses.PositionOf(0));
                 m_PlayerMovementDriver.SetRotation(m_SavedPartyPoses.RotationOf(0, m_FieldModuleMonoBehaviour.Up));
             }
             else if (m_InitialPlayerSpawn == null)
@@ -1724,7 +1712,7 @@ namespace RPGFramework.Field
             }
             else
             {
-                playerFieldEntity.transform.position = m_InitialPlayerSpawn.Position;
+                m_PlayerMovementDriver.SetPosition(m_InitialPlayerSpawn.Position);
                 m_PlayerMovementDriver.SetRotation(m_InitialPlayerSpawn.Rotation);
             }
 
@@ -2585,7 +2573,7 @@ namespace RPGFramework.Field
             }
 
             Vector3        position = m_Entities[m_PlayerEntityId].Entity.transform.position;
-            PlayerWalkArgs walk     = m_PlayerWalk.Take(position, m_PlayerMovementDriver.MoveSpeed, m_PlayerRunning, deltaTime, Time.fixedDeltaTime);
+            PlayerWalkArgs walk     = m_PlayerWalk.Take(position, m_PlayerMovementDriver.MoveSpeed, m_PlayerRunning, deltaTime);
 
             bool counts = walk.Seconds > 0f                              &&
                           m_PlayerPush != Vector2.zero                   &&

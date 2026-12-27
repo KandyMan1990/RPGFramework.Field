@@ -19,11 +19,8 @@ namespace RPGFramework.Field
         /// <summary>What <see cref="SetMoveSpeed" /> last set.</summary>
         float MoveSpeed { get; }
 
-        /// <summary>A frame's movement and turning, for a driver that moves per frame.</summary>
+        /// <summary>A frame's movement and turning.</summary>
         void Tick(float deltaTime);
-
-        /// <summary>A physics step's movement and turning, for a driver that moves with physics.</summary>
-        void PhysicsTick(float fixedDeltaTime);
 
         /// <summary>Puts the entity at a position at once.</summary>
         void SetPosition(Vector3 position);
@@ -75,7 +72,7 @@ namespace RPGFramework.Field
         /// <summary>Whether a <see cref="MoveTo" /> is under way.</summary>
         bool IsMovingToTarget { get; }
 
-        /// <summary>The entities this one walked into in its last physics step, for their push scripts.</summary>
+        /// <summary>The entities this one walked into as it last moved, for their push scripts.</summary>
         IReadOnlyList<FieldEntity> Pushed { get; }
     }
 }

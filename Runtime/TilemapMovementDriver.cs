@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using RPGFramework.Field.FieldVmArgs;
 using Unity.Mathematics;
 using UnityEngine;
@@ -70,11 +70,6 @@ namespace RPGFramework.Field
         {
             HandleMovement(deltaTime);
             m_Facing.Tick(deltaTime);
-        }
-
-        void IMovementDriver.PhysicsTick(float fixedDeltaTime)
-        {
-            // noop - this driver moves a transform, which is per-frame work.
         }
 
         void IMovementDriver.SetPosition(Vector3 position)
@@ -311,32 +306,62 @@ namespace RPGFramework.Field
             return m_Tilemap.CellToWorld(direction) - m_Tilemap.CellToWorld(Vector3Int.zero);
         }
 
+        /// <summary>
+        /// A frame's walk. What is left of it on reaching a tile's centre is spent on the next step, so a walk covers its
+        /// speed whatever the frame rate, and stops at half a tile, so nobody is carried past a trigger unseen.
+        /// </summary>
         private void HandleMovement(float deltaTime)
         {
-            if (m_Moving)
+            if (!m_Moving && m_ScriptedMove.Active)
             {
-                m_Transform.position = Vector3.MoveTowards(m_Transform.position, m_Target, m_Speed * deltaTime);
-
-                if (Vector3.Distance(m_Transform.position, m_Target) >= ARRIVAL_DISTANCE)
-                {
-                    return;
-                }
-
-                m_Transform.position = m_Target;
-                m_Moving             = false;
-
-                if (!m_ScriptedMove.Active)
-                {
-                    TryStep();
-
-                    return;
-                }
+                TakeScriptedStep();
             }
+
+            if (!m_Moving)
+            {
+                return;
+            }
+
+            float left = StepOn(m_Speed * deltaTime);
+
+            if (!m_Moving || left <= 0f)
+            {
+                return;
+            }
+
+            float halfTile = 0.5f * Vector3.Distance(m_Transform.position, m_Target);
+
+            StepOn(math.min(left, halfTile));
+        }
+
+        /// <summary>
+        /// Goes on with the step under way, beginning the next as it ends, and gives how much of the distance was left
+        /// then.
+        /// </summary>
+        private float StepOn(float distance)
+        {
+            float toTarget = Vector3.Distance(m_Transform.position, m_Target);
+
+            if (distance < toTarget - ARRIVAL_DISTANCE)
+            {
+                m_Transform.position = Vector3.MoveTowards(m_Transform.position, m_Target, distance);
+
+                return 0f;
+            }
+
+            m_Transform.position = m_Target;
+            m_Moving             = false;
 
             if (m_ScriptedMove.Active)
             {
                 TakeScriptedStep();
             }
+            else
+            {
+                TryStep();
+            }
+
+            return distance - toTarget;
         }
     }
 }

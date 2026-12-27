@@ -8,8 +8,10 @@ namespace RPGFramework.Field.Tests.Movement
     /// </summary>
     internal sealed class WhenAScriptedMoveStartsBetweenTiles
     {
+        private const float TOLERANCE = 1e-4f;
+
         private TileField m_Field;
-        private Vector3[] m_Path;
+        private Vector3   m_First;
 
         [SetUp]
         public void SetUp()
@@ -20,7 +22,12 @@ namespace RPGFramework.Field.Tests.Movement
             Physics2D.SyncTransforms();
 
             m_Field.Driver.MoveTo(m_Field.Centre(new Vector3Int(2, 0, 0)), 0f, true);
-            m_Path = m_Field.TickWhileMoving();
+
+            // As long as the three tenths of a tile back to the centre take.
+            m_Field.Driver.Tick(0.3f);
+            m_First = m_Field.Character.transform.position;
+
+            m_Field.TickWhileMoving();
         }
 
         [TearDown]
@@ -32,7 +39,7 @@ namespace RPGFramework.Field.Tests.Movement
         [Test]
         public void ThenItSettlesOnTheTileItIsInFirst()
         {
-            Assert.AreEqual(m_Field.Centre(Vector3Int.zero), m_Path[0]);
+            Assert.That(Vector3.Distance(m_Field.Centre(Vector3Int.zero), m_First), Is.LessThan(TOLERANCE));
         }
 
         [Test]
