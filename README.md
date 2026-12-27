@@ -658,6 +658,9 @@ last argument or an argument left unread is logged, and the script stops there.
   - It is refused while the screen is fading, while `MAIN_MENU_ACCESSIBILITY` keeps the menu shut, while a script has
     locked the player's input, and while a message that holds the player shows, a question among them. A message in
     the background, which the player can walk away from, carries on typing under the pause.
+  - In a built game, the field pauses itself as the window loses focus, wherever `Pause` would have paused it, and stays
+    paused until `Pause` is pressed. Where `Pause` is refused, the game plays on, with **Run In Background** on in the
+    Player Settings. In the editor it never pauses itself, as every click outside the Game view takes the focus.
   - Restyle its window through Core's `rpg-pause` class and the word through `rpg-pause-word`.
 - **Music:**
   - Scripts play, crossfade and stop music, and switch its stem states.

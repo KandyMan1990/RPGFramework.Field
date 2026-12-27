@@ -318,10 +318,18 @@ namespace RPGFramework.Field
             }
 
             m_InputAdapter.Enable();
+
+#if !UNITY_EDITOR
+            Application.focusChanged += OnFocusChanged;
+#endif
         }
 
         async Task IModule.OnExitAsync()
         {
+#if !UNITY_EDITOR
+            Application.focusChanged -= OnFocusChanged;
+#endif
+
             if (m_Paused)
             {
                 Resume();
@@ -485,6 +493,18 @@ namespace RPGFramework.Field
 
             m_Paused = false;
         }
+
+#if !UNITY_EDITOR
+        // Routed as a press, so what takes the player's Pause takes this one too. Not in the editor, where the Game view
+        // loses focus at every click outside it.
+        private void OnFocusChanged(bool focused)
+        {
+            if (!focused && !m_Suspended)
+            {
+                m_InputRouter.Route(FieldActions.Pause);
+            }
+        }
+#endif
 
         private bool IsChangeRequested() => m_FieldTransitionRequested || m_BattleTransitionRequested || m_MenuTransitionRequested || m_GameOverRequested;
 
