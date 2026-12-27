@@ -401,7 +401,7 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **Flow** | `RETURN` `REQUEST_SCRIPT` `REQUEST_SCRIPT_WAIT_START` `REQUEST_SCRIPT_WAIT_END`, each also as `REQUEST_PARTY_MEMBER_SCRIPT…`; `RETURN_TO_SCRIPT` `RETURN_TO_PRIORITY` `CALL_SCRIPT` `RETURN_FROM_CALL` `GOTO_JUMP` `GOTO_DIRECTLY` `IF_BOOL` to `IF_FLOAT` `YIELD` `WAIT_SECONDS` `NOP` |
 | **The field, saving, battles and game over** | `JUMP_TO_MAP` `GATEWAY_TRIGGER_ACTIVATION` `SET_FIELD_EXIT_FADE` `SAVE_ACCESSIBILITY` `PARTY_SELECT_ACCESSIBILITY` `AUTOSAVE` `SET_BATTLE_MODE` `START_BATTLE` `GET_LAST_BATTLE_RESULT` `SET_RANDOM_ENCOUNTERS_ENABLED` `GAME_OVER` |
 | **Variables** | `SET_` at each width from `BOOL` to `FLOAT`; `ADD_`, `SUB_`, `MUL_` and `DIV_` from `SBYTE` to `FLOAT`; `MOD_`, `INC_`, `DEC_`, `AND_`, `OR_`, `XOR_`, `NOT_`, `SET_BIT_` and `UNSET_BIT_` from `SBYTE` to `ULONG`; `_CLAMPED` forms of `ADD_`, `SUB_`, `INC_` and `DEC_`; `GET_RANDOM` `RANDOM_SEED` |
-| **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `WAIT_FOR_DIALOGUE_MARK` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `SET_MESSAGE_SKIP` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_MENU`, naming any menu declared with `[MenuName]`, your own included, and what it is opened on — a shop as a Shop Database names it for `OPEN_MENU Shop`, a character as a Character Database does for `OPEN_MENU NameEntry`, in the party or not, an entry or a category as a Codex Database does for `OPEN_MENU Codex`, or nothing for its list, a number for a menu of yours opened on one, nothing for most — the script going on once it closes, `RUN_TUTORIAL`, playing one of your Tutorial Database's tutorials by its name, the script going on once it has ended or the player cancels it, and `SET_CODEX_STATE` and `GET_CODEX_STATE`, for an entry named as a Codex Database does, setting or reading its state |
+| **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `WAIT_FOR_DIALOGUE_MARK` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `SET_MESSAGE_SKIP` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_MENU`, naming any menu declared with `[MenuName]`, your own included, and what it is opened on — a shop as a Shop Database names it for `OPEN_MENU Shop`, a character as a Character Database does for `OPEN_MENU NameEntry`, in the party or not, an entry or a category as a Codex Database does for `OPEN_MENU Codex`, or nothing for its list, a number for a menu of yours opened on one, nothing for most — the script going on once it closes, `RUN_TUTORIAL`, playing one of your Tutorial Database's tutorials by its name, the script going on once it has ended or the player cancels it, `SHOW_NOTICE`, a line at the top of the screen that nothing waits on, and `SET_CODEX_STATE` and `GET_CODEX_STATE`, for an entry named as a Codex Database does, setting or reading its state |
 | **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED`, each naming a character as a Character Database does |
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
@@ -564,6 +564,24 @@ last argument or an argument left unread is logged, and the script stops there.
     The wait is over too once the whole line has typed, or its window is gone, so it never holds a script for good. A
     question holds the script that asks it: have another entity's wait, asked for with `REQUEST_SCRIPT` just before. Export
     refuses a mark no line the field shows on that channel has, and one a translation has lost.
+- **Telling the player something in passing**, an item found or a page added to a journal, takes `SHOW_NOTICE text name number`: a line at
+  the top of the screen for your variable map's `NoticeSeconds`, the player walking on and the script too.
+
+    ```
+    ADD_ITEM Potion 3
+    SHOW_NOTICE Notices/Received Items/Potion 3
+    ```
+
+  - **One text serves every item.** In `Received {Name} × {Amount}`, `{Name}` is the text of the second key and `{Amount}` the number, which
+    may be a variable. With no name write `""`, or pick *(none)*; a text that shows neither ignores both.
+  - **Someone's name goes in the text**, as `{Character Knight}`, so it is the name the player chose; the second key is a text as you
+    wrote it.
+  - **Several come one after another**, in the order they were asked for. One asked for while the screen is covered, or whose time the menu
+    or a pause interrupts, waits and has its whole time; walking to another field keeps them, and a battle or a load drops them.
+  - **It makes no sound**: play one on the line before.
+  - The field lists the sheets of both keys, as it does a message's, and export refuses one it does not, or a text showing `{Name}` where
+    none is given.
+  - Restyle it through the classes `rpg-notice-line` and `rpg-notice-line-text`.
 - **Autosaving:**
   - `AUTOSAVE` writes an autosave of the game as it is at that line, the party where it stands, and the script carries on
     in the same frame. Nothing autosaves by itself, so put one wherever your game has a checkpoint: before a boss, after a

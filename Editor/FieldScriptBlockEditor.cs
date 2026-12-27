@@ -51,6 +51,7 @@ namespace RPGFramework.Field.Editor
         private List<string>     m_CodexEntries;
         private List<string>     m_CodexPages;
         private List<string>     m_OptionalSoundNames;
+        private List<string>     m_OptionalDialogueKeys;
         private List<string>     m_ActionNames;
 
         private Dictionary<string, MenuArgumentType> m_Menus;
@@ -974,6 +975,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.AnimationName:
                 case ArgumentType.ActionName:
                 case ArgumentType.LocalisationKey:
+                case ArgumentType.OptionalLocalisationKey:
                 {
                     // Offered as a list so a name cannot be mistyped. A field name is checked when the
                     // script compiles, but a music or sound name is not — it is hashed as written, and a
@@ -1000,6 +1002,11 @@ namespace RPGFramework.Field.Editor
                     {
                         field.formatSelectedValueCallback = DescribeTransition;
                         field.formatListItemCallback      = DescribeTransition;
+                    }
+                    else if (argument.Type == ArgumentType.OptionalLocalisationKey)
+                    {
+                        field.formatSelectedValueCallback = DescribeOptionalKey;
+                        field.formatListItemCallback      = DescribeOptionalKey;
                     }
 
                     bool decidesAnother = argument.Type == ArgumentType.FieldName ||
@@ -1288,6 +1295,15 @@ namespace RPGFramework.Field.Editor
 
                 case ArgumentType.LocalisationKey:
                     return m_DialogueKeys ??= GatherDialogueKeys();
+
+                case ArgumentType.OptionalLocalisationKey:
+                    if (m_OptionalDialogueKeys == null)
+                    {
+                        m_OptionalDialogueKeys = new List<string> { string.Empty };
+                        m_OptionalDialogueKeys.AddRange(m_DialogueKeys ??= GatherDialogueKeys());
+                    }
+
+                    return m_OptionalDialogueKeys;
 
                 default:
                     return new List<string>();
@@ -1698,6 +1714,12 @@ namespace RPGFramework.Field.Editor
             }
 
             return names;
+        }
+
+        /// <summary>A key for a dropdown, the empty one standing for none.</summary>
+        private static string DescribeOptionalKey(string key)
+        {
+            return string.IsNullOrEmpty(key) ? "(none)" : key;
         }
 
         /// <summary>A transition's name for a dropdown, the empty one standing for the default.</summary>

@@ -2134,11 +2134,8 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// A key the field does not load. It is hashed into the bytecode, so a typo, a key from another field's sheet
-        /// or one missing its <c>Sheet/</c> prefix only shows as a missing string in play. The field's sheets record
-        /// their keys when generated, so one generated before that has none to check against until it is generated
-        /// again — said so, rather than every key being reported as unknown. The keys a line's own commands show are
-        /// checked with it.
+        /// A key the field does not load: a typo, a key from another field's sheet or one missing its <c>Sheet/</c> prefix.
+        /// The keys a line's own commands show are checked with it.
         /// </summary>
         private static void ValidateDialogueKeys(GameObject               prefab,
                                                  LocalisationSheetAsset[] sheets,
@@ -2169,6 +2166,7 @@ namespace RPGFramework.Field.Editor
                 known.UnionWith(sheet.Keys);
             }
 
+            FieldTextUse            texts              = new FieldTextUse(keysShown, known, withoutKeys, projectKeys);
             List<FieldEntityRecord> fieldEntityRecords = fieldEntities.Entities;
 
             for (int j = 0; j < fieldEntityRecords.Count; j++)
@@ -2179,53 +2177,7 @@ namespace RPGFramework.Field.Editor
                 {
                     string script = $"{prefab.name} / '{fieldEntityRecord.Name}' script [{i}] ({fieldEntityRecord.Scripts[i].Type})";
 
-                    foreach (string key in DialogueKeysIn(fieldEntityRecord.Scripts[i].Text))
-                    {
-                        if (known.Contains(key))
-                        {
-                            keysShown.Check(key, script, known, projectKeys, problems);
-                            continue;
-                        }
-
-                        string recorded = withoutKeys.Count == 0 ? string.Empty : $". Sheet(s) {string.Join(", ", withoutKeys)} have no keys recorded — generate the localisation again so they are";
-
-                        problems.Add($"{script} shows [{key}], which none of this field's sheets has{recorded}");
-                    }
-                }
-            }
-        }
-
-        private static IEnumerable<string> DialogueKeysIn(string scriptText)
-        {
-            string[] lines = scriptText.Split('\n');
-
-            for (int i = 0; i < lines.Length; i++)
-            {
-                string line = lines[i];
-
-                string[] parts = FieldScriptLine.Split(line);
-
-                if (!FieldOpCodeCatalogue.Project.TryGet(parts[0], out FieldOpCodeInfo opCode))
-                {
-                    continue;
-                }
-
-                for (int argument = 0; argument < opCode.Arguments.Count && argument + 1 < parts.Length; argument++)
-                {
-                    ArgumentType type = opCode.Arguments[argument].Type;
-
-                    if (type == ArgumentType.LocalisationKey)
-                    {
-                        yield return parts[argument + 1];
-                    }
-                    else if (type == ArgumentType.LocalisationKeyList)
-                    {
-                        // The list runs to the end of the line.
-                        for (int part = argument + 1; part < parts.Length; part++)
-                        {
-                            yield return parts[part];
-                        }
-                    }
+                    texts.Validate(fieldEntityRecord.Scripts[i].Text.Split('\n'), script, problems);
                 }
             }
         }

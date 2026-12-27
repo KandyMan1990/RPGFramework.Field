@@ -17,6 +17,7 @@ using RPGFramework.Core.SaveData;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.Transitions;
+using RPGFramework.Core.UI;
 using RPGFramework.DI;
 using RPGFramework.Field.FieldVmArgs;
 using RPGFramework.Field.SharedTypes;
@@ -77,6 +78,7 @@ namespace RPGFramework.Field
         private readonly ICountdownStore            m_CountdownStore;
         private readonly IPlayTimeStore             m_PlayTimeStore;
         private readonly FieldPauseWindow           m_PauseWindow;
+        private readonly NoticeLine                 m_NoticeLine;
         private readonly FieldPauseInputContext     m_PauseInputContext;
         private readonly IGameOverFieldStore        m_GameOverFieldStore;
         private readonly ISongVolumeStore           m_SongVolumeStore;
@@ -192,6 +194,8 @@ namespace RPGFramework.Field
                              IGameOverFieldStore       gameOverFieldStore,
                              IPlayerRunStore           playerRunStore,
                              IPauseStore               pauseStore,
+                             INoticeStore              noticeStore,
+                             IMarkupService            markupService,
                              IModuleScene              moduleScene)
         {
             m_CoreModule               = coreModule;
@@ -220,6 +224,7 @@ namespace RPGFramework.Field
             m_CountdownStore           = countdownStore;
             m_PlayTimeStore            = playTimeStore;
             m_PauseWindow              = new FieldPauseWindow(pauseStore);
+            m_NoticeLine               = new NoticeLine(markupService, noticeStore);
             m_View                     = new FieldView();
             m_OnScreenResized          = OnScreenResized;
             m_PauseInputContext        = new FieldPauseInputContext(Resume);
@@ -290,6 +295,7 @@ namespace RPGFramework.Field
             m_ScreenElement.panel.visualTree.RegisterCallback(m_OnScreenResized);
             m_Countdown.Enter(m_RootElement);
             m_PauseWindow.Enter(m_RootElement);
+            m_RootElement.Add(m_NoticeLine);
 
             FieldContext fieldContext = m_FieldResumeDataStore.Get<FieldContext>();
             bool         musicPaused  = m_PausedMusicStore.TryTake(out MusicSnapshot pausedMusic);
@@ -336,6 +342,8 @@ namespace RPGFramework.Field
             m_Screen.Exit();
             m_Countdown.Exit();
             m_PauseWindow.Exit();
+            m_NoticeLine.HideAll();
+            m_NoticeLine.RemoveFromHierarchy();
             m_InputRouter.Clear();
         }
 
@@ -550,6 +558,12 @@ namespace RPGFramework.Field
 
             m_Countdown.Tick(Time.unscaledDeltaTime);
 
+            // A line's time is what the player has had to read it, so none passes under a cover.
+            if (m_Revealed && m_Screen.IsClear)
+            {
+                m_NoticeLine.Tick(Time.unscaledDeltaTime);
+            }
+
             if (m_Countdown.HasRunOut && (m_BattleModeStore.Mode & BattleFlags.DISABLE_GAME_OVER_ON_TIME_OUT) == 0)
             {
                 RunOutOfTime();
@@ -713,6 +727,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetPartySelectEnabled       += OnRequestSetPartySelectEnabled;
             m_FieldContext.VM.RequestAutosave                    += OnRequestAutosave;
             m_FieldContext.VM.RequestOpenMenu                    += OnRequestOpenMenu;
+            m_FieldContext.VM.RequestShowNotice                  += OnRequestShowNotice;
             m_FieldContext.VM.RequestCreateDialogueWindow        += OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           += OnRequestFitDialogueWindow;
             m_FieldContext.VM.RequestShowDialogueWindow          += OnRequestShowDialogueWindow;
@@ -761,6 +776,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetMessageSkip              -= OnRequestSetMessageSkip;
             m_FieldContext.VM.RequestCreateDialogueWindow        -= OnRequestCreateDialogueWindow;
             m_FieldContext.VM.RequestFitDialogueWindow           -= OnRequestFitDialogueWindow;
+            m_FieldContext.VM.RequestShowNotice                  -= OnRequestShowNotice;
             m_FieldContext.VM.RequestOpenMenu                    -= OnRequestOpenMenu;
             m_FieldContext.VM.RequestSetPartySelectEnabled       -= OnRequestSetPartySelectEnabled;
             m_FieldContext.VM.RequestAutosave                    -= OnRequestAutosave;
@@ -3355,6 +3371,15 @@ namespace RPGFramework.Field
         private void OnRequestOpenMenu(ulong menu, ulong argument)
         {
             RequestMenuModule(menu, argument);
+        }
+
+        // Read now, as another field's sheets may be the ones loaded by the time it is shown.
+        private void OnRequestShowNotice(ulong text, ulong name, int number)
+        {
+            string notice  = m_LocalisationService.Get(text);
+            string subject = name == 0 ? null : m_LocalisationService.Get(name);
+
+            m_NoticeLine.Show(notice, subject, number);
         }
 
         private void OnRequestSetPartySelectEnabled(bool enabled)

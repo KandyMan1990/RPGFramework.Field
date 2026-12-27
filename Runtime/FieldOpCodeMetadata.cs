@@ -209,6 +209,9 @@ namespace RPGFramework.Field
         /// <summary>A localisation key, authored as text and encoded as its 64-bit hash.</summary>
         LocalisationKey,
 
+        /// <summary>A localisation key as <see cref="LocalisationKey" />, or left empty, <c>0</c>, for none.</summary>
+        OptionalLocalisationKey,
+
         /// <summary>A variable-length run of localisation keys, preceded by a count byte.</summary>
         LocalisationKeyList,
 
@@ -530,6 +533,7 @@ namespace RPGFramework.Field
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.AnimationName:
                 case ArgumentType.LocalisationKey:
+                case ArgumentType.OptionalLocalisationKey:
                 case ArgumentType.DialogueMark:
                     read = GameArgumentRead.Name;
                     return true;

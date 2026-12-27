@@ -10,6 +10,7 @@ namespace RPGFramework.Field.Tests.Export
     /// in English and Items/Elixir in French. A line's marks are the words after a hash: Field/Marked has Slam in both,
     /// Field/Lost has Bell in English alone, and Field/Untranslated has Knock and no French yet. Field/Amount is a line only
     /// a menu's text can show, in both, and Field/Wordy names Items/Marked in English, whose own words hold a command.
+    /// Notices/Received asks for a name, in both.
     /// </summary>
     internal sealed class FakeLineText : ILocalisationFiles, IDialogueMarkupValidator
     {
@@ -24,8 +25,10 @@ namespace RPGFramework.Field.Tests.Export
         internal const string WORDY  = "Field/Wordy";
 
         internal const string MARKED_WORD = "Items/Marked";
+        internal const string RECEIVED    = "Notices/Received";
 
         internal const string AMOUNT_PROBLEM = "{Amount} has no number here";
+        internal const string NAME_PROBLEM   = "{Name} has no name here";
 
         private int m_Read;
 
@@ -76,6 +79,9 @@ namespace RPGFramework.Field.Tests.Export
                 case AMOUNT:
                     return "{Amount}";
 
+                case RECEIVED:
+                    return "{Name}";
+
                 case WORDY:
                     return isEnglish ? MARKED_WORD : string.Empty;
 
@@ -92,6 +98,11 @@ namespace RPGFramework.Field.Tests.Export
         string[] IDialogueMarkupValidator.ValidateMessage(string source, string language)
         {
             return source == "{Amount}" ? new[] { AMOUNT_PROBLEM } : Array.Empty<string>();
+        }
+
+        string[] IDialogueMarkupValidator.ValidateNotice(string source, string language, bool hasName)
+        {
+            return source == "{Name}" && !hasName ? new[] { NAME_PROBLEM } : Array.Empty<string>();
         }
 
         bool IDialogueMarkupValidator.HoldsCommand(string source) => source.IndexOf('{') >= 0;

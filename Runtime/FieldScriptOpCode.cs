@@ -1032,6 +1032,12 @@ namespace RPGFramework.Field
         [Argument(0, "tutorial", ArgumentType.TutorialName)]
         RunTutorial = 0x0315,
 
+        [FieldOpCode("SHOW_NOTICE", ArgumentLayout.Sequential, Summary = "Show a line at the top of the screen that waits for no one, after any asked for before it, and carry on at once. It plays no sound")]
+        [Argument(0, "text",   ArgumentType.LocalisationKey)]
+        [Argument(1, "name",   ArgumentType.OptionalLocalisationKey, Description = "the text {Name} shows, an item's name or a page's title")]
+        [Argument(2, "number", ArgumentType.Int,                     Description = "the number {Amount} shows")]
+        ShowNotice = 0x0316,
+
         // Party and inventory (0x0400)
 
         [FieldOpCode("ADD_TO_PARTY", ArgumentLayout.Sequential, Summary = "Put a character in the party's first empty slot, joining them too. With no slot empty, they only join")]

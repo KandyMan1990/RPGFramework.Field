@@ -115,6 +115,7 @@ namespace RPGFramework.Field
         internal event Action<bool>                            RequestSetPartySelectEnabled;
         internal event Action                                  RequestAutosave;
         internal event Action<ulong, ulong>                    RequestOpenMenu;
+        internal event Action<ulong, ulong, int>               RequestShowNotice;
         internal event Action<DialogueWindowArgs>              RequestCreateDialogueWindow;
         internal event Action<byte, Vector2Int>                RequestFitDialogueWindow;
         internal event Action<byte, ulong, bool>               RequestShowDialogueWindow;
@@ -424,6 +425,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.GetCodexState, GetCodexStateOpcodeHandler },
                        { FieldScriptOpCode.WaitForDialogueMark, WaitForDialogueMarkOpcodeHandler },
                        { FieldScriptOpCode.RunTutorial, RunTutorialOpcodeHandler },
+                       { FieldScriptOpCode.ShowNotice, ShowNoticeOpcodeHandler },
 
                        // Party and inventory
                        { FieldScriptOpCode.AddToParty, AddToPartyOpcodeHandler },
@@ -1878,6 +1880,18 @@ namespace RPGFramework.Field
             RequestOpenMenu?.Invoke(MenuIds.Tutorial, tutorial);
 
             ctx.YieldRequested = true;
+        }
+
+        /// <summary>
+        /// Show a line that waits for no one, what it names 0 for nothing.
+        /// </summary>
+        private void ShowNoticeOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong text   = ctx.ReadName();
+            ulong name   = ctx.ReadName();
+            int   number = ctx.ReadInt();
+
+            RequestShowNotice?.Invoke(text, name, number);
         }
 
         private void AddToPartyOpcodeHandler(FieldScriptContext ctx)

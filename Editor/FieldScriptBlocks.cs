@@ -290,6 +290,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.MenuArgument:
                 case ArgumentType.CodexEntry:
                 case ArgumentType.OptionalSoundName:
+                case ArgumentType.OptionalLocalisationKey:
                 case ArgumentType.DialogueMark:
                     return string.Empty;
 
