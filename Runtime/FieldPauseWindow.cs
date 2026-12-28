@@ -2,7 +2,6 @@ using RPGFramework.Core;
 using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.UI;
-using UnityEngine;
 using UnityEngine.UIElements;
 
 namespace RPGFramework.Field
@@ -50,7 +49,7 @@ namespace RPGFramework.Field
 
         void IUpdatable.Update()
         {
-            m_Window.Tick(Time.unscaledDeltaTime);
+            m_Window.Tick(FrameTime.Unscaled);
         }
     }
 }

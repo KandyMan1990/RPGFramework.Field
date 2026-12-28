@@ -586,12 +586,12 @@ namespace RPGFramework.Field
             m_CinemachineBrain.ManualUpdate();
             ShakeScreen(deltaTime);
 
-            m_Countdown.Tick(Time.unscaledDeltaTime);
+            m_Countdown.Tick(FrameTime.Unscaled);
 
             // A line's time is what the player has had to read it, so none passes under a cover.
             if (m_Revealed && m_Screen.IsClear)
             {
-                m_NoticeLine.Tick(Time.unscaledDeltaTime);
+                m_NoticeLine.Tick(FrameTime.Unscaled);
             }
 
             if (m_Countdown.HasRunOut && (m_BattleModeStore.Mode & BattleFlags.DISABLE_GAME_OVER_ON_TIME_OUT) == 0)

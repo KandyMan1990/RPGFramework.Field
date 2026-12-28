@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using RPGFramework.Audio;
 using RPGFramework.Core;
 using RPGFramework.Core.Memory;
+using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.SharedTypes;
 using RPGFramework.Core.Transitions;
 using Unity.Mathematics;
@@ -179,7 +180,7 @@ namespace RPGFramework.Field
             {
                 if (!m_Paused)
                 {
-                    elapsed = math.min(elapsed + Time.unscaledDeltaTime, seconds);
+                    elapsed = math.min(elapsed + FrameTime.Unscaled, seconds);
 
                     SetColour(Color.Lerp(from, to, elapsed / seconds));
                 }
