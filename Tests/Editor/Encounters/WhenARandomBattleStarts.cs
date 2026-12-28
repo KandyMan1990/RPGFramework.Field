@@ -5,12 +5,13 @@ using UnityEngine;
 namespace RPGFramework.Field.Tests.Encounters
 {
     /// <summary>
-    /// Every slot encounter 7, a danger no roll can pass, and a battle mode holding a random battle's flag and a
+    /// Every slot encounter 7, a danger no roll can pass, and a battle mode holding two of a random battle's flags and a
     /// game-over rule.
     /// </summary>
     internal sealed class WhenARandomBattleStarts
     {
-        private const BattleFlags MODE = BattleFlags.USE_CURRENT_MUSIC | BattleFlags.DISABLE_GAME_OVER_ON_DEFEAT;
+        private const BattleFlags ITS_OWN = BattleFlags.USE_CURRENT_MUSIC | BattleFlags.DISABLE_SPOILS;
+        private const BattleFlags MODE    = ITS_OWN | BattleFlags.DISABLE_GAME_OVER_ON_DEFEAT;
 
         private FakeFieldEncounterStore m_Store;
         private FieldEncounterConfig    m_Config;
@@ -61,7 +62,7 @@ namespace RPGFramework.Field.Tests.Encounters
         [Test]
         public void ThenItTakesTheModesBattleFlagsAlone()
         {
-            Assert.AreEqual(BattleFlags.USE_CURRENT_MUSIC, m_Battle.Flags);
+            Assert.AreEqual(ITS_OWN, m_Battle.Flags);
         }
 
         [Test]

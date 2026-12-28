@@ -36,7 +36,7 @@ namespace RPGFramework.Field.Tests.Compiler
         [TestCase("REQUEST_SCRIPT 3 7 12",   "takes 2 argument(s)")]
         [TestCase("CALL_SCRIPT $which",      "needs the number of one of this entity's scripts")]
         [TestCase("START_BATTLE Goblins Forest 512", "includes DISABLE_GAME_OVER_ON_DEFEAT, which START_BATTLE does not read")]
-        [TestCase("SET_BATTLE_MODE 1024",    "includes 1024, which SET_BATTLE_MODE does not read")]
+        [TestCase("SET_BATTLE_MODE 2048",    "includes 2048, which SET_BATTLE_MODE does not read")]
         [TestCase("OPEN_MENU",               "missing its menu")]
         [TestCase("OPEN_MENU Shops",         "no menu is named [Shops]")]
         [TestCase("OPEN_MENU Save 3",        "Save is opened on nothing")]

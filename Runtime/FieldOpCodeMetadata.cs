@@ -598,11 +598,12 @@ namespace RPGFramework.Field
         internal const long ONE_BATTLE = (long)(BattleFlags.DISABLE_ESCAPE |
                                                 BattleFlags.DISABLE_VICTORY_FANFARE |
                                                 BattleFlags.INHERIT_COUNTDOWN_TIMER |
-                                                BattleFlags.DISABLE_ITEM_AND_EXP_GAIN |
+                                                BattleFlags.DISABLE_EXPERIENCE |
                                                 BattleFlags.USE_CURRENT_MUSIC |
                                                 BattleFlags.FORCE_PREEMPTIVE_ATTACK |
                                                 BattleFlags.FORCE_BACK_ATTACK |
-                                                BattleFlags.DISABLE_PREEMPTIVE_AND_BACK_ATTACK);
+                                                BattleFlags.DISABLE_PREEMPTIVE_AND_BACK_ATTACK |
+                                                BattleFlags.DISABLE_SPOILS);
 
         /// <summary>
         /// The battle mode's: the flags every random battle is fought with, and whether losing a battle or a countdown
