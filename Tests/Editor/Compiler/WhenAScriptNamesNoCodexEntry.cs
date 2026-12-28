@@ -16,7 +16,7 @@ namespace RPGFramework.Field.Tests.Compiler
             Dictionary<string, MenuArgumentType> menus = new Dictionary<string, MenuArgumentType> { { "Codex", MenuArgumentType.CodexEntry } };
             FakeCodexNames                       codex = new FakeCodexNames().Category("Tutorials").Placed("Shops", "CodexTutorials[2]");
 
-            m_Refused = Assert.Throws<KeyNotFoundException>(() => FieldScriptCompiler.Compile("OPEN_MENU Codex Shop", FieldOpCodeCatalogue.Project, null, codex, menus));
+            m_Refused = Assert.Throws<KeyNotFoundException>(() => FieldScriptCompiler.Compile("OPEN_MENU Codex Shop", FieldOpCodeCatalogue.Project, null, codex, menus, null));
         }
 
         [Test]

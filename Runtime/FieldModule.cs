@@ -15,6 +15,7 @@ using RPGFramework.Core.Memory;
 using RPGFramework.Core.PlayerLoop;
 using RPGFramework.Core.SaveData;
 using RPGFramework.Core.SharedTypes;
+using RPGFramework.Core.Statuses;
 using RPGFramework.Core.Store;
 using RPGFramework.Core.Transitions;
 using RPGFramework.Core.UI;
@@ -85,6 +86,9 @@ namespace RPGFramework.Field
         private readonly IMoneyStore                m_MoneyStore;
         private readonly IPartyStore                m_PartyStore;
         private readonly IInventoryStore            m_InventoryStore;
+        private readonly IHitPointStore             m_HitPointStore;
+        private readonly IStatusStore               m_StatusStore;
+        private readonly IStatusWalkService         m_StatusWalk;
         private readonly IFollowerDriver            m_FollowerDriver;
         private          FieldFollowers             m_Followers;
         private readonly ISettingsStore             m_SettingsStore;
@@ -185,6 +189,9 @@ namespace RPGFramework.Field
                              IMoneyStore               moneyStore,
                              IPartyStore               partyStore,
                              IInventoryStore           inventoryStore,
+                             IHitPointStore            hitPointStore,
+                             IStatusStore              statusStore,
+                             IStatusWalkService        statusWalk,
                              IFollowerDriver           followerDriver,
                              IPausedMusicStore         pausedMusicStore,
                              IBattleModeStore          battleModeStore,
@@ -233,6 +240,9 @@ namespace RPGFramework.Field
             m_MoneyStore               = moneyStore;
             m_PartyStore               = partyStore;
             m_InventoryStore           = inventoryStore;
+            m_HitPointStore            = hitPointStore;
+            m_StatusStore              = statusStore;
+            m_StatusWalk               = statusWalk;
             m_FollowerDriver           = followerDriver;
             m_Followers                = null;
             m_PartyBound               = false;
@@ -569,7 +579,7 @@ namespace RPGFramework.Field
 
             UpdateFollowing();
             UpdateTickedMotions(deltaTime);
-            UpdateEncounters(deltaTime);
+            UpdatePlayerWalk(deltaTime);
             UpdateHeads(deltaTime);
             UpdateEffects();
             MoveCameraFocus(deltaTime);
@@ -662,6 +672,9 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterJoined          += OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  HasCharacterJoined;
             m_FieldContext.VM.RequestSetCharacterLocked          += OnRequestSetCharacterLocked;
+            m_FieldContext.VM.RequestSetCharacterStatus          += OnRequestSetCharacterStatus;
+            m_FieldContext.VM.HasCharacterStatus                 =  HasCharacterStatus;
+            m_FieldContext.VM.RequestRestParty                   += OnRequestRestParty;
             m_FieldContext.VM.GetPartyMemberEntity               =  PartyMemberEntity;
             m_FieldContext.VM.RequestJoinParty                   += OnRequestJoinParty;
             m_FieldContext.VM.IsPartyJoining                     =  IsPartyJoining;
@@ -884,6 +897,9 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterJoined          -= OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  null;
             m_FieldContext.VM.RequestSetCharacterLocked          -= OnRequestSetCharacterLocked;
+            m_FieldContext.VM.RequestSetCharacterStatus          -= OnRequestSetCharacterStatus;
+            m_FieldContext.VM.HasCharacterStatus                 =  null;
+            m_FieldContext.VM.RequestRestParty                   -= OnRequestRestParty;
             m_FieldContext.VM.GetPartyMemberEntity               =  null;
             m_FieldContext.VM.RequestJoinParty                   -= OnRequestJoinParty;
             m_FieldContext.VM.IsPartyJoining                     =  null;
@@ -2121,6 +2137,36 @@ namespace RPGFramework.Field
             m_PartyStore.SetLocked(character, locked);
         }
 
+        // A character no record names has nowhere to keep one, as with being locked.
+        private void OnRequestSetCharacterStatus(ulong character, ulong status, bool on)
+        {
+            int record = m_PartyStore.FindRecord(character);
+
+            if (record >= 0)
+            {
+                m_StatusStore.SetStatus(record, status, on);
+            }
+        }
+
+        private bool HasCharacterStatus(ulong character, ulong status)
+        {
+            int record = m_PartyStore.FindRecord(character);
+
+            return record >= 0 && m_StatusStore.HasStatus(record, status);
+        }
+
+        private void OnRequestRestParty()
+        {
+            for (int record = 0; record < m_PartyStore.RosterSize; record++)
+            {
+                if (m_PartyStore.HasJoined(record))
+                {
+                    m_HitPointStore.SetHitPoints(record, m_HitPointStore.GetMaxHitPoints(record));
+                    m_StatusStore.ClearStatuses(record);
+                }
+            }
+        }
+
         // The entity playing the character in a party slot, as the player plays the leader's; a slot past the party, an empty
         // one, or one no entity here plays has none.
         private int PartyMemberEntity(byte slot)
@@ -2639,11 +2685,11 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// Tells the encounter driver how far the player walked, when the walk could bring a random battle: the player's
-        /// own, not a script's, with random battles allowed, the field on show and clear of any fade, and nothing else
-        /// asked for.
+        /// Tells the party's statuses and the encounter driver how far the player walked, when the walk is the player's
+        /// own, not a script's, with the field on show and clear of any fade, and nothing else asked for. Only the
+        /// encounters wait for random battles to be allowed.
         /// </summary>
-        private void UpdateEncounters(float deltaTime)
+        private void UpdatePlayerWalk(float deltaTime)
         {
             if (m_PlayerEntityId == FieldEntity.NO_ENTITY || m_PlayerMovementDriver == null)
             {
@@ -2657,7 +2703,6 @@ namespace RPGFramework.Field
                           m_PlayerPush != Vector2.zero                   &&
                           !IsPlayerCarried()                             &&
                           !m_PlayerMovementDriver.IsMovingToTarget       &&
-                          m_FieldContext.RandomEncountersEnabled         &&
                           m_Revealed                                     &&
                           m_Screen.IsClear                               &&
                           !m_FieldTransitionRequested                    &&
@@ -2665,7 +2710,14 @@ namespace RPGFramework.Field
                           !m_BattleTransitionRequested                   &&
                           !m_GameOverRequested;
 
-            if (counts && m_EncounterDriver.TryStartBattle(walk, out BattleArgs args))
+            if (!counts)
+            {
+                return;
+            }
+
+            m_StatusWalk.Walk(walk.Distance / OwnSpeedOf(m_PlayerEntityId));
+
+            if (m_FieldContext.RandomEncountersEnabled && m_EncounterDriver.TryStartBattle(walk, out BattleArgs args))
             {
                 OnRequestStartBattle(args);
             }

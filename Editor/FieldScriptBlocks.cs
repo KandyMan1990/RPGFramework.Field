@@ -224,6 +224,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.ItemName:
                 case ArgumentType.ShopName:
                 case ArgumentType.TutorialName:
+                case ArgumentType.StatusName:
                 case ArgumentType.MenuArgument:
                 case ArgumentType.CodexEntry:
                 case ArgumentType.SpawnId:
@@ -286,6 +287,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.ItemName:
                 case ArgumentType.ShopName:
                 case ArgumentType.TutorialName:
+                case ArgumentType.StatusName:
                 case ArgumentType.MenuName:
                 case ArgumentType.MenuArgument:
                 case ArgumentType.CodexEntry:

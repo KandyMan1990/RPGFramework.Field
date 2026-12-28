@@ -148,6 +148,12 @@ namespace RPGFramework.Field
         TutorialName,
 
         /// <summary>
+        /// A status in the game's status database that outlasts a battle, authored by name and encoded as that name's
+        /// 64-bit hash.
+        /// </summary>
+        StatusName,
+
+        /// <summary>
         /// A menu declared with a name, a game's included, authored by that name and encoded as its 64-bit hash. It
         /// decides the <see cref="MenuArgument" /> after it.
         /// </summary>
@@ -530,6 +536,7 @@ namespace RPGFramework.Field
                 case ArgumentType.ItemName:
                 case ArgumentType.ShopName:
                 case ArgumentType.TutorialName:
+                case ArgumentType.StatusName:
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.AnimationName:
                 case ArgumentType.LocalisationKey:

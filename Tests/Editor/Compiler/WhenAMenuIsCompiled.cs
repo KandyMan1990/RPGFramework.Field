@@ -65,6 +65,6 @@ namespace RPGFramework.Field.Tests.Compiler
             Assert.AreEqual(Fnv1a64.Hash(characters[0]), BitConverter.ToUInt64(Compile($"OPEN_MENU NameEntry {FieldScriptLine.Quote(characters[0])}"), ARGUMENT));
         }
 
-        private static byte[] Compile(string source) => FieldScriptCompiler.Compile(source, FieldOpCodeCatalogue.Project, null, null, m_Menus);
+        private static byte[] Compile(string source) => FieldScriptCompiler.Compile(source, FieldOpCodeCatalogue.Project, null, null, m_Menus, null);
     }
 }

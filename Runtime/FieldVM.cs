@@ -30,6 +30,9 @@ namespace RPGFramework.Field
         internal event Action<ulong, bool>                     RequestSetCharacterJoined;
         internal Func<ulong, bool>                             HasCharacterJoined;
         internal event Action<ulong, bool>                     RequestSetCharacterLocked;
+        internal event Action<ulong, ulong, bool>              RequestSetCharacterStatus;
+        internal Func<ulong, ulong, bool>                      HasCharacterStatus;
+        internal event Action                                  RequestRestParty;
         internal Func<byte, int>                               GetPartyMemberEntity;
         internal event Action<int>                             RequestJoinParty;
         internal Func<bool>                                    IsPartyJoining;
@@ -440,6 +443,9 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.AddItem, AddItemOpcodeHandler },
                        { FieldScriptOpCode.GetItemCount, GetItemCountOpcodeHandler },
                        { FieldScriptOpCode.SubtractMoney, SubtractMoneyOpcodeHandler },
+                       { FieldScriptOpCode.SetCharacterStatus, SetCharacterStatusOpcodeHandler },
+                       { FieldScriptOpCode.GetCharacterStatus, GetCharacterStatusOpcodeHandler },
+                       { FieldScriptOpCode.RestParty, RestPartyOpcodeHandler },
 
                        // Field models and animation
                        { FieldScriptOpCode.SetPartyCharacter, SetPartyCharacterOpcodeHandler },
@@ -1995,6 +2001,29 @@ namespace RPGFramework.Field
             int amount = ctx.ReadInt();
 
             RequestAddMoney?.Invoke(-amount);
+        }
+
+        private void SetCharacterStatusOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong character = ctx.ReadName();
+            ulong status    = ctx.ReadName();
+            bool  on        = ctx.ReadBool();
+
+            RequestSetCharacterStatus?.Invoke(character, status, on);
+        }
+
+        private void GetCharacterStatusOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong                  character   = ctx.ReadName();
+            ulong                  status      = ctx.ReadName();
+            FieldScriptDestination destination = ctx.ReadDestination();
+
+            ctx.WriteBool(destination, HasCharacterStatus(character, status));
+        }
+
+        private void RestPartyOpcodeHandler(FieldScriptContext ctx)
+        {
+            RequestRestParty?.Invoke();
         }
 
         private void SetPartyCharacterOpcodeHandler(FieldScriptContext ctx)

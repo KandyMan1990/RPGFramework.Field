@@ -46,19 +46,20 @@ namespace RPGFramework.Field.Editor
         /// <summary>As <see cref="Compile(string)" />, with the opcodes of <paramref name="catalogue" />.</summary>
         internal static byte[] Compile(string source, FieldOpCodeCatalogue catalogue)
         {
-            return Compile(source, catalogue, null, null, null);
+            return Compile(source, catalogue, null, null, null, null);
         }
 
         /// <summary>
-        /// As <see cref="Compile(string, FieldOpCodeCatalogue)" />, against a variable map, a codex and the menus, each
-        /// with what it is opened on, of the caller's; any left null is the project's, found the first time a line needs
-        /// it.
+        /// As <see cref="Compile(string, FieldOpCodeCatalogue)" />, against a variable map, a codex, the menus, each with
+        /// what it is opened on, and the statuses, of the caller's; any left null is the project's, found the first time a
+        /// line needs it.
         /// </summary>
         internal static byte[] Compile(string                                       source,
                                        FieldOpCodeCatalogue                         catalogue,
                                        IVariableMap                                 variableMap,
                                        ICodexNames                                  codex,
-                                       IReadOnlyDictionary<string, MenuArgumentType> menus)
+                                       IReadOnlyDictionary<string, MenuArgumentType> menus,
+                                       IStatusNames                                 statuses)
         {
             using MemoryStream ms = new MemoryStream();
             using BinaryWriter bw = new BinaryWriter(ms);
@@ -154,7 +155,7 @@ namespace RPGFramework.Field.Editor
                             throw new Exception($"Unknown opcode '{parts[0]}'");
                         }
 
-                        WriteOpCode(bw, ms, opCode, parts, lineIndex + 1, ref variableMap, ref codex, ref menus, openBlocks);
+                        WriteOpCode(bw, ms, opCode, parts, lineIndex + 1, ref variableMap, ref codex, ref menus, ref statuses, openBlocks);
                         break;
                 }
             }
@@ -492,6 +493,29 @@ namespace RPGFramework.Field.Editor
             return Fnv1a64.Hash(parts[part]);
         }
 
+        // One that ends with the battle is only ever a fight's, so no script can give it, cure it or ask after it.
+        private static ulong HashStatusName(string[] parts, int part, int lineNumber, ref IStatusNames statuses)
+        {
+            if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} is missing its status");
+            }
+
+            statuses ??= new StatusNames();
+
+            if (Contains(statuses.Lasting, parts[part]))
+            {
+                return Fnv1a64.Hash(parts[part]);
+            }
+
+            if (Contains(statuses.Names, parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[part]} ends with the battle, so nobody has it in a field. {parts[0]} names a status that outlasts one");
+            }
+
+            throw new KeyNotFoundException($"line {lineNumber}: no status is named [{parts[part]}]. {parts[0]} names a status, and the name has to match one in the Status Database");
+        }
+
         private static ulong HashMenuName(string[] parts, int part, int lineNumber, ref IReadOnlyDictionary<string, MenuArgumentType> menus, out MenuArgumentType opensOn)
         {
             if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
@@ -580,12 +604,13 @@ namespace RPGFramework.Field.Editor
                                         ref IVariableMap                                  variableMap,
                                         ref ICodexNames                                   codex,
                                         ref IReadOnlyDictionary<string, MenuArgumentType> menus,
+                                        ref IStatusNames                                  statuses,
                                         Stack<OpenBlock>                                  openBlocks)
         {
             switch (opCode.Layout)
             {
                 case ArgumentLayout.Sequential:
-                    WriteSequential(bw, ms, opCode, parts, lineNumber, ref variableMap, ref codex, ref menus);
+                    WriteSequential(bw, ms, opCode, parts, lineNumber, ref variableMap, ref codex, ref menus, ref statuses);
                     return;
 
                 case ArgumentLayout.BankBinary:
@@ -616,7 +641,8 @@ namespace RPGFramework.Field.Editor
                                             int                                               lineNumber,
                                             ref IVariableMap                                  variableMap,
                                             ref ICodexNames                                   codex,
-                                            ref IReadOnlyDictionary<string, MenuArgumentType> menus)
+                                            ref IReadOnlyDictionary<string, MenuArgumentType> menus,
+                                            ref IStatusNames                                  statuses)
         {
             // A surplus argument would otherwise be dropped without a word, and the ones before it read as meaning
             // something else — as an old REQUEST_SCRIPT's slot would read as its event.
@@ -664,6 +690,10 @@ namespace RPGFramework.Field.Editor
                 else if (argument.Type == ArgumentType.MenuArgument)
                 {
                     bw.Write(MenuArgumentOf(parts, part, opensOn, lineNumber, ref codex));
+                }
+                else if (argument.Type == ArgumentType.StatusName)
+                {
+                    bw.Write(HashStatusName(parts, part, lineNumber, ref statuses));
                 }
                 else if (ArgumentTypes.TakesSource(argument.Type))
                 {

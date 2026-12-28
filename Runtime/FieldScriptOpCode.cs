@@ -1092,6 +1092,21 @@ namespace RPGFramework.Field
         [Argument(0, "amount", ArgumentType.Int)]
         SubtractMoney = 0x0411,
 
+        [FieldOpCode("SET_CHARACTER_STATUS", ArgumentLayout.Sequential, Summary = "Give a character a status, or cure them of it. Being knocked out is not one, but no HP")]
+        [Argument(0, "character", ArgumentType.CharacterName)]
+        [Argument(1, "status",    ArgumentType.StatusName)]
+        [Argument(2, "on",        ArgumentType.Bool)]
+        SetCharacterStatus = 0x0412,
+
+        [FieldOpCode("GET_CHARACTER_STATUS", ArgumentLayout.Sequential, Summary = "Store whether a character has a status")]
+        [Argument(0, "character",   ArgumentType.CharacterName)]
+        [Argument(1, "status",      ArgumentType.StatusName)]
+        [Argument(2, "destination", ArgumentType.Variable, VariableWidth.Bool)]
+        GetCharacterStatus = 0x0413,
+
+        [FieldOpCode("REST_PARTY", ArgumentLayout.Sequential, Summary = "Everyone who has joined, in the party or not, to their maximum HP, the knocked out too, and cured of every status")]
+        RestParty = 0x0414,
+
         // Field models and animation (0x0500)
 
         [FieldOpCode("SET_PARTY_CHARACTER", ArgumentLayout.Sequential, Summary = "Make this entity a character's. The first still in the field whose character leads the party is the one the player controls, found again whenever the party changes; every other character's is hidden once the inits have run, for a later script to show", NeedsBody = true)]

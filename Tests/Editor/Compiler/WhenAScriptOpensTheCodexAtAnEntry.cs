@@ -44,7 +44,7 @@ namespace RPGFramework.Field.Tests.Compiler
 
         private ulong Argument(string source)
         {
-            byte[] bytecode = FieldScriptCompiler.Compile(source, FieldOpCodeCatalogue.Project, null, m_Codex, m_Menus);
+            byte[] bytecode = FieldScriptCompiler.Compile(source, FieldOpCodeCatalogue.Project, null, m_Codex, m_Menus, null);
 
             return BitConverter.ToUInt64(bytecode, ARGUMENT);
         }
