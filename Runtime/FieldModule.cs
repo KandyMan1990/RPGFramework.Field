@@ -47,51 +47,51 @@ namespace RPGFramework.Field
         private const FieldEntityValues CARRIED_BY_A_SCRIPT = FieldEntityValues.Jump | FieldEntityValues.Climb;
 
         // An entity's speed until a script sets another, in units a second.
-        private const float WALK_SPEED = 3f;
-        private const FieldEntityValues TICKED_MOTIONS      = FieldEntityValues.DrawOffset | CARRIED_BY_A_SCRIPT;
+        private const float             WALK_SPEED     = 3f;
+        private const FieldEntityValues TICKED_MOTIONS = FieldEntityValues.DrawOffset | CARRIED_BY_A_SCRIPT;
 
-        private readonly ICoreModule                m_CoreModule;
-        private readonly IDIResolver                m_DIResolver;
-        private readonly IInputRouter               m_InputRouter;
-        private readonly IMusicPlayer               m_MusicPlayer;
-        private readonly ISfxPlayer                 m_SfxPlayer;
-        private readonly IVibrationService          m_VibrationService;
-        private readonly FieldSoundChannels         m_SoundChannels;
-        private readonly ISystemSoundConfig         m_SystemSounds;
-        private readonly IFieldDatabase             m_FieldDatabase;
-        private readonly IFieldGameOpCodeDatabase   m_OpCodeDatabase;
-        private readonly IFieldPresentation         m_FieldPresentation;
-        private readonly ILocalisationService       m_LocalisationService;
-        private readonly FieldDialogueChannel[]     m_DialogueChannels;
-        private readonly int[]                      m_MessageVariables;
-        private readonly IMemoryService             m_MemoryService;
-        private readonly ITempMemoryArgs            m_TempMemoryArgs;
-        private readonly ITransitionService         m_Transitions;
-        private readonly IBattleArgsStore           m_BattleArgsStore;
-        private readonly IFieldArgsStore            m_FieldArgsStore;
-        private readonly IMenuArgsStore             m_MenuArgsStore;
-        private readonly ICurrentModuleStore        m_CurrentModuleStore;
-        private readonly IFieldResumeDataStore      m_FieldResumeDataStore;
-        private readonly SavedPartyPoses            m_SavedPartyPoses;
-        private readonly FieldScreen                m_Screen;
-        private readonly FieldView                  m_View;
-        private readonly FieldCountdown             m_Countdown;
-        private readonly ICountdownStore            m_CountdownStore;
-        private readonly IPlayTimeStore             m_PlayTimeStore;
-        private readonly FieldPauseWindow           m_PauseWindow;
-        private readonly NoticeLine                 m_NoticeLine;
-        private readonly FieldPauseInputContext     m_PauseInputContext;
-        private readonly IGameOverFieldStore        m_GameOverFieldStore;
-        private readonly ISongVolumeStore           m_SongVolumeStore;
-        private readonly IMoneyStore                m_MoneyStore;
-        private readonly IPartyStore                m_PartyStore;
-        private readonly IInventoryStore            m_InventoryStore;
-        private readonly IHitPointStore             m_HitPointStore;
-        private readonly IStatusStore               m_StatusStore;
-        private readonly IStatusWalkService         m_StatusWalk;
-        private readonly IFollowerDriver            m_FollowerDriver;
-        private          FieldFollowers             m_Followers;
-        private readonly ISettingsStore             m_SettingsStore;
+        private readonly ICoreModule              m_CoreModule;
+        private readonly IDIResolver              m_DIResolver;
+        private readonly IInputRouter             m_InputRouter;
+        private readonly IMusicPlayer             m_MusicPlayer;
+        private readonly ISfxPlayer               m_SfxPlayer;
+        private readonly IVibrationService        m_VibrationService;
+        private readonly FieldSoundChannels       m_SoundChannels;
+        private readonly ISystemSoundConfig       m_SystemSounds;
+        private readonly IFieldDatabaseLoader     m_FieldDatabaseLoader;
+        private readonly IFieldGameOpCodeDatabase m_OpCodeDatabase;
+        private readonly IFieldPresentation       m_FieldPresentation;
+        private readonly ILocalisationService     m_LocalisationService;
+        private readonly FieldDialogueChannel[]   m_DialogueChannels;
+        private readonly int[]                    m_MessageVariables;
+        private readonly IMemoryService           m_MemoryService;
+        private readonly ITempMemoryArgs          m_TempMemoryArgs;
+        private readonly ITransitionService       m_Transitions;
+        private readonly IBattleArgsStore         m_BattleArgsStore;
+        private readonly IFieldArgsStore          m_FieldArgsStore;
+        private readonly IMenuArgsStore           m_MenuArgsStore;
+        private readonly ICurrentModuleStore      m_CurrentModuleStore;
+        private readonly IFieldResumeDataStore    m_FieldResumeDataStore;
+        private readonly SavedPartyPoses          m_SavedPartyPoses;
+        private readonly FieldScreen              m_Screen;
+        private readonly FieldView                m_View;
+        private readonly FieldCountdown           m_Countdown;
+        private readonly ICountdownStore          m_CountdownStore;
+        private readonly IPlayTimeStore           m_PlayTimeStore;
+        private readonly FieldPauseWindow         m_PauseWindow;
+        private readonly NoticeLine               m_NoticeLine;
+        private readonly FieldPauseInputContext   m_PauseInputContext;
+        private readonly IGameOverFieldStore      m_GameOverFieldStore;
+        private readonly ISongVolumeStore         m_SongVolumeStore;
+        private readonly IMoneyStore              m_MoneyStore;
+        private readonly IPartyStore              m_PartyStore;
+        private readonly IInventoryStore          m_InventoryStore;
+        private readonly IHitPointStore           m_HitPointStore;
+        private readonly IStatusStore             m_StatusStore;
+        private readonly IStatusWalkService       m_StatusWalk;
+        private readonly IFollowerDriver          m_FollowerDriver;
+        private          FieldFollowers           m_Followers;
+        private readonly ISettingsStore           m_SettingsStore;
 
         private readonly EventCallback<GeometryChangedEvent> m_OnScreenResized;
 
@@ -116,7 +116,7 @@ namespace RPGFramework.Field
         private Task                                   m_MusicVolumeFade;
         private FieldModuleMonoBehaviour               m_FieldModuleMonoBehaviour;
         private InteractionSearch                      m_InteractionSearch;
-        private string[]                               m_Sheets;
+        private ulong[]                                m_Sheets;
         private IInputContext                          m_ExplorationInputContext;
         private BlockAllInputContext                   m_ScriptInputLock;
         private int                                    m_OpenDialogueWindows;
@@ -143,6 +143,7 @@ namespace RPGFramework.Field
         private int                                    m_PlayerEntityId;
         private bool                                   m_PartyBound;
         private bool                                   m_FieldTransitionRequested;
+        private IFieldDatabase                         m_FieldDatabase;
         private FieldDefinition                        m_FieldDefinition;
         private bool                                   m_BattleTransitionRequested;
         private bool                                   m_MenuTransitionRequested;
@@ -163,7 +164,7 @@ namespace RPGFramework.Field
                              ISfxPlayer                sfxPlayer,
                              IVibrationService         vibrationService,
                              ISystemSoundConfig        systemSounds,
-                             IFieldDatabase            fieldDatabase,
+                             IFieldDatabaseLoader      fieldDatabaseLoader,
                              IFieldGameOpCodeDatabase  opCodeDatabase,
                              IFieldPresentation        fieldPresentation,
                              IFieldEncounterDriver     encounterDriver,
@@ -213,7 +214,8 @@ namespace RPGFramework.Field
             m_VibrationService         = vibrationService;
             m_SoundChannels            = new FieldSoundChannels(new FieldSoundPlayer(sfxPlayer));
             m_SystemSounds             = systemSounds;
-            m_FieldDatabase            = fieldDatabase;
+            m_FieldDatabaseLoader      = fieldDatabaseLoader;
+            m_FieldDatabase            = null;
             m_OpCodeDatabase           = opCodeDatabase;
             m_FieldPresentation        = fieldPresentation;
             m_LocalisationService      = localisationService;
@@ -307,6 +309,8 @@ namespace RPGFramework.Field
             m_PauseWindow.Enter(m_RootElement);
             m_RootElement.Add(m_NoticeLine);
 
+            m_FieldDatabase = await m_FieldDatabaseLoader.LoadAsync();
+
             FieldContext fieldContext = m_FieldResumeDataStore.Get<FieldContext>();
             bool         musicPaused  = m_PausedMusicStore.TryTake(out MusicSnapshot pausedMusic);
 
@@ -351,6 +355,7 @@ namespace RPGFramework.Field
             }
 
             await UnloadCurrentFieldAsync();
+            await m_FieldPresentation.UnloadShared();
 
             m_SoundChannels.StopAll();
             m_SfxPlayer.SetAllSoundsVolume(1f, 0f);
@@ -565,7 +570,9 @@ namespace RPGFramework.Field
 
                 Vector3 velocity = placing && m_Followers.TryGetVelocity(pair.Key, out Vector3 placed)
                                        ? placed
-                                       : IsMovingWithoutWalking(entity) ? Vector3.zero : entity.MovementDriver?.CurrentVelocity ?? Vector3.zero;
+                                       : IsMovingWithoutWalking(entity)
+                                           ? Vector3.zero
+                                           : entity.MovementDriver?.CurrentVelocity ?? Vector3.zero;
 
                 if (entity.AnimationDriver != null)
                 {
@@ -1042,9 +1049,9 @@ namespace RPGFramework.Field
             m_WalkableTilemap = FindWalkableTilemap(fieldGameObject);
             m_Ground          = m_Dimension == FieldDimension.ThreeD ? FieldGround.In(fieldGameObject) : null;
             m_EncounterDriver.Enter(fieldGameObject);
-            m_PlayerCameras   = fieldGameObject.GetComponentsInChildren<FollowPlayer>(true);
-            m_StartingCamera  = byte.MaxValue;
-            m_Entities        = new Dictionary<int, FieldEntityComponents>(fieldEntities.Compiled.Count);
+            m_PlayerCameras  = fieldGameObject.GetComponentsInChildren<FollowPlayer>(true);
+            m_StartingCamera = byte.MaxValue;
+            m_Entities       = new Dictionary<int, FieldEntityComponents>(fieldEntities.Compiled.Count);
 
             FieldSightLine sightLine = new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Ground, m_Blockers, m_FieldModuleMonoBehaviour.Up);
             m_Followers = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, sightLine, m_Ground, OwnSpeedOf, m_PlayerRunStore);
@@ -1455,8 +1462,8 @@ namespace RPGFramework.Field
                     IMovementDriver       member = GetMovementDriver(entityId);
                     Vector3               back   = -Vector3.ProjectOnPlane(FacingOf(leader), m_FieldModuleMonoBehaviour.Up).normalized;
 
-                    Vector3               at     = leader.Entity.transform.position;
-                    Vector3               behind = back * (m_FieldModuleMonoBehaviour.FollowerGap * SlotOf(entityId));
+                    Vector3 at     = leader.Entity.transform.position;
+                    Vector3 behind = back * (m_FieldModuleMonoBehaviour.FollowerGap * SlotOf(entityId));
 
                     member.SetPosition(m_Ground != null ? m_Ground.Walk(at, behind) : at + behind);
                     member.SetRotation(RotationOf(leader));
@@ -1479,7 +1486,7 @@ namespace RPGFramework.Field
             {
                 state.Following = FollowState.GoingInside;
 
-                OnRequestSetEntitySolid(entityId, false);
+                OnRequestSetEntitySolid(entityId,         false);
                 OnRequestSetEntitySolid(m_PlayerEntityId, false);
                 OnRequestMoveEntity(entityId, new MoveEntityArgs(Vector3.zero, m_PlayerEntityId, 0f, MoveStyle.Walk));
 
@@ -1827,7 +1834,7 @@ namespace RPGFramework.Field
 
             for (int slot = 0; slot < m_SavedPartyPoses.Count; slot++)
             {
-                FieldEntityRuntime    member = EntityInSlot(slot);
+                FieldEntityRuntime member = EntityInSlot(slot);
                 FieldEntityComponents stands = member == null || m_Followers.Follows(member.EntityId) && !m_FollowerDriver.ShowsFollowers
                                                    ? leader
                                                    : m_Entities[member.EntityId];
@@ -2031,7 +2038,7 @@ namespace RPGFramework.Field
         }
 
         // The pause word's sheet beside the field's, once only, as a sheet loaded twice throws in the editor.
-        private string[] WithPauseSheet(string[] fieldSheets)
+        private ulong[] WithPauseSheet(ulong[] fieldSheets)
         {
             string word = m_FieldModuleMonoBehaviour.PauseText;
 
@@ -2040,22 +2047,20 @@ namespace RPGFramework.Field
                 return fieldSheets;
             }
 
-            string sheet = SheetOf(word);
+            ulong sheet = Fnv1a64.Hash(word.AsSpan(0, word.IndexOf('/')));
 
             if (Array.IndexOf(fieldSheets, sheet) >= 0)
             {
                 return fieldSheets;
             }
 
-            string[] sheets = new string[fieldSheets.Length + 1];
+            ulong[] sheets = new ulong[fieldSheets.Length + 1];
 
             Array.Copy(fieldSheets, sheets, fieldSheets.Length);
             sheets[fieldSheets.Length] = sheet;
 
             return sheets;
         }
-
-        private static string SheetOf(string key) => key.Substring(0, key.IndexOf('/'));
 
         private bool IsDialogueWindowOpen(byte channel)
         {
@@ -2171,7 +2176,7 @@ namespace RPGFramework.Field
         // one, or one no entity here plays has none.
         private int PartyMemberEntity(byte slot)
         {
-            int                record = slot < m_PartyStore.PartySize ? m_PartyStore.GetRecordInSlot(slot) : -1;
+            int                record = slot   < m_PartyStore.PartySize ? m_PartyStore.GetRecordInSlot(slot) : -1;
             FieldEntityRuntime entity = record < 0 ? null : m_FieldContext.FindEntityPlaying(m_PartyStore.GetCharacter(record));
 
             return entity == null ? FieldEntity.NO_ENTITY : entity.EntityId;
@@ -2675,7 +2680,7 @@ namespace RPGFramework.Field
 
             bool runHeld = m_InputAdapter.IsHeld(FieldActions.Run);
 
-            m_PlayerRunning = !IsPlayerCarried()                        &&
+            m_PlayerRunning = !IsPlayerCarried()                       &&
                               !m_PlayerMovementDriver.IsMovingToTarget &&
                               m_PlayerRunRule.Runs(move, runHeld, m_FieldContext.RunningEnabled);
 
@@ -2699,15 +2704,15 @@ namespace RPGFramework.Field
             Vector3        position = m_Entities[m_PlayerEntityId].Entity.transform.position;
             PlayerWalkArgs walk     = m_PlayerWalk.Take(position, m_PlayerMovementDriver.MoveSpeed, m_PlayerRunning, deltaTime);
 
-            bool counts = walk.Seconds > 0f                              &&
-                          m_PlayerPush != Vector2.zero                   &&
-                          !IsPlayerCarried()                             &&
-                          !m_PlayerMovementDriver.IsMovingToTarget       &&
-                          m_Revealed                                     &&
-                          m_Screen.IsClear                               &&
-                          !m_FieldTransitionRequested                    &&
-                          !m_MenuTransitionRequested                     &&
-                          !m_BattleTransitionRequested                   &&
+            bool counts = walk.Seconds > 0f                        &&
+                          m_PlayerPush != Vector2.zero             &&
+                          !IsPlayerCarried()                       &&
+                          !m_PlayerMovementDriver.IsMovingToTarget &&
+                          m_Revealed                               &&
+                          m_Screen.IsClear                         &&
+                          !m_FieldTransitionRequested              &&
+                          !m_MenuTransitionRequested               &&
+                          !m_BattleTransitionRequested             &&
                           !m_GameOverRequested;
 
             if (!counts)
@@ -3590,17 +3595,17 @@ namespace RPGFramework.Field
             bool            looked = false;
 
             Func<bool> passed = () =>
-            {
-                IDialogueWindow showing = m_DialogueChannels[channel].Window;
+                                {
+                                    IDialogueWindow showing = m_DialogueChannels[channel].Window;
 
-                if (!looked)
-                {
-                    window = showing;
-                    looked = true;
-                }
+                                    if (!looked)
+                                    {
+                                        window = showing;
+                                        looked = true;
+                                    }
 
-                return window == null || showing != window || window.HasTypedPast(mark);
-            };
+                                    return window == null || showing != window || window.HasTypedPast(mark);
+                                };
 
             return passed;
         }

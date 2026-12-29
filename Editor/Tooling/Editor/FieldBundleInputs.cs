@@ -8,7 +8,7 @@ using UnityEngine;
 namespace RPGFramework.Field.Editor
 {
     /// <summary>
-    /// The hash of what goes into a field's bundle: every asset its prefab depends on, the assemblies of the scripts among
+    /// The hash of what goes into a field's bundle, or a shared one: every asset its own depend on, the assemblies of the scripts among
     /// them, as a change in a component's serialized fields changes the bundle, and what its scripts are compiled with —
     /// Field's editor, which holds the compiler, the variable map's layout, the opcode table and the places of the codex
     /// entries the scripts name — for one platform, build options, folder and Unity version.
@@ -41,12 +41,15 @@ namespace RPGFramework.Field.Editor
             m_Shared = shared;
         }
 
-        /// <summary>The hash of what goes into the field's bundle, as text.</summary>
-        internal string Of(GameObject prefab)
+        /// <summary>The hash of what goes into a bundle, as text.</summary>
+        /// <param name="assets">The paths of the assets it is given.</param>
+        /// <param name="takenFrom">What it takes from which shared bundle (<see cref="FieldSharing.TakenFrom" />).</param>
+        internal string Of(string[] assets, string takenFrom)
         {
-            string   path         = AssetDatabase.GetAssetPath(prefab);
-            string[] dependencies = AssetDatabase.GetDependencies(path, true);
+            string[] dependencies = AssetDatabase.GetDependencies(assets, true);
             Hash128  hash         = m_Shared;
+
+            hash.Append(takenFrom);
 
             Array.Sort(dependencies, StringComparer.Ordinal);
 

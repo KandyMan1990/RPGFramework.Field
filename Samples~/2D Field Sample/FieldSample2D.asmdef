@@ -2,10 +2,7 @@
     "name": "FieldSample2D",
     "rootNamespace": "RPGFramework.Field.Sample2D",
     "references": [
-        "RPGFramework.DI",
-        "RPGFramework.Field",
-        "RPGFramework.Field.SharedTypes",
-        "RPGFramework.Hashing"
+        "RPGFramework.DI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

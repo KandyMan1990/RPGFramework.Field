@@ -21,12 +21,9 @@ namespace RPGFramework.Field.Editor
     {
         private const string TITLE = "Field Designer";
 
-        private const string DATA_TITLE = "Field Designer Data";
+        internal const string DATA_TITLE = "Field Designer Data";
 
         private const string LAYOUT_GUID = "95b3f62bda78b477db608dfdee5e4302";
-
-        private const string SCRIPT_FOLDER    = "m_FieldDatabase.m_ScriptFolder";
-        private const string SCRIPT_NAMESPACE = "m_FieldDatabase.m_ScriptNamespace";
 
         /// <summary>A new script returns at once, so it compiles before anything has been written in it.</summary>
         private const string NEW_SCRIPT_TEXT = FieldEntityBodyBuilder.NEW_SCRIPT_TEXT;
@@ -45,6 +42,7 @@ namespace RPGFramework.Field.Editor
         private VisualElement m_TextViewer;
         private VisualElement m_ScriptsViewer;
         private VisualElement m_EncountersViewer;
+        private VisualElement m_SharedViewer;
         private ObjectField   m_PrefabObjectField;
         private Label         m_CurrentFieldLabel;
         private ListView      m_TextViewerListView;
@@ -64,6 +62,7 @@ namespace RPGFramework.Field.Editor
         private FieldScriptRecord  m_SelectedScript;
         private HelpBox            m_ScriptStatus;
         private FieldEncountersTab m_EncountersTab;
+        private SharedBundlesTab   m_SharedBundlesTab;
 
         private GameObject    m_CurrentlyOpenPrefab;
         private string        m_CurrentlyOpenPrefabPath;
@@ -200,11 +199,8 @@ namespace RPGFramework.Field.Editor
             Button encountersButton = m_Root.Q<Button>("EncountersButton");
             encountersButton.RegisterCallback<ClickEvent>(OnEncountersButtonPressed);
 
-            // Where the export writes the database script, kept on the data, as the window's Export asks nothing.
-            SerializedObject data = new SerializedObject(m_FieldDesignerData);
-
-            m_Root.Q<TextField>("ScriptFolder").BindProperty(data.FindProperty(SCRIPT_FOLDER));
-            m_Root.Q<TextField>("ScriptNamespace").BindProperty(data.FindProperty(SCRIPT_NAMESPACE));
+            Button sharedButton = m_Root.Q<Button>("SharedButton");
+            sharedButton.RegisterCallback<ClickEvent>(OnSharedButtonPressed);
 
             m_CurrentFieldLabel      = m_Root.Q<Label>("CurrentFieldLabel");
             m_CurrentFieldLabel.text = string.Empty;
@@ -229,6 +225,15 @@ namespace RPGFramework.Field.Editor
             InitTextTab();
             InitScriptsTab();
             InitEncountersTab();
+            InitSharedTab();
+        }
+
+        private void InitSharedTab()
+        {
+            m_SharedViewer = m_Root.Q<VisualElement>("SharedViewer");
+            SetElementVisible(m_SharedViewer, false);
+
+            m_SharedBundlesTab = new SharedBundlesTab(m_SharedViewer, m_FieldDesignerData);
         }
 
         private void AddFieldButtonCallback(ClickEvent e)
@@ -334,6 +339,7 @@ namespace RPGFramework.Field.Editor
             SetElementVisible(m_TextViewer,       false);
             SetElementVisible(m_ScriptsViewer,    false);
             SetElementVisible(m_EncountersViewer, false);
+            SetElementVisible(m_SharedViewer,     false);
         }
 
         private void OnTextButtonPressed(ClickEvent e)
@@ -352,6 +358,7 @@ namespace RPGFramework.Field.Editor
             SetElementVisible(m_TextViewer,       true);
             SetElementVisible(m_ScriptsViewer,    false);
             SetElementVisible(m_EncountersViewer, false);
+            SetElementVisible(m_SharedViewer,     false);
         }
 
         private void OnScriptsButtonPressed(ClickEvent e)
@@ -388,6 +395,7 @@ namespace RPGFramework.Field.Editor
             SetElementVisible(m_TextViewer,       false);
             SetElementVisible(m_ScriptsViewer,    true);
             SetElementVisible(m_EncountersViewer, false);
+            SetElementVisible(m_SharedViewer,     false);
         }
 
         /// <summary>The Scripts and Encounters tabs both edit this copy, so moving between them keeps what is unsaved.</summary>
@@ -416,6 +424,23 @@ namespace RPGFramework.Field.Editor
             SetElementVisible(m_TextViewer,       false);
             SetElementVisible(m_ScriptsViewer,    false);
             SetElementVisible(m_EncountersViewer, true);
+            SetElementVisible(m_SharedViewer,     false);
+        }
+
+        // Of every field rather than of one, so none is left selected.
+        private void OnSharedButtonPressed(ClickEvent e)
+        {
+            m_FieldsContainerListView.ClearSelection();
+
+            m_CurrentFieldLabel.text = SharedBundlesTab.TITLE;
+
+            SetElementVisible(m_PrefabViewer,     false);
+            SetElementVisible(m_TextViewer,       false);
+            SetElementVisible(m_ScriptsViewer,    false);
+            SetElementVisible(m_EncountersViewer, false);
+            SetElementVisible(m_SharedViewer,     true);
+
+            m_SharedBundlesTab.Show();
         }
 
         private void OnFieldSelected(IEnumerable<int> obj)
@@ -467,6 +492,7 @@ namespace RPGFramework.Field.Editor
             SetElementVisible(m_TextViewer,       false);
             SetElementVisible(m_ScriptsViewer,    false);
             SetElementVisible(m_EncountersViewer, false);
+            SetElementVisible(m_SharedViewer,     false);
         }
 
         private void InitPrefabTab()

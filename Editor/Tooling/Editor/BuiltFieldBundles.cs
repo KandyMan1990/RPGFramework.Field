@@ -5,9 +5,9 @@ using System.Text;
 namespace RPGFramework.Field.Editor
 {
     /// <summary>
-    /// Each field's bundle as last built: the field's name and the hash of what its bundle was built from
-    /// (<see cref="FieldBundleInputs" />), kept in the project's Library, so a build makes again only the bundles whose
-    /// fields changed. Unity's own incremental build cannot tell, as a field's building copy is a new prefab every time.
+    /// Each field's bundle and each shared one as last built: its file's name and the hash of what it was built from
+    /// (<see cref="FieldBundleInputs" />), kept in the project's Library, so a build makes again only the bundles that
+    /// changed. Unity's own incremental build cannot tell, as a field's building copy is a new prefab every time.
     /// </summary>
     internal sealed class BuiltFieldBundles
     {
@@ -22,7 +22,7 @@ namespace RPGFramework.Field.Editor
             m_Hashes = hashes;
         }
 
-        /// <summary>One line a field, its hash and then its name, as <see cref="Text" /> writes them.</summary>
+        /// <summary>One line a bundle, its hash and then its name, as <see cref="Text" /> writes them.</summary>
         internal static BuiltFieldBundles Parse(string text)
         {
             string[] lines  = text.Split('\n', StringSplitOptions.RemoveEmptyEntries);
@@ -78,12 +78,12 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// Whether each field's bundle is to be built: its bundle missing from the folder, or built from something else
-        /// than it would be now, or never recorded; every one when asked to rebuild them all.
+        /// Whether each bundle is to be built: missing from the folder, or built from something else than it would be now,
+        /// or never recorded; every one when asked to rebuild them all.
         /// </summary>
-        /// <param name="names">Each field's name.</param>
-        /// <param name="hashes">Each field's <see cref="FieldBundleInputs.Of" /> now.</param>
-        /// <param name="held">Whether the folder holds each field's bundle.</param>
+        /// <param name="names">Each bundle's name.</param>
+        /// <param name="hashes">Each bundle's <see cref="FieldBundleInputs.Of" /> now.</param>
+        /// <param name="held">Whether the folder holds each bundle.</param>
         /// <param name="rebuild">Whether to build every one afresh, as Rebuild All and Unity's Clean Build ask.</param>
         internal bool[] ToBuild(string[] names, string[] hashes, bool[] held, bool rebuild)
         {

@@ -10,9 +10,8 @@
             </ui:VisualElement>
             <ui:Button text="Add New Field Entry" name="AddFieldButton"/>
             <ui:Button text="Delete Selected Field Entry" name="DeleteFieldButton"/>
+            <ui:Button text="Shared Between Fields" name="SharedButton"/>
             <ui:Button text="Save Database" name="SaveButton"/>
-            <ui:TextField label="Script Folder" name="ScriptFolder" tooltip="The folder under Assets the exported FieldDatabase.cs goes in. The folder decides which assembly compiles it, which must be the one binding the database"/>
-            <ui:TextField label="Script Namespace" name="ScriptNamespace" tooltip="The namespace of the exported FieldDatabase.cs"/>
         </ui:VisualElement>
         <ui:VisualElement name="DataViewer" style="flex-grow: 1;">
             <ui:VisualElement name="Header" style="flex-direction: row; height: 21px; flex-shrink: 0;">
@@ -45,6 +44,7 @@
                 </ui:ScrollView>
             </ui:VisualElement>
             <ui:VisualElement name="EncountersViewer" style="flex-grow: 1;"/>
+            <ui:VisualElement name="SharedViewer" style="flex-grow: 1;"/>
         </ui:VisualElement>
     </ui:VisualElement>
 </ui:UXML>

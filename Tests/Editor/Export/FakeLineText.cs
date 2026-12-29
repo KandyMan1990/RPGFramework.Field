@@ -52,6 +52,10 @@ namespace RPGFramework.Field.Tests.Export
 
         string[] ILocalisationFiles.GenerateForBuild(ScriptableObject master) => throw new NotSupportedException();
 
+        bool ILocalisationFiles.HasKey(string key) => throw new NotSupportedException();
+
+        bool ILocalisationFiles.HasSheet(string sheet) => throw new NotSupportedException();
+
         bool ILocalisationFiles.TryGetText(string key, string language, out string text)
         {
             m_Read++;

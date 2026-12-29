@@ -293,7 +293,7 @@ namespace RPGFramework.Field.Editor
             }
         }
 
-        /// <returns>The copy's asset path. It keeps the field's name, which is the name the game loads it by.</returns>
+        /// <returns>The copy's asset path. It keeps the field's name, which the debug room shows it by.</returns>
         internal static string WriteBuildCopy(GameObject prefab)
         {
             GameObject contents = PrefabUtility.LoadPrefabContents(AssetDatabase.GetAssetPath(prefab));

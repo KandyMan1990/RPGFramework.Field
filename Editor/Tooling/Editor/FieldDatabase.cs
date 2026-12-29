@@ -10,8 +10,8 @@ using RPGFramework.Hashing;
 using RPGFramework.Localisation.Editor;
 using Unity.Cinemachine;
 using UnityEditor;
-using UnityEditor.Compilation;
 using UnityEditor.Animations;
+using UnityEditor.Build.Reporting;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
@@ -47,12 +47,13 @@ namespace RPGFramework.Field.Editor
         // Where a ladder's last point starts in its line: after the opcode, the direction and two points.
         private const int LADDER_FINISH_PART = 8;
 
-        internal const string FILE_NAME = "FieldDatabase.cs";
-
         private readonly string m_AssetBundlesPath;
 
         [SerializeField]
         private List<FieldDefinitionAuthoring> m_Fields = new List<FieldDefinitionAuthoring>();
+
+        [SerializeField]
+        private List<SharedBundle> m_SharedBundles = new List<SharedBundle>();
 
         [SerializeField]
         private ulong m_ExportedLayoutHash;
@@ -64,17 +65,17 @@ namespace RPGFramework.Field.Editor
         private ulong m_ExportedCodexHash;
 
         [SerializeField]
-        private string m_ScriptFolder;
-
-        [SerializeField]
-        private string m_ScriptNamespace;
+        private ulong m_ExportedSharedHash;
 
         internal FieldDatabase()
         {
-            m_AssetBundlesPath = Path.Combine(Application.streamingAssetsPath, "Field");
+            m_AssetBundlesPath = FieldFile.BundlesPath;
         }
 
         public List<FieldDefinitionAuthoring> Fields => m_Fields;
+
+        /// <summary>What the author has the fields share, a bundle each.</summary>
+        internal List<SharedBundle> SharedBundles => m_SharedBundles;
 
         /// <summary>
         /// Whether a listed field already has this name, ignoring case as a bundle's name does, so a new field named
@@ -95,44 +96,64 @@ namespace RPGFramework.Field.Editor
             return false;
         }
 
-        /// <summary>What stops <see cref="Export" />: where its script goes, and every field's problems; empty when nothing does.</summary>
-        internal string[] ExportProblems()
+        /// <summary>
+        /// Whether the fields' bundles were built against the variable map, the opcodes, the codex entries' places and the
+        /// shared bundles as they are. A prefab edited since is not seen.
+        /// </summary>
+        internal bool AreBundlesCurrent()
         {
-            List<string> problems = new List<string>();
-
-            if (string.IsNullOrWhiteSpace(m_ScriptFolder) || !m_ScriptFolder.StartsWith("Assets"))
-            {
-                problems.Add($"No Script Folder under Assets for {FILE_NAME}: set one beside the field list");
-            }
-
-            if (string.IsNullOrWhiteSpace(m_ScriptNamespace))
-            {
-                problems.Add($"No Script Namespace for {FILE_NAME}: set one beside the field list");
-            }
-
-            problems.AddRange(ValidateFields());
-
-            return problems.ToArray();
+            return m_ExportedLayoutHash == FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap())
+                && m_ExportedOpCodeHash == FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project)
+                && m_ExportedCodexHash  == CodexHash()
+                && m_ExportedSharedHash == SharedHash();
         }
 
-        /// <summary>
-        /// Whether the script holds the fields as they are, and their bundles were built against the variable map, the
-        /// opcodes and the codex entries' places as they are. A prefab edited since is not seen.
-        /// </summary>
-        internal bool IsExported()
+        private ulong SharedHash()
         {
-            if (string.IsNullOrWhiteSpace(m_ScriptFolder) || string.IsNullOrWhiteSpace(m_ScriptNamespace))
+            if (m_SharedBundles.Count == 0)
             {
-                return false;
+                return 0;
             }
 
-            string script = Path.Combine(m_ScriptFolder, FILE_NAME);
+            StringBuilder text = new StringBuilder();
 
-            return File.Exists(script)
-                && File.ReadAllText(script) == ScriptText(FILE_NAME, m_ScriptNamespace)
-                && m_ExportedLayoutHash == FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap())
-                && m_ExportedOpCodeHash == FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project)
-                && m_ExportedCodexHash  == CodexHash();
+            for (int i = 0; i < m_SharedBundles.Count; i++)
+            {
+                SharedBundle bundle = m_SharedBundles[i];
+
+                text.Append(bundle.Name).Append('\n').AppendJoin('\n', bundle.Assets).Append('\n');
+            }
+
+            return Fnv1a64.Hash(text.ToString());
+        }
+
+        /// <summary>What each field's bundle holds with the shared bundles as they are, leaving out a field with no prefab yet.</summary>
+        internal FieldSharing Sharing(BuildTarget platform)
+        {
+            List<GameObject> prefabs = new List<GameObject>();
+
+            for (int i = 0; i < m_Fields.Count; i++)
+            {
+                if (m_Fields[i].Prefab != null)
+                {
+                    prefabs.Add(m_Fields[i].Prefab);
+                }
+            }
+
+            return new FieldSharing(prefabs.ToArray(), m_SharedBundles, platform);
+        }
+
+        /// <summary>Every listed field's prefab, by GUID.</summary>
+        internal string[] FieldAssets()
+        {
+            string[] assets = new string[m_Fields.Count];
+
+            for (int i = 0; i < assets.Length; i++)
+            {
+                assets[i] = AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(m_Fields[i].Prefab));
+            }
+
+            return assets;
         }
 
         // The project's codex is read only where a script names one of its entries.
@@ -141,159 +162,6 @@ namespace RPGFramework.Field.Editor
             string[] named = FieldExport.NamedCodexEntries(m_Fields, FieldOpCodeCatalogue.Project);
 
             return named.Length == 0 ? 0 : FieldExport.CodexHash(named, new CodexNames());
-        }
-
-        /// <summary>
-        /// Writes the database script to its folder and builds the bundles of the fields that changed, or of every field to
-        /// rebuild them all, once nothing stops it. A caller asks for the compile itself, as the bundle build drops the one
-        /// the script's write started.
-        /// </summary>
-        /// <returns>Whether the script was written.</returns>
-        internal bool Export(bool rebuild)
-        {
-            bool written = BuildScriptFile(m_ScriptFolder, FILE_NAME, m_ScriptNamespace);
-
-            BuildBundles(EditorUserBuildSettings.activeBuildTarget, rebuild);
-
-            return written;
-        }
-
-        /// <summary>
-        /// For a player build: the bundles of the fields that changed built for its platform, the scripts compiled into
-        /// them against the variable map and the opcodes as they are, and the database script compared, as a build cannot
-        /// compile one it writes.
-        /// </summary>
-        /// <returns>What refuses the build: the fields' problems, or a script that would change; empty when nothing does.</returns>
-        internal string[] BuildForPlayer(BuildTarget platform, bool rebuild)
-        {
-            string[] problems = ExportProblems();
-
-            if (problems.Length > 0)
-            {
-                return problems;
-            }
-
-            string script = Path.Combine(m_ScriptFolder, FILE_NAME);
-
-            if (!File.Exists(script) || File.ReadAllText(script) != ScriptText(FILE_NAME, m_ScriptNamespace))
-            {
-                return new[] { $"{script} would change: Export All, let it compile, then build" };
-            }
-
-            return BuildBundles(platform, rebuild);
-        }
-
-        /// <summary>Writes the database script, leaving the file alone when it already holds the same text.</summary>
-        /// <returns>Whether it was written, so the editor has a script to compile.</returns>
-        public bool BuildScriptFile(string path, string filename, string namespaceForScript)
-        {
-            if (!Directory.Exists(path))
-            {
-                Directory.CreateDirectory(path);
-            }
-
-            string filePath = Path.Combine(path, filename);
-            string file     = ScriptText(filename, namespaceForScript);
-
-            if (File.Exists(filePath) && File.ReadAllText(filePath) == file)
-            {
-                return false;
-            }
-
-            File.WriteAllText(filePath, file);
-
-            AssetDatabase.Refresh();
-
-            return true;
-        }
-
-        private string ScriptText(string filename, string namespaceForScript)
-        {
-            int           count          = m_Fields.Count;
-            StringBuilder sb             = new StringBuilder();
-            string        scriptFileName = filename.Split('.')[0];
-
-            sb.AppendLine("// THIS FILE IS AUTOGENERATED, DO NOT MODIFY");
-            sb.AppendLine();
-
-            sb.AppendLine("using RPGFramework.Field;");
-            sb.AppendLine("using RPGFramework.Field.SharedTypes;");
-            sb.AppendLine("using RPGFramework.Hashing;");
-            sb.AppendLine("using System.Collections.Generic;");
-            sb.AppendLine("using System.IO;");
-            sb.AppendLine("using UnityEngine;");
-            sb.AppendLine();
-            sb.AppendLine($"namespace {namespaceForScript}");
-            sb.AppendLine("{");
-
-            sb.AppendLine($"\tinternal sealed class {scriptFileName.Replace(" ", "")} : IFieldDatabase");
-            sb.AppendLine("#if ENABLE_RPG_FRAMEWORK_DEBUG");
-            sb.AppendLine("\t\t, IDebugFieldDatabase");
-            sb.AppendLine("#endif");
-            sb.AppendLine("\t{");
-            sb.AppendLine("\t\tprivate readonly Dictionary<ulong, FieldDefinition> m_FieldsByNameHash;");
-            sb.AppendLine();
-            sb.AppendLine($"\t\tinternal {scriptFileName.Replace(" ", "")}()");
-            sb.AppendLine("\t\t{");
-
-            sb.AppendLine("\t\t\tstring assetBundlesPath = Path.Combine(Application.streamingAssetsPath, \"Field\");");
-            sb.AppendLine($"\t\t\tm_FieldsByNameHash = new Dictionary<ulong, FieldDefinition>({count})");
-            sb.AppendLine("\t\t\t{");
-            for (int i = 0; i < count; i++)
-            {
-                string fieldName = m_Fields[i].Prefab.name;
-
-                sb.AppendLine($"\t\t\t\t[Fnv1a64.Hash(\"{fieldName}\")] = new FieldDefinition(\"{fieldName}\", Path.Combine(assetBundlesPath, \"{fieldName.ToLower()}\"),");
-                sb.AppendLine("\t\t\t\t\tnew string[]");
-                sb.AppendLine("\t\t\t\t\t{");
-                for (int j = 0; j < m_Fields[i].LocalisationSheets.Length; j++)
-                {
-                    sb.AppendLine($"\t\t\t\t\t\t\"{m_Fields[i].LocalisationSheets[j].SheetName}\",");
-                }
-
-                sb.AppendLine("\t\t\t\t\t},");
-                sb.AppendLine($"\t\t\t\t\t{HashOrZero(m_Fields[i].LocationName)},");
-                sb.AppendLine($"\t\t\t\t\t{HashOrZero(m_Fields[i].ExitTransition)},");
-                sb.AppendLine($"\t\t\t\t\t{HashOrZero(m_Fields[i].EntryTransition)}");
-                sb.AppendLine($"\t\t\t\t),");
-            }
-
-            sb.AppendLine("\t\t\t};");
-
-            sb.AppendLine("\t\t}");
-
-            sb.AppendLine();
-
-            sb.AppendLine("\t\tFieldDefinition IFieldDatabase.Get(ulong fieldNameHash)");
-            sb.AppendLine("\t\t{");
-            sb.AppendLine("\t\t\treturn m_FieldsByNameHash[fieldNameHash];");
-            sb.AppendLine("\t\t}");
-
-            sb.AppendLine();
-            sb.AppendLine("#if ENABLE_RPG_FRAMEWORK_DEBUG");
-            sb.AppendLine("\t\tIReadOnlyList<string> IDebugFieldDatabase.FieldNames => new string[]");
-            sb.AppendLine("\t\t{");
-            for (int i = 0; i < count; i++)
-            {
-                sb.AppendLine($"\t\t\t\"{m_Fields[i].Prefab.name}\",");
-            }
-
-            sb.AppendLine("\t\t};");
-            sb.AppendLine("#endif");
-
-            sb.AppendLine("\t}");
-
-            sb.AppendLine("}");
-
-            return sb.ToString();
-        }
-
-        // A name's hash as the generated code writes it, or zero for none.
-        private static string HashOrZero(string name)
-        {
-            string hash = string.IsNullOrEmpty(name) ? "0UL" : $"Fnv1a64.Hash(\"{name}\")";
-
-            return hash;
         }
 
         /// <summary>
@@ -333,6 +201,7 @@ namespace RPGFramework.Field.Editor
             WalkableSurfaceBakers surfaceBakers = new WalkableSurfaceBakers();
 
             ValidateFieldNames(m_Fields, problems);
+            problems.AddRange(SharedBundleCheck.Problems(m_SharedBundles, FieldAssets()));
 
             for (int i = 0; i < m_Fields.Count; i++)
             {
@@ -441,9 +310,9 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// A field is its prefab's name: the database keys it by the name's hash and builds its bundle under the name,
-        /// which a bundle's name holds in lower case. Two entries named alike, in any case, would be one bundle, and
-        /// the same prefab listed twice one field built twice.
+        /// A field is its prefab's name: the database keys it, and names its bundle, by the name's hash. Two entries named
+        /// alike would be one field, and named alike but for case one file among the copies their bundles are built from,
+        /// as most file systems ignore it; the same prefab listed twice is one field built twice.
         /// </summary>
         internal static void ValidateFieldNames(List<FieldDefinitionAuthoring> fields, List<string> problems)
         {
@@ -468,7 +337,7 @@ namespace RPGFramework.Field.Editor
                 }
                 else
                 {
-                    problems.Add($"Two fields are named {other.name} and {prefab.name}, alike once case is ignored, as it is in a bundle's name, so they would be built into one bundle and be one field in the database. Rename one");
+                    problems.Add($"Two fields are named {other.name} and {prefab.name}, alike once case is ignored, as it is among the files their bundles are built from, so one would be built in place of the other. Rename one");
                 }
             }
         }
@@ -2294,36 +2163,11 @@ namespace RPGFramework.Field.Editor
             return false;
         }
 
-        /// <param name="scriptWritten"><see cref="BuildScriptFile" />'s answer: a compile is asked for only when it wrote.</param>
-        public void BuildAssetBundles(bool scriptWritten)
-        {
-            if (m_Fields.Count == 0)
-            {
-                return;
-            }
-
-            string[] problems = BuildBundles(EditorUserBuildSettings.activeBuildTarget, false);
-
-            if (problems.Length > 0)
-            {
-                Debug.LogError($"{nameof(FieldDatabase)}::{nameof(BuildAssetBundles)} Not building — {problems.Length} problem(s) in the fields:\n  {string.Join("\n  ", problems)}");
-                return;
-            }
-
-            // Building the bundles leaves the editor's compile of the database script written before them undone, so the
-            // old database would stay loaded until something else compiled. Asked for every time, it compiled every export.
-            if (scriptWritten)
-            {
-                CompilationPipeline.RequestScriptCompilation();
-            }
-        }
-
         /// <summary>
-        /// Checks every field and builds for a platform the bundles of those that changed since they were last built, or
-        /// whose bundle is missing (<see cref="BuiltFieldBundles" />), or of every field when asked to rebuild them all,
-        /// deleting the bundles of fields no longer listed and
-        /// recording the layout and opcode table they were compiled against; the problems that stopped it, none when it
-        /// built. Asks for no compile, as it writes no script.
+        /// Checks every field and builds for a platform the bundles that changed since they were last built, or are missing
+        /// (<see cref="BuiltFieldBundles" />), or every one when asked to rebuild them all: each field's, and each shared
+        /// one a field uses. Deletes those no longer listed, and records what they were built against and the shared bundles
+        /// each field uses. The problems that stopped it, none when it built.
         /// </summary>
         internal string[] BuildBundles(BuildTarget platform, bool rebuild)
         {
@@ -2348,90 +2192,164 @@ namespace RPGFramework.Field.Editor
 
             const BuildAssetBundleOptions options = BuildAssetBundleOptions.ChunkBasedCompression | BuildAssetBundleOptions.StrictMode;
 
+            FieldSharing      sharing    = Sharing(platform);
+            SharedBundle[]    shared     = UsedSharedBundles(sharing);
             ulong             layoutHash = FieldExport.LayoutHash(FieldScriptCompiler.LoadVariableMap());
             ulong             opCodeHash = FieldExport.OpCodeHash(FieldOpCodeCatalogue.Project);
             ulong             codexHash  = CodexHash();
             FieldBundleInputs inputs     = new FieldBundleInputs(platform, options, m_AssetBundlesPath, layoutHash, opCodeHash, codexHash);
-            string[]          names      = new string[count];
-            string[]          hashes     = new string[count];
-            bool[]            held       = new bool[count];
+            string[]          bundles    = new string[count + shared.Length];
+            string[]          hashes     = new string[bundles.Length];
+            bool[]            held       = new bool[bundles.Length];
 
             for (int i = 0; i < count; i++)
             {
-                GameObject prefab = prefabs[i];
-                string     bundle = Path.Combine(m_AssetBundlesPath, prefab.name.ToLowerInvariant());
-
-                names[i]  = prefab.name;
-                hashes[i] = inputs.Of(prefab);
-                held[i]   = File.Exists(bundle);
+                bundles[i] = FieldFile.BundleName(Fnv1a64.Hash(prefabs[i].name));
+                hashes[i]  = inputs.Of(new[] { AssetDatabase.GetAssetPath(prefabs[i]) }, sharing.TakenFrom(i));
             }
 
-            bool[] toBuild  = BuiltFieldBundles.Read().ToBuild(names, hashes, held, rebuild);
-            int    building = 0;
-
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < shared.Length; i++)
             {
-                if (toBuild[i])
-                {
-                    building++;
-                }
+                bundles[count + i] = shared[i].FileName;
+                hashes[count + i]  = inputs.Of(PathsOf(shared[i]), string.Empty);
             }
 
-            // Kept between builds, as the bundles of fields that have not changed stay in it.
+            for (int i = 0; i < bundles.Length; i++)
+            {
+                held[i] = File.Exists(Path.Combine(m_AssetBundlesPath, bundles[i]));
+            }
+
+            bool[] toBuild  = BuiltFieldBundles.Read().ToBuild(bundles, hashes, held, rebuild);
+            bool   building = Array.IndexOf(toBuild, true) >= 0;
+
+            // Kept between builds, as the bundles that have not changed stay in it.
             Directory.CreateDirectory(m_AssetBundlesPath);
 
-            if (building > 0)
+            if (building && !BuildInto(m_AssetBundlesPath, prefabs, shared, bundles, toBuild, sharing, rebuild ? options | BuildAssetBundleOptions.ForceRebuildAssetBundle : options, platform))
             {
-                AssetBundleBuild[] fieldsToBuild = new AssetBundleBuild[building];
+                return new[] { $"Building the fields' bundles in {m_AssetBundlesPath} failed: the console says why" };
+            }
 
-                // Each field is bundled from a copy with its scripts compiled, so the prefab being edited keeps only text.
-                AssetDatabase.DeleteAsset(FieldExport.BUILD_COPY_FOLDER);
-                AssetDatabase.CreateFolder(Path.GetDirectoryName(FieldExport.BUILD_COPY_FOLDER), Path.GetFileName(FieldExport.BUILD_COPY_FOLDER));
-
-                try
-                {
-                    int built = 0;
-
-                    for (int i = 0; i < count; i++)
-                    {
-                        if (!toBuild[i])
-                        {
-                            continue;
-                        }
-
-                        fieldsToBuild[built++] = new AssetBundleBuild
-                                                 {
-                                                     assetBundleName = names[i],
-                                                     assetNames      = new string[] { FieldExport.WriteBuildCopy(prefabs[i]) }
-                                                 };
-                    }
-
-                    if (BuildPipeline.BuildAssetBundles(m_AssetBundlesPath, fieldsToBuild, options, platform) == null)
-                    {
-                        return new[] { $"Building the fields' bundles in {m_AssetBundlesPath} failed: the console says why" };
-                    }
-                }
-                finally
-                {
-                    AssetDatabase.DeleteAsset(FieldExport.BUILD_COPY_FOLDER);
-                }
+            for (int i = 0; i < count; i++)
+            {
+                m_Fields[i].SharedBundles = sharing.BundlesOf(i);
             }
 
             m_ExportedLayoutHash = layoutHash;
             m_ExportedOpCodeHash = opCodeHash;
             m_ExportedCodexHash  = codexHash;
+            m_ExportedSharedHash = SharedHash();
 
-            new BuiltFieldBundles(names, hashes).Write();
+            new BuiltFieldBundles(bundles, hashes).Write();
 
             IAssetBundleFolder folder  = new AssetBundleFolder();
-            bool               deleted = folder.DeleteAllBut(m_AssetBundlesPath, names);
+            bool               deleted = folder.DeleteAllBut(m_AssetBundlesPath, bundles);
 
-            if (building > 0 || deleted)
+            if (building || deleted)
             {
                 AssetDatabase.Refresh();
             }
 
+            if (building)
+            {
+                LogCopies(sharing);
+            }
+
             return problems;
+        }
+
+        // One no field uses would be built for nothing.
+        private SharedBundle[] UsedSharedBundles(FieldSharing sharing)
+        {
+            List<SharedBundle> used = new List<SharedBundle>();
+
+            for (int i = 0; i < m_SharedBundles.Count; i++)
+            {
+                if (sharing.FieldsUsing(m_SharedBundles[i]) > 0)
+                {
+                    used.Add(m_SharedBundles[i]);
+                }
+            }
+
+            return used.ToArray();
+        }
+
+        /// <summary>
+        /// Builds the fields to be built, and every shared bundle beside them, whether or not it changed: what a shared
+        /// bundle holds is copied into any built without it. Unity leaves alone one that is as it was.
+        /// </summary>
+        private static bool BuildInto(string folder, GameObject[] prefabs, SharedBundle[] shared, string[] bundles, bool[] toBuild, FieldSharing sharing, BuildAssetBundleOptions options, BuildTarget platform)
+        {
+            List<AssetBundleBuild> builds = new List<AssetBundleBuild>();
+
+            // Each field is bundled from a copy with its scripts compiled, so the prefab being edited keeps only text.
+            AssetDatabase.DeleteAsset(FieldExport.BUILD_COPY_FOLDER);
+            AssetDatabase.CreateFolder(Path.GetDirectoryName(FieldExport.BUILD_COPY_FOLDER), Path.GetFileName(FieldExport.BUILD_COPY_FOLDER));
+
+            try
+            {
+                for (int i = 0; i < prefabs.Length; i++)
+                {
+                    if (toBuild[i])
+                    {
+                        builds.Add(BuildOf(bundles[i], FieldExport.WriteBuildCopy(prefabs[i])));
+                    }
+                }
+
+                if (shared.Length > 0)
+                {
+                    ShaderKeepers keepers = sharing.Keepers(FieldExport.BUILD_COPY_FOLDER);
+
+                    for (int i = 0; i < shared.Length; i++)
+                    {
+                        List<string> assets = new List<string>(PathsOf(shared[i]));
+
+                        assets.AddRange(keepers.Write(shared[i]));
+                        builds.Add(BuildOf(bundles[prefabs.Length + i], assets.ToArray()));
+                    }
+                }
+
+                return BuildPipeline.BuildAssetBundles(folder, builds.ToArray(), options, platform) != null;
+            }
+            finally
+            {
+                AssetDatabase.DeleteAsset(FieldExport.BUILD_COPY_FOLDER);
+            }
+        }
+
+        private static AssetBundleBuild BuildOf(string bundle, params string[] assets)
+        {
+            return new AssetBundleBuild { assetBundleName = bundle, assetNames = assets };
+        }
+
+        private static string[] PathsOf(SharedBundle bundle)
+        {
+            string[] paths = new string[bundle.Assets.Count];
+
+            for (int i = 0; i < paths.Length; i++)
+            {
+                paths[i] = AssetDatabase.GUIDToAssetPath(bundle.Assets[i]);
+            }
+
+            return paths;
+        }
+
+        private static void LogCopies(FieldSharing sharing)
+        {
+            BundledAssetSizes sizes  = BundledAssetSizes.Read();
+            BuildReport       report = BuildReport.GetLatestReport();
+
+            if (report != null)
+            {
+                sizes.Add(report);
+            }
+
+            string message = CopiedAssetsText.Message(sharing.Copied(sizes), CopiedAssetsText.NameOf);
+
+            if (message.Length > 0)
+            {
+                Debug.Log(message);
+            }
         }
     }
 }

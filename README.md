@@ -53,9 +53,9 @@ it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine 
      among a table's four slots — how far each check raises the danger is your map's. Field's own is set as the module is made; to change
      them, make your own (Assets > Create > RPG Framework > Field > Encounter Config) and set it here.
 
-   It also binds the field module, and its default presentation, loading fields from prefabs.
-2. **A scene installer** binding `IFieldDatabase` to the generated `FieldDatabase` (see Export, below). To show fields
-   your own way, bind `IFieldPresentation` there too, and the default is not used.
+   It also binds the field module, its list of fields (`Fields.bin`; see Export, below) and what loads a field from its
+   bundle.
+2. **A scene installer**, which the scene needs even while it binds nothing. Your own opcodes are bound there.
 3. **In your global installer**, bind `IFieldArgsStore` to `FieldArgsStore`, `IGameOverFieldStore` to
    `GameOverFieldStore` and `IFieldResumeDataStore` to `FieldResumeDataStore`.
 4. **Add the scene to your game's module and scene databases** under `FieldConstants.MODULE_ID`.
@@ -85,8 +85,8 @@ Field's variables:
 ## Fields
 
 A field is a prefab whose root has **`FieldEntities`**: whether the field is 2D or 3D, and every entity in it. Under the
-root sit the entities' bodies, spawn points, blockers, cameras and scenery. A field is loaded whole, from its own bundle: large
-areas aren't streamed.
+root sit the entities' bodies, spawn points, blockers, cameras and scenery. A field is loaded whole, from its own bundle and any
+it shares with other fields (*Shared between fields*, below): large areas aren't streamed.
 
 **A new field** starts from one of three shapes: **2D** (walked freely), **2D tiles** and **3D**. Make one with the Field
 Designer's **New Field…** button, which also lists it, or with **Assets > Create > RPG Framework > Field > 2D Field**,
@@ -283,12 +283,36 @@ editing a field's prefab, and effects with an entity selected.
 In the block editor, the `SHAKE_SCREEN` and `SET_VIBRATION` blocks have a ▶ button that tries them with no play mode: a
 shake moves the Scene view until you press it again, and a vibration runs a connected pad for its time.
 
+### Shared between fields
+
+A field's bundle holds its own copy of everything the field uses, so a character in twenty fields is on disk twenty times, and
+is loaded again at every jump between them. **A shared bundle** holds it once. It is loaded with the first field that uses
+it, stays in memory while the next field uses it too, and goes when one does not.
+
+**Shared Between Fields**, below the list of fields, shows what is copied, the largest saving first, with how many fields use it
+and what sharing it would save:
+
+- **Choose For Me** shares the largest until little is copied, in bundles named for the largest asset in each. It
+  leaves the bundles you already have alone, and does nothing until it is pressed, so press it again when an export says
+  there is more to share.
+- **Share…** beside a row puts it in a new bundle, or in one you have.
+- **Shared bundles** lists them, each with how many fields use it: rename one, add or remove an asset, or delete it.
+
+Every change undoes, and takes effect at the next Export.
+
+**What to share:** what is large, such as a character's model and its animations, and what the fields a player walks between
+have in common, such as a town's tileset. **What not to:** something small that two or three fields use, as each bundle is one
+more file to open. Give things used in different fields bundles of their own, as what has been loaded from a bundle stays in
+memory until the whole bundle goes. What Unity has built in, such as its placeholder sprites, can't be shared, and isn't listed.
+
+**A shared shader draws as it did**: export keeps in its bundle every version of it your fields' materials use. A version
+only your code turns on, by enabling a keyword as the game runs, needs a material using it in one of your fields, as it does
+unshared.
+
 ### Export
 
 **Export**, on the Game Data window's toolbar with the Fields tab shown, or **Export All**, writes the fields for a
-player. Set the **Script Folder** and **Script Namespace** beside the field list once first: the folder under `Assets`
-the generated `FieldDatabase.cs` goes in, which decides the assembly that compiles it, and its namespace. Export checks
-every field and writes nothing unless all of them pass. Among other things, it refuses:
+player. It checks every field and writes nothing unless all of them pass. Among other things, it refuses:
 
 - a script that doesn't compile;
 - a request for an entity or script the field lacks;
@@ -306,25 +330,25 @@ every field and writes nothing unless all of them pass. Among other things, it r
 - a field with no Cinemachine camera, a camera without a Field Camera or two sharing an id, a script naming a camera the
   field lacks, and a follow camera's bounds missing or not a trigger;
 - a scroll in a field whose camera does not follow, or onto an entity with no body;
+- a shared bundle with no name or another's, an asset in two of them or since deleted, and one that is a field, a scene, a
+  script or a folder;
 - a field that can be saved in, by `AUTOSAVE`, `SAVE_ACCESSIBILITY true` or `OPEN_MENU Save`, with no `PLAY_MUSIC`,
   `CROSSFADE_MUSIC` or `STOP_MUSIC` in an init script or a script one calls, and an `AUTOSAVE` in an init (*Autosaving*,
   below).
 
-It then writes **`FieldDatabase.cs`**, which maps each field to its bundle, sheets and location name; it is generated,
-so don't edit it, and as it is C#, a field can't be added without a new build. It is written only when that changes — a
-field added, removed or renamed, or its sheets, location name or transitions — so an export that changes none of them
-leaves the file alone and compiles nothing. It builds the asset bundle of each field that changed since it was last
-built, or whose bundle is missing, deletes those of fields no longer listed, and
-records the variable map's layout and the table of opcodes, which the Game Data window marks stale when either changes.
+It then builds the asset bundle of each field that changed since it was last built, or whose bundle is missing, and the shared
+bundles, deletes those no longer needed, and writes **`Fields.bin`** into `StreamingAssets`: every field's name, sheets,
+location name, transitions and shared bundles, which the field module reads as it enters. A message says what the bundles
+still hold copies of, where it is worth sharing. **Nothing is compiled**, so adding, removing or renaming a
+field takes an Export and no more. It records the variable map's layout and the table of opcodes, and the Game Data window
+marks the fields stale when either changes, or the list.
 **A player build builds again, before it starts and for its platform, the bundle of every field that changed** — its
 prefab, anything the prefab uses, the code of its components, the variable map's layout or the opcodes — so compiled
-scripts always address variables where the map puts them and hold the opcodes' values and arguments as they are; it is refused while
-a field has a problem, or while `FieldDatabase.cs` would change, as a build cannot compile it — Export All, let it
-compile, then build.
+scripts always address variables where the map puts them and hold the opcodes' values and arguments as they are. It writes
+`Fields.bin` again too, and is refused while a field has a problem.
 
-**From your own build steps or tests**, `IFieldBundleExport` builds the bundles as Export does, without writing
-`FieldDatabase.cs`, so nothing recompiles; it returns the problems that stopped it, none when it built. A field added or
-renamed still needs Export, which writes the database.
+**From your own build steps or tests**, `IFieldBundleExport` builds the bundles and writes `Fields.bin` as Export does; it
+returns the problems that stopped it, none when it built.
 
 ```csharp
 IFieldBundleExport export   = new FieldBundleExport();
@@ -697,8 +721,8 @@ drawn with Unity's built-in sprites:
   and comes back.
 
 The characters share an Animator controller whose blend tree reads `FacingX` and `FacingY` and moves a marker to the
-side they face, as a sprite sheet's frames would. Its scene installer binds the `FieldDatabase` the Field Designer's
-export wrote, and its input adapter uses the `Player` map of the RPG Framework Starter sample's actions: it runs as the field of the
+side they face, as a sprite sheet's frames would. Its scene installer has nothing of the fields to bind, as they are read from
+the `Fields.bin` your export writes, and its input adapter uses the `Player` map of the RPG Framework Starter sample's actions: it runs as the field of the
 Starter's game, whose README says how to set it up, exporting the fields among the steps.
 
 ---

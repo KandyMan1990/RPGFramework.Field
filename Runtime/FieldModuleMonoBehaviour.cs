@@ -120,6 +120,8 @@ namespace RPGFramework.Field
         {
             sceneContainer.BindSingletonFromInstance(m_EncounterConfig);
 
+            sceneContainer.BindSingletonIfNotRegistered<IFieldDatabaseLoader, FieldDatabaseLoader>();
+            sceneContainer.BindSingletonFromInstanceIfNotRegistered<ISharedFieldBundles>(new SharedFieldBundles(new SharedFieldBundleLoader()));
             sceneContainer.BindSingletonIfNotRegistered<IFieldPresentation, PrefabFieldPresentation>();
             sceneContainer.BindSingletonIfNotRegistered<IFieldGameOpCodeDatabase, NullFieldGameOpCodeDatabase>();
             sceneContainer.BindSingletonIfNotRegistered<IFieldEncounterStore, FieldEncounterStore>();
