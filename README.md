@@ -505,6 +505,21 @@ A handler runs once and the script carries on, in the same frame. It acts on you
 moving an entity, showing a message or opening a menu stay the framework's opcodes, written beside yours. Your enum
 must be in an assembly a player builds.
 
+**To wait for something of your game's**, give it two opcodes, one that starts it and one that writes whether it has
+happened to a `Bool`, and have the script ask again each frame until it has. `YIELD` ends the script's turn until the
+next frame, and the player and everyone else carry on meanwhile:
+
+```
+CAST_LINE 3
+LABEL Waiting
+HAS_FISH_BITTEN $fish_bitten
+IF_BOOL $fish_bitten == false
+    YIELD
+    GOTO_JUMP Waiting
+END_IF
+SHOW_DIALOGUE_WINDOW 0 Lake/Bite true
+```
+
 **What is checked.** Export refuses a value below `0x8000` or one two opcodes share, a script name the framework or
 another of yours uses, a layout other than `Sequential`, and an argument type a handler can't read: a jump, a
 comparison, a bank layout's value, or one of dialogue's channels, styles and slots. As the field module enters in play,
