@@ -2243,9 +2243,9 @@ namespace RPGFramework.Field.Editor
             new BuiltFieldBundles(bundles, hashes).Write();
 
             IAssetBundleFolder folder  = new AssetBundleFolder();
-            bool               deleted = folder.DeleteAllBut(m_AssetBundlesPath, bundles);
+            bool               changed = folder.Tidy(m_AssetBundlesPath, bundles);
 
-            if (building || deleted)
+            if (building || changed)
             {
                 AssetDatabase.Refresh();
             }
