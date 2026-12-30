@@ -697,6 +697,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetFootstepSound            += OnRequestSetFootstepSound;
             m_FieldContext.VM.RequestSetFootstepsEnabled         += OnRequestSetFootstepsEnabled;
             m_FieldContext.VM.RequestStopSound                   += OnRequestStopSound;
+            m_FieldContext.VM.RequestStopAllSounds               += OnRequestStopAllSounds;
             m_FieldContext.VM.RequestFadeSoundVolume             += OnRequestFadeSoundVolume;
             m_FieldContext.VM.RequestFadeSoundPan                += OnRequestFadeSoundPan;
             m_FieldContext.VM.RequestFadeAllSoundVolume          += OnRequestFadeAllSoundVolume;
@@ -754,6 +755,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.IsEntityMoving                     =  IsEntityMoving;
             m_FieldContext.VM.IsMusicVolumeFading                =  IsMusicVolumeFading;
             m_FieldContext.VM.IsMusicPlaying                     =  IsMusicPlaying;
+            m_FieldContext.VM.IsSoundPlaying                     =  m_SoundChannels.IsPlaying;
             m_FieldContext.VM.RequestStopMovement                += OnRequestStopMovement;
             m_FieldContext.VM.RequestSetBaseAnimation            += OnRequestSetBaseAnimation;
             m_FieldContext.VM.RequestPlayAnimation               += OnRequestPlayAnimation;
@@ -832,6 +834,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestStopMovement                -= OnRequestStopMovement;
             m_FieldContext.VM.IsEntityMoving                     =  null;
             m_FieldContext.VM.IsMusicVolumeFading                =  null;
+            m_FieldContext.VM.IsSoundPlaying                     =  null;
             m_FieldContext.VM.IsMusicPlaying                     =  null;
             m_FieldContext.VM.RequestMoveEntity                  -= OnRequestMoveEntity;
             m_FieldContext.VM.RequestSetEntityMovementSpeed      -= OnRequestSetEntityMovementSpeed;
@@ -887,6 +890,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestFadeAllSoundVolume          -= OnRequestFadeAllSoundVolume;
             m_FieldContext.VM.RequestFadeSoundPan                -= OnRequestFadeSoundPan;
             m_FieldContext.VM.RequestFadeSoundVolume             -= OnRequestFadeSoundVolume;
+            m_FieldContext.VM.RequestStopAllSounds               -= OnRequestStopAllSounds;
             m_FieldContext.VM.RequestStopSound                   -= OnRequestStopSound;
             m_FieldContext.VM.RequestSetFootstepsEnabled         -= OnRequestSetFootstepsEnabled;
             m_FieldContext.VM.RequestSetFootstepSound            -= OnRequestSetFootstepSound;
@@ -2297,6 +2301,12 @@ namespace RPGFramework.Field
         private void OnRequestStopSound(byte channel)
         {
             m_SoundChannels.Stop(channel);
+        }
+
+        private void OnRequestStopAllSounds()
+        {
+            m_SoundChannels.StopAll();
+            m_SfxPlayer.StopAll();
         }
 
         private void OnRequestFadeSoundVolume(byte channel, float volume, float seconds)

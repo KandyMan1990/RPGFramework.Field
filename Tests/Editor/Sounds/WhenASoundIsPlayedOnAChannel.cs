@@ -87,6 +87,34 @@ namespace RPGFramework.Field.Tests.Sounds
         }
 
         [Test]
+        public void ThenItsChannelIsPlaying()
+        {
+            Assert.IsTrue(m_Channels.IsPlaying(CHANNEL));
+        }
+
+        [Test]
+        public void ThenAnotherChannelIsNotPlaying()
+        {
+            Assert.IsFalse(m_Channels.IsPlaying(4));
+        }
+
+        [Test]
+        public void ThenItsChannelIsNotPlayingOnceItIsStopped()
+        {
+            m_Channels.Stop(CHANNEL);
+
+            Assert.IsFalse(m_Channels.IsPlaying(CHANNEL));
+        }
+
+        [Test]
+        public void ThenItsChannelIsNotPlayingOnceItHasEnded()
+        {
+            m_Player.Played[0].HasEnded = true;
+
+            Assert.IsFalse(m_Channels.IsPlaying(CHANNEL));
+        }
+
+        [Test]
         public void ThenStoppingEverythingStopsIt()
         {
             m_Channels.StopAll();

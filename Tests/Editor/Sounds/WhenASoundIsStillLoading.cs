@@ -57,6 +57,21 @@ namespace RPGFramework.Field.Tests.Sounds
         }
 
         [Test]
+        public void ThenStoppingEverythingStopsItOnceItHasLoaded()
+        {
+            m_Channels.StopAll();
+            m_Player.FinishLoading();
+
+            Assert.AreEqual(1, m_Player.Played[0].StopCount);
+        }
+
+        [Test]
+        public void ThenItsChannelIsPlaying()
+        {
+            Assert.IsTrue(m_Channels.IsPlaying(CHANNEL));
+        }
+
+        [Test]
         public void ThenItIsNotKept()
         {
             m_Player.Played[0].Loops = true;

@@ -68,6 +68,9 @@ namespace RPGFramework.Field
             StopOnceLoadedAsync(sound).FireAndForget();
         }
 
+        /// <summary>
+        /// Stops what every channel holds, whichever field played it. A sound played on none is left to end by itself.
+        /// </summary>
         internal void StopAll()
         {
             for (int i = 0; i < m_Channels.Length; i++)
@@ -102,6 +105,24 @@ namespace RPGFramework.Field
             m_Channels[channel].Pan = pan;
 
             FadePanOnceLoadedAsync(sound, pan, seconds).FireAndForget();
+        }
+
+        /// <summary>Whether the channel's sound is playing, or still loading to play.</summary>
+        internal bool IsPlaying(byte channel)
+        {
+            Task<IFieldSound> sound = m_Channels[channel].Sound;
+
+            if (sound == null)
+            {
+                return false;
+            }
+
+            if (!sound.IsCompleted)
+            {
+                return true;
+            }
+
+            return sound.IsCompletedSuccessfully && sound.Result.IsPlaying;
         }
 
         /// <summary>

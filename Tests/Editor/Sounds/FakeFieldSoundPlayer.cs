@@ -21,7 +21,10 @@ namespace RPGFramework.Field.Tests.Sounds
         internal float FadeSeconds   { get; private set; }
         internal int   StopCount     { get; private set; }
         internal bool  Loops         { get; set; }
+        internal bool  HasEnded      { get; set; }
         internal float PositionNow   { get; set; }
+
+        bool IFieldSound.IsPlaying => !HasEnded && StopCount == 0;
 
         bool IFieldSound.IsLooping => Loops && StopCount == 0;
 

@@ -6,6 +6,9 @@ namespace RPGFramework.Field
     /// <summary>A sound a script started.</summary>
     internal interface IFieldSound
     {
+        /// <summary>Whether it has yet to end, by itself or stopped.</summary>
+        bool IsPlaying { get; }
+
         /// <summary>Whether it loops and has not ended, so that it would still be playing after a battle.</summary>
         bool IsLooping { get; }
 
@@ -52,6 +55,8 @@ namespace RPGFramework.Field
                 m_SfxPlayer = sfxPlayer;
                 m_Reference = reference;
             }
+
+            bool IFieldSound.IsPlaying => !m_Reference.Completion.IsCompleted;
 
             bool IFieldSound.IsLooping => m_Reference.Loops && !m_Reference.Completion.IsCompleted;
 

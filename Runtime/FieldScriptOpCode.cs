@@ -1615,8 +1615,11 @@ namespace RPGFramework.Field
         [Argument(0, "sound",   ArgumentType.SoundName,    Description = "the sound asset's name, as it appears in the SFX provider")]
         [Argument(1, "volume",  ArgumentType.Float,        Description = "0 to 1", Default = "1")]
         [Argument(2, "pan",     ArgumentType.Float,        Description = "-1 full left, 0 centred, 1 full right", Default = "0")]
-        [Argument(3, "channel", ArgumentType.SoundChannel, Description = "stops whatever the channel holds; None for a sound nothing will touch again")]
+        [Argument(3, "channel", ArgumentType.SoundChannel, Description = "stops whatever the channel holds; None for a sound nothing will need to reach again")]
         PlaySound = 0x0807,
+
+        [FieldOpCode("STOP_ALL_SOUNDS", ArgumentLayout.Sequential, Summary = "Stop every sound effect at once, whatever played it: a script, a footstep or a menu. One played afterwards plays as usual")]
+        StopAllSounds = 0x0808,
 
         [FieldOpCode("SET_ALL_SOUND_VOLUME", ArgumentLayout.Sequential, Summary = "Set the volume of every sound effect at once, until the next field")]
         [Argument(0, "volume", ArgumentType.Float, Description = "0 to 1", Default = "1")]
@@ -1666,6 +1669,11 @@ namespace RPGFramework.Field
         [Argument(1, "pan",     ArgumentType.Float, Description = "-1 full left, 0 centred, 1 full right")]
         [Argument(2, "seconds", ArgumentType.Float, Description = "how long it takes, 0 for at once")]
         FadeSoundPan = 0x0812,
+
+        [FieldOpCode("IS_SOUND_PLAYING", ArgumentLayout.Sequential, Summary = "Store whether a channel's sound is playing: from when it is asked for until it is stopped, or ends if it does not loop")]
+        [Argument(0, "channel",     ArgumentType.SoundChannel)]
+        [Argument(1, "destination", ArgumentType.Variable, VariableWidth.Bool)]
+        CheckIfSoundIsPlaying = 0x0813,
 
         // Video (0x0900)
         PrepareMovie = 0x0900, // int id

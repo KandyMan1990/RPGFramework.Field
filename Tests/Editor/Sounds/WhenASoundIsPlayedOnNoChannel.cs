@@ -42,6 +42,12 @@ namespace RPGFramework.Field.Tests.Sounds
         }
 
         [Test]
+        public void ThenNoChannelIsPlaying()
+        {
+            Assert.IsFalse(m_Channels.IsPlaying(NO_CHANNEL));
+        }
+
+        [Test]
         public void ThenItIsNotKeptEvenIfItLoops()
         {
             m_Player.Played[0].Loops = true;

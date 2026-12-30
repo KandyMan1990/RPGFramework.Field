@@ -48,6 +48,8 @@ namespace RPGFramework.Field
         internal event Action<int, ulong, bool>                RequestSetFootstepSound;
         internal event Action<int, bool, bool>                 RequestSetFootstepsEnabled;
         internal event Action<byte>                            RequestStopSound;
+        internal event Action                                  RequestStopAllSounds;
+        internal Func<byte, bool>                              IsSoundPlaying;
         internal event Action<byte, float, float>              RequestFadeSoundVolume;
         internal event Action<byte, float, float>              RequestFadeSoundPan;
         internal event Action<float, float>                    RequestFadeAllSoundVolume;
@@ -554,6 +556,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.CheckIfMusicIsPlaying, CheckIfMusicIsPlayingOpcodeHandler },
                        { FieldScriptOpCode.SetBattleMusic, SetBattleMusicOpcodeHandler },
                        { FieldScriptOpCode.PlaySound, PlaySoundOpcodeHandler },
+                       { FieldScriptOpCode.StopAllSounds, StopAllSoundsOpcodeHandler },
                        { FieldScriptOpCode.SetAllSoundVolume, SetAllSoundVolumeOpcodeHandler },
                        { FieldScriptOpCode.FadeAllSoundVolume, FadeAllSoundVolumeOpcodeHandler },
                        { FieldScriptOpCode.SetReverbPreset, SetReverbPresetOpcodeHandler },
@@ -564,6 +567,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.StopSound, StopSoundOpcodeHandler },
                        { FieldScriptOpCode.FadeSoundVolume, FadeSoundVolumeOpcodeHandler },
                        { FieldScriptOpCode.FadeSoundPan, FadeSoundPanOpcodeHandler },
+                       { FieldScriptOpCode.CheckIfSoundIsPlaying, CheckIfSoundIsPlayingOpcodeHandler },
 
                        // Video
                        // { FieldScriptOpCode.PrepareMovie, PrepareMovieOpcodeHandler },
@@ -3038,6 +3042,14 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
+        /// Stop every sound effect, whatever played it.
+        /// </summary>
+        private void StopAllSoundsOpcodeHandler(FieldScriptContext ctx)
+        {
+            RequestStopAllSounds?.Invoke();
+        }
+
+        /// <summary>
         /// Set every sound effect's volume at once.
         /// </summary>
         private void SetAllSoundVolumeOpcodeHandler(FieldScriptContext ctx)
@@ -3144,6 +3156,17 @@ namespace RPGFramework.Field
             float seconds = ctx.ReadFloat();
 
             RequestFadeSoundPan?.Invoke(channel, pan, seconds);
+        }
+
+        /// <summary>
+        /// Store whether a channel's sound is playing, or still loading to play.
+        /// </summary>
+        private void CheckIfSoundIsPlayingOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte                   channel     = ctx.NextByte();
+            FieldScriptDestination destination = ctx.ReadDestination();
+
+            ctx.WriteBool(destination, IsSoundPlaying(channel));
         }
 
         /// <summary>

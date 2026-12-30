@@ -436,7 +436,7 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **The head** | `HEAD_LOOK_AT_ENTITY` `HEAD_LOOK_AT_PARTY_MEMBER` `HEAD_LOOK_AT_POSITION` `HEAD_LOOK_FORWARD`, each also `_AND_WAIT`; `WAIT_FOR_HEAD` `SET_HEAD_LIMITS` |
 | **The camera** | `SCROLL_SCREEN_TO_POSITION` `SCROLL_SCREEN_TO_ENTITY` `SCROLL_SCREEN_TO_PARTY_MEMBER` `WAIT_FOR_SCROLLING` `SET_CAMERA` |
 | **The screen, effects and blockers** | `FADE_SCREEN` `FADE_SCREEN_AND_WAIT` `WAIT_FOR_FADE` `SUBTRACT_SCREEN_COLOUR` `ADD_SCREEN_COLOUR` `WAIT_FOR_SCREEN_COLOUR` `SHAKE_SCREEN` `STOP_SCREEN_SHAKE` `EFFECT_ACTIVATION` `BLOCKER_ACTIVATION` |
-| **Music and sounds** | `PLAY_MUSIC` `CROSSFADE_MUSIC` `STOP_MUSIC` `MUSIC_STEM_STATE` `IS_MUSIC_PLAYING` `SET_MUSIC_VOLUME` `FADE_MUSIC_VOLUME` `FADE_MUSIC_VOLUME_FROM` `WAIT_FOR_MUSIC_VOLUME` `SET_BATTLE_MUSIC` `PLAY_SOUND` `STOP_SOUND` `FADE_SOUND_VOLUME` `FADE_SOUND_PAN` `SET_ALL_SOUND_VOLUME` `FADE_ALL_SOUND_VOLUME` `SET_REVERB_PRESET` `SET_REVERB_VOLUME` |
+| **Music and sounds** | `PLAY_MUSIC` `CROSSFADE_MUSIC` `STOP_MUSIC` `MUSIC_STEM_STATE` `IS_MUSIC_PLAYING` `SET_MUSIC_VOLUME` `FADE_MUSIC_VOLUME` `FADE_MUSIC_VOLUME_FROM` `WAIT_FOR_MUSIC_VOLUME` `SET_BATTLE_MUSIC` `PLAY_SOUND` `STOP_SOUND` `STOP_ALL_SOUNDS` `IS_SOUND_PLAYING` `FADE_SOUND_VOLUME` `FADE_SOUND_PAN` `SET_ALL_SOUND_VOLUME` `FADE_ALL_SOUND_VOLUME` `SET_REVERB_PRESET` `SET_REVERB_VOLUME` |
 | **The countdown** | `SET_COUNTDOWN_TIMER` `SHOW_COUNTDOWN_TIMER` `HIDE_COUNTDOWN_TIMER` `GET_COUNTDOWN_TIMER` |
 | **Input** | `WAIT_FOR_BUTTON` `SET_VIBRATION` |
 
@@ -719,6 +719,10 @@ last argument or an argument left unread is logged, and the script stops there.
 - **Sounds:**
   - `PLAY_SOUND` plays a sound at a volume and pan on a channel, 1 to 32, which holds one sound, a new one replacing it;
     channel 0 keeps none. `STOP_SOUND`, `FADE_SOUND_VOLUME` and `FADE_SOUND_PAN` reach it again by its channel.
+  - A change of field leaves the channels playing. `STOP_ALL_SOUNDS` stops them all at once, and every other sound
+    effect playing: one on channel 0, a footstep, a menu's. A sound played afterwards plays as usual.
+  - `IS_SOUND_PLAYING` stores whether a channel's sound is playing, from when it is asked for until it is stopped or ends,
+    so a script can wait for one to end by asking each frame.
   - A looping sound on a channel stops for a battle and starts again after it, from where it had got to. Looping
     ambience is a looping sound played in `Init`.
   - Footsteps are off until a script turns them on, and becoming the player turns on the player's. A step sounds at two
