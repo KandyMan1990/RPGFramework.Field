@@ -114,7 +114,8 @@ waited at, the character facing it, until it clears or a script stops the move, 
 way. Walking up to an entity stops on the first tile within the stop distance, so a distance of 1 is the tile beside it.
 
 **Ground for a 3D field.** Without any, characters in a 3D field walk level among its colliders and stop at them, which
-suits a flat field. For slopes, stairs and bridges, give it ground:
+suits a flat field. A kerb, a rock or the foot of a slope stops them as a wall does, as anything solid over a centimetre high
+will, so a floor with colliders must be level to within that. For slopes, stairs and bridges, give it ground:
 
 1. Install Unity's **AI Navigation** package, 2.0 or later, which bakes it. In **Window > AI > Navigation**, its Humanoid agent
    is as wide and as tall as the bodies made here; lower its *Step Height*, or characters walk up anything under 0.75.
@@ -541,6 +542,9 @@ last argument or an argument left unread is logged, and the script stops there.
     as the field starts, as it would only draw the body late.
   - Scripts walk entities to a point, glide or slide them there, or have one follow another: straight there, or on a
     tile field a tile at a time.
+  - In 3D a walk or a glide of a body with a rigidbody is over once above or below its point, taking the point's height along
+    the way until something solid stops it, so a point written a little under the floor is still reached. Only a slide goes
+    straight up or down, and it counts height: sent to a point under a solid floor, it never arrives.
   - The player walks or runs. It runs at your map's `RunSpeed` times its own walking speed — 3 units a second, or a
     script's `SET_MOVEMENT_SPEED` — while the stick is tilted at least `RunTilt` and `RunsByDefault` is not turned the
     other way by `Run` held, and walks otherwise. A script holds the player to walking with `SET_RUNNING_ENABLED false`

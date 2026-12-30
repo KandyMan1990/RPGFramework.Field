@@ -17,8 +17,8 @@ namespace RPGFramework.Field
         internal bool    FaceTravel;
 
         /// <summary>
-        /// Whether the way is measured along the ground, for a body held to it: a target written at slightly the wrong
-        /// height is still reached.
+        /// Whether the way is measured along the ground, for a body that walks: a target written at slightly the wrong height
+        /// is still reached.
         /// </summary>
         internal bool AlongGround;
 
@@ -35,6 +35,17 @@ namespace RPGFramework.Field
             Vector3 motion = travel > 0f ? toTarget / distance * travel : Vector3.zero;
 
             return motion;
+        }
+
+        /// <summary>
+        /// The part of the height still to go that belongs to a <paramref name="motion" /> along the ground, so the height
+        /// and the way end together.
+        /// </summary>
+        internal readonly float Climb(Vector3 position, Vector3 motion)
+        {
+            float distance = ToTarget(position).magnitude;
+
+            return distance > 0f ? (Target.y - position.y) * motion.magnitude / distance : 0f;
         }
 
         /// <summary>

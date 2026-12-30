@@ -35,7 +35,10 @@ namespace RPGFramework.Field
         private RotationState m_RotationState;
         private ScriptedMove  m_ScriptedMove;
 
-        /// <summary>The body is held to the ground, or walks among the field's colliders where that is null.</summary>
+        /// <summary>
+        /// The body is held to the ground, or walks level among the field's colliders where that is null, whatever they
+        /// lean like: nothing would bring it down again.
+        /// </summary>
         internal void Init(Rigidbody rb, float speed, FieldGround ground)
         {
             m_Rigidbody      = rb;
@@ -141,12 +144,12 @@ namespace RPGFramework.Field
         {
             // A slide, the one move that does not turn, carries a character: it goes straight to its point, off the ground
             // if that is where it is.
-            bool alongGround = m_Ground != null && faceTravel;
+            bool alongGround = faceTravel;
 
             m_ScriptedMove = new ScriptedMove
                              {
                                  Active       = true,
-                                 Target       = alongGround ? m_Ground.NearestTo(target) : target,
+                                 Target       = alongGround && m_Ground != null ? m_Ground.NearestTo(target) : target,
                                  StopDistance = stopDistance,
                                  FaceTravel   = faceTravel,
                                  AlongGround  = alongGround
@@ -204,7 +207,7 @@ namespace RPGFramework.Field
             Vector3 motion    = direction * length;
             Vector3 target    = m_Ground != null
                                     ? StepOnGround(m_Rigidbody.position, motion, length)
-                                    : SweepAndSlide(Depenetrate(m_Rigidbody.position), motion);
+                                    : SweepAndSlide(Depenetrate(m_Rigidbody.position), motion, true);
 
             Place(target);
             Turn(Quaternion.LookRotation(direction));
@@ -212,11 +215,16 @@ namespace RPGFramework.Field
 
         private void HandleScriptedMove(float deltaTime)
         {
-            bool    alongGround = m_ScriptedMove.AlongGround;
-            float   length      = m_Speed * deltaTime;
-            Vector3 origin      = alongGround ? m_Rigidbody.position : Depenetrate(m_Rigidbody.position);
-            Vector3 motion      = m_ScriptedMove.Motion(origin, length);
-            Vector3 target      = alongGround ? StepOnGround(origin, motion, length) : SweepAndSlide(origin, motion);
+            bool    isHeld = m_ScriptedMove.AlongGround && m_Ground != null;
+            float   length = m_Speed * deltaTime;
+            Vector3 origin = isHeld ? m_Rigidbody.position : Depenetrate(m_Rigidbody.position);
+            Vector3 motion = m_ScriptedMove.Motion(origin, length);
+            Vector3 target = isHeld ? StepOnGround(origin, motion, length) : SweepAndSlide(origin, motion, false);
+
+            if (m_ScriptedMove.AlongGround && !isHeld)
+            {
+                target = RiseTo(target, origin.y + m_ScriptedMove.Climb(origin, motion));
+            }
 
             Place(target);
 
@@ -229,7 +237,7 @@ namespace RPGFramework.Field
             }
 
             // Over its point but still coming down to the ground, it has not arrived.
-            if (m_ScriptedMove.HasArrived(target) && (!alongGround || FieldGround.IsOn(target, m_Ground.NearestTo(target))))
+            if (m_ScriptedMove.HasArrived(target) && (!isHeld || FieldGround.IsOn(target, m_Ground.NearestTo(target))))
             {
                 m_ScriptedMove.Active = false;
             }
@@ -244,7 +252,7 @@ namespace RPGFramework.Field
         {
             if (!m_Ground.TryFindNearest(origin, out Vector3 nearest))
             {
-                return SweepAndSlide(Depenetrate(origin), motion);
+                return SweepAndSlide(Depenetrate(origin), motion, !m_ScriptedMove.Active);
             }
 
             if (!FieldGround.IsOn(origin, nearest))
@@ -338,7 +346,36 @@ namespace RPGFramework.Field
             return position;
         }
 
-        private Vector3 SweepAndSlide(Vector3 origin, Vector3 motion)
+        /// <summary>
+        /// Straight up or down from a position to a height, or until something solid is in the way.
+        /// </summary>
+        private Vector3 RiseTo(Vector3 position, float height)
+        {
+            float rise = height - position.y;
+
+            if (rise * rise < MIN_MOTION_SQR)
+            {
+                return position;
+            }
+
+            m_Rigidbody.position = position;
+
+            Vector3 heading  = rise > 0f ? Vector3.up : Vector3.down;
+            float   distance = math.abs(rise);
+
+            if (TrySweep(heading, distance + SKIN_WIDTH, out RaycastHit hit))
+            {
+                distance = math.max(hit.distance - SKIN_WIDTH, 0f);
+            }
+
+            return position + heading * distance;
+        }
+
+        /// <summary>
+        /// A step stopped by what is solid, going on along it. Where it <paramref name="staysLevel" />, what leans is slid
+        /// along as though it stood upright, so nothing low or sloping lifts the body.
+        /// </summary>
+        private Vector3 SweepAndSlide(Vector3 origin, Vector3 motion, bool staysLevel)
         {
             Vector3 position = origin;
 
@@ -360,8 +397,10 @@ namespace RPGFramework.Field
 
                 float travelled = Mathf.Max(hit.distance - SKIN_WIDTH, 0f);
 
+                Vector3 wall = staysLevel ? Vector3.ProjectOnPlane(hit.normal, Vector3.up).normalized : hit.normal;
+
                 position += heading * travelled;
-                motion   =  Vector3.ProjectOnPlane(motion - heading * travelled, hit.normal);
+                motion   =  Vector3.ProjectOnPlane(motion - heading * travelled, wall);
             }
 
             return position;
