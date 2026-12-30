@@ -15,16 +15,15 @@ namespace RPGFramework.Field.Editor
 
     /// <summary>
     /// Builds a new field's root: <see cref="FieldEntities" /> of its shape's dimension, a fixed camera, spawn point 0
-    /// and, in 2D, an empty ground and walls to paint — what export accepts and a jump can reach. The Field Designer's
+    /// and, in 2D, empty tilemaps to paint — what export accepts and a jump can reach. The Field Designer's
     /// New Field button and Assets › Create both make a field through it.
     /// </summary>
     internal static class FieldRootBuilder
     {
         internal const string DEFAULT_NAME = "NewField";
 
-        private const string MENU                  = "Assets/Create/RPG Framework/Field/";
-        private const int    MENU_PRIORITY         = 0;
-        private const int    TILEMAP_SORTING_ORDER = -1;
+        private const string MENU          = "Assets/Create/RPG Framework/Field/";
+        private const int    MENU_PRIORITY = 0;
 
         internal static GameObject Build(string name, FieldShape shape)
         {
@@ -68,16 +67,20 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// A ground and walls under one grid. A field walked freely is stopped by its walls' collider; a tile field walks
-        /// only where its ground has a tile, so its walls are only drawn.
+        /// A ground and walls under one grid, then what a character can walk behind and what is always over everybody. A field
+        /// walked freely is stopped by its walls' collider; a tile field walks only where its ground has a tile, so its walls
+        /// are only drawn.
         /// </summary>
         private static Tilemap BuildTilemaps(GameObject root, bool walkedByTile)
         {
             GameObject grid = new GameObject("Grid", typeof(Grid));
             grid.transform.SetParent(root.transform, false);
 
-            Tilemap ground = NewTilemap("Ground", grid);
-            Tilemap walls  = NewTilemap("Walls",  grid);
+            Tilemap ground = FieldSceneryBuilder.BuildTilemap("Ground", grid, FieldDrawOrders.GROUND);
+            Tilemap walls  = FieldSceneryBuilder.BuildTilemap("Walls",  grid, FieldDrawOrders.WALLS);
+
+            FieldSceneryBuilder.BuildProps(grid);
+            FieldSceneryBuilder.BuildAbove(grid);
 
             if (walkedByTile)
             {
@@ -89,17 +92,6 @@ namespace RPGFramework.Field.Editor
             }
 
             return ground;
-        }
-
-        private static Tilemap NewTilemap(string name, GameObject grid)
-        {
-            GameObject tilemapObject = new GameObject(name);
-            tilemapObject.transform.SetParent(grid.transform, false);
-
-            Tilemap tilemap = tilemapObject.AddComponent<Tilemap>();
-            tilemapObject.AddComponent<TilemapRenderer>().sortingOrder = TILEMAP_SORTING_ORDER;
-
-            return tilemap;
         }
 
         [MenuItem(MENU + "2D Field", false, MENU_PRIORITY)]

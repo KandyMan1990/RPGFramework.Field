@@ -10,10 +10,16 @@ namespace RPGFramework.Field
     /// </summary>
     internal sealed class FieldFollowers : IFollowerParty
     {
+        // How far up a 2D screen each member on the leader's own spot is put, so the leader is drawn in front of them: too
+        // little to see, and what still settles it far from the origin.
+        private const float BEHIND_THE_LEADER = 0.001f;
+
         private readonly Dictionary<int, FieldEntityComponents> m_Entities;
+        private readonly FieldDimension                         m_Dimension;
         private readonly Vector3                                m_Up;
         private readonly FieldSightLine                         m_SightLine;
         private readonly FieldGround                            m_Ground;
+        private readonly FieldBridges                           m_Bridges;
         private readonly Func<int, float>                       m_OwnSpeed;
         private readonly IPlayerRunStore                        m_RunStore;
         private          int                                    m_LeaderId;
@@ -24,17 +30,21 @@ namespace RPGFramework.Field
         private          float                                  m_DeltaTime;
 
         /// <param name="entities">The field's entities by id.</param>
+        /// <param name="dimension">The field's dimension.</param>
         /// <param name="up">The field's up.</param>
         /// <param name="sightLine">What says whether a wall stands between two points.</param>
         /// <param name="ground">What the field holds its characters to, or null.</param>
+        /// <param name="bridges">A 2D field's bridges, or null.</param>
         /// <param name="ownSpeed">An entity's own walking speed, as its scripts left it.</param>
         /// <param name="runStore">The player's run speed, which a member runs at too, so it keeps up.</param>
-        internal FieldFollowers(Dictionary<int, FieldEntityComponents> entities, Vector3 up, FieldSightLine sightLine, FieldGround ground, Func<int, float> ownSpeed, IPlayerRunStore runStore)
+        internal FieldFollowers(Dictionary<int, FieldEntityComponents> entities, FieldDimension dimension, Vector3 up, FieldSightLine sightLine, FieldGround ground, FieldBridges bridges, Func<int, float> ownSpeed, IPlayerRunStore runStore)
         {
             m_Entities    = entities;
+            m_Dimension   = dimension;
             m_Up          = up;
             m_SightLine   = sightLine;
             m_Ground      = ground;
+            m_Bridges     = bridges;
             m_OwnSpeed    = ownSpeed;
             m_RunStore    = runStore;
             m_LeaderId    = FieldEntity.NO_ENTITY;
@@ -99,12 +109,22 @@ namespace RPGFramework.Field
 
         Vector3 IFollowerParty.Up => m_Up;
 
+        bool IFollowerParty.Is2D => m_Dimension == FieldDimension.TwoD;
+
         Vector3 IFollowerParty.PositionOf(int follower) => m_Entities[m_FollowerIds[follower]].Entity.transform.position;
 
         void IFollowerParty.Place(int follower, Vector3 position, Vector3 facing)
         {
             FieldEntityComponents entity = m_Entities[m_FollowerIds[follower]];
             Vector3               before = entity.Entity.transform.position;
+
+            // A spot beside the leader is given at the leader's depth, whichever level it is on.
+            if (m_Bridges != null)
+            {
+                position.z = m_Bridges.DepthAfter(position, position);
+            }
+
+            position = BehindTheLeader(follower, position);
 
             entity.MovementDriver.SetPosition(position);
 
@@ -115,8 +135,23 @@ namespace RPGFramework.Field
                 entity.MovementDriver.Face(along.normalized);
             }
 
-            m_Velocities[follower] = m_DeltaTime > 0f ? (position - before) / m_DeltaTime : Vector3.zero;
+            Vector3 moved = m_Dimension == FieldDimension.TwoD ? (Vector2)(position - before) : position - before;
+
+            m_Velocities[follower] = m_DeltaTime > 0f ? moved / m_DeltaTime : Vector3.zero;
             m_Placed[follower]     = true;
+        }
+
+        // Those at one height on the screen are drawn in whatever order Unity comes to them.
+        private Vector3 BehindTheLeader(int follower, Vector3 position)
+        {
+            Vector3 leader = m_Entities[m_LeaderId].Entity.transform.position;
+
+            if (m_Dimension != FieldDimension.TwoD || (Vector2)position != (Vector2)leader)
+            {
+                return position;
+            }
+
+            return position + Vector3.up * (BEHIND_THE_LEADER * (follower + 1));
         }
 
         void IFollowerParty.Walk(int follower, Vector3 to, bool running)

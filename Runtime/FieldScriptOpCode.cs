@@ -1495,6 +1495,10 @@ namespace RPGFramework.Field
         [Argument(1, "stopDistance", ArgumentType.Float, Description = "how far short of it to stop, so as not to walk into it")]
         MoveEntityToPartyMember = 0x054F,
 
+        [FieldOpCode("SET_ENTITY_DRAW_ORDER", ArgumentLayout.Sequential, Summary = "Draw this entity in front of what it would be behind, or behind what it would be in front of, until set back to 0. Those on one order are sorted by height on the screen", NeedsBody = true, TwoDOnly = true)]
+        [Argument(0, "order", ArgumentType.Int, Description = "0 as usual, sorted with everybody else; 15 over everything in the field, -15 behind its ground")]
+        SetEntityDrawOrder = 0x0550,
+
         // Screen and field effects (0x0600)
         [FieldOpCode("SUBTRACT_SCREEN_COLOUR", ArgumentLayout.Sequential, Summary = "Take a colour from the screen beneath the message windows, fading to it from the colour there now, kept until a fade or another colour")]
         [Argument(0, "red",     ArgumentType.Float, Description = "0 to 1, taken from each pixel's red: 1 takes it all")]
@@ -1522,6 +1526,12 @@ namespace RPGFramework.Field
         [Argument(0, "blocker",    ArgumentType.BlockerId, Description = "the id on a FieldBlocker in this field")]
         [Argument(1, "isBlocking", ArgumentType.Bool)]
         BlockerActivation = 0x0604,
+
+        [FieldOpCode("SET_LAYER_DRIFT", ArgumentLayout.Sequential, Summary = "Set how fast one of this field's layers moves by itself, from where it is now, until another; 0 0 stops it there", TwoDOnly = true)]
+        [Argument(0, "layer", ArgumentType.LayerId, Description = "the id on a FieldLayer in this field")]
+        [Argument(1, "x",     ArgumentType.Float,   Description = "how far across each second, to the right; less than 0 to the left")]
+        [Argument(2, "y",     ArgumentType.Float,   Description = "how far up each second; less than 0 down")]
+        SetLayerDrift = 0x0605,
 
         // Camera and screen movement (0x0700)
         [FieldOpCode("FADE_SCREEN", ArgumentLayout.Sequential, Summary = "Fade the screen beneath the message windows out or back in, kept until another fade or a colour")]

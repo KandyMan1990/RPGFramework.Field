@@ -26,6 +26,9 @@ namespace RPGFramework.Field
 
         internal Vector3 Target { get; }
 
+        /// <summary>The nearer the camera of the depths it leaves and lands at.</summary>
+        internal readonly float NearestDepth => math.min(m_Start.z, Target.z);
+
         internal readonly bool HasLanded => m_Elapsed >= m_Seconds;
 
         /// <summary>Where it is along the straight line.</summary>

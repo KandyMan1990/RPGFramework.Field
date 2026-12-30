@@ -179,17 +179,26 @@ namespace RPGFramework.Field.Editor
         private static Bounds Area2D(FieldEntities field)
         {
             TilemapRenderer[] tilemaps = field.GetComponentsInChildren<TilemapRenderer>(true);
+            Bounds            area     = new Bounds(field.transform.position, m_Area2D);
+            bool              found    = false;
 
-            if (tilemaps.Length == 0)
+            for (int i = 0; i < tilemaps.Length; i++)
             {
-                return new Bounds(field.transform.position, m_Area2D);
-            }
+                // A layer moves with the camera, so it says nothing of where the camera may go.
+                if (tilemaps[i].GetComponentInParent<FieldLayer>(true) != null)
+                {
+                    continue;
+                }
 
-            Bounds area = tilemaps[0].bounds;
-
-            for (int i = 1; i < tilemaps.Length; i++)
-            {
-                area.Encapsulate(tilemaps[i].bounds);
+                if (found)
+                {
+                    area.Encapsulate(tilemaps[i].bounds);
+                }
+                else
+                {
+                    area  = tilemaps[i].bounds;
+                    found = true;
+                }
             }
 
             // A tilemap's bounds are a cell deep; the field is flat.

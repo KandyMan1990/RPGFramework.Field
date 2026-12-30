@@ -117,7 +117,7 @@ namespace RPGFramework.Field
 
         private void Begin(IFollowerParty party)
         {
-            m_Trail.Lay(party.LeaderPosition);
+            m_Trail.Lay(party.LeaderPosition, party.Is2D);
 
             if (m_Walking.Length != party.Count)
             {

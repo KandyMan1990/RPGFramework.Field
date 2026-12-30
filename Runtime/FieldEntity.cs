@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using Unity.Mathematics;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace RPGFramework.Field
 {
@@ -48,6 +49,11 @@ namespace RPGFramework.Field
 
         private Vector3 m_VisibleRestPosition;
 
+        private SortingGroup m_SortingGroup;
+        private int          m_RestOrder;
+        private int          m_LevelOrder;
+        private int          m_ScriptOrder;
+
         private Quaternion m_HeadAnimated;
         private Quaternion m_HeadLeftAt;
 
@@ -61,6 +67,12 @@ namespace RPGFramework.Field
             if (m_VisibleObject != null)
             {
                 m_VisibleRestPosition = m_VisibleObject.transform.localPosition;
+            }
+
+            if (TryGetComponent(out m_SortingGroup))
+            {
+                m_RestOrder  = m_SortingGroup.sortingOrder;
+                m_LevelOrder = m_RestOrder;
             }
 
             Animator animator = GetComponentInChildren<Animator>(true);
@@ -187,6 +199,32 @@ namespace RPGFramework.Field
             Transform visible = m_VisibleObject.transform;
 
             visible.localPosition = m_VisibleRestPosition + visible.parent.InverseTransformVector(offset);
+        }
+
+        /// <summary>
+        /// How far in front of its usual order a 2D body is drawn, as one thing, whatever its height on the screen.
+        /// </summary>
+        internal void SetDrawOrder(int order)
+        {
+            m_ScriptOrder               = order;
+            m_SortingGroup.sortingOrder = m_LevelOrder + order;
+        }
+
+        /// <summary>
+        /// Draws a 2D body just behind the deck of the bridge it is under, or in its own order again for none. One with no
+        /// group has nothing to be drawn as one thing by, and is left as it is.
+        /// </summary>
+        internal void SetBridgeOver(FieldBridge bridge)
+        {
+            int order = bridge != null ? bridge.OrderBeneath : m_RestOrder;
+
+            if (order == m_LevelOrder || m_SortingGroup == null)
+            {
+                return;
+            }
+
+            m_LevelOrder                = order;
+            m_SortingGroup.sortingOrder = order + m_ScriptOrder;
         }
 
         /// <summary>

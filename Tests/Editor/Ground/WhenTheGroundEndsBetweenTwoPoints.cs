@@ -18,7 +18,7 @@ namespace RPGFramework.Field.Tests.Ground
             m_Field.Surface.Edge = 2f;
 
             m_Body      = m_Field.Character.GetComponent<Rigidbody>();
-            m_SightLine = new FieldSightLine(FieldDimension.ThreeD, null, m_Field.Ground, Array.Empty<FieldBlocker>(), Vector3.up);
+            m_SightLine = new FieldSightLine(FieldDimension.ThreeD, null, m_Field.Ground, null, Array.Empty<FieldBlocker>(), Vector3.up);
         }
 
         [TearDown]

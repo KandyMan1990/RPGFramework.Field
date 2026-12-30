@@ -47,6 +47,7 @@ namespace RPGFramework.Field.Editor
         public bool              TargetsBody   { get; }
         public bool              NeedsAnimator { get; }
         public bool              NeedsHead     { get; }
+        public bool              TwoDOnly      { get; }
         public string            Package       { get; }
 
         /// <summary>One of the game's own, from <c>0x8000</c> up, run by the handler the game added for it.</summary>
@@ -66,6 +67,7 @@ namespace RPGFramework.Field.Editor
             TargetsBody   = attribute.TargetsBody;
             NeedsAnimator = attribute.NeedsAnimator;
             NeedsHead     = attribute.NeedsHead;
+            TwoDOnly      = attribute.TwoDOnly;
             Package       = attribute.Package;
             Arguments     = arguments;
         }

@@ -93,7 +93,7 @@ namespace RPGFramework.Field.Editor
 
         /// <summary>
         /// Every opcode that can actually run, grouped the way the enum groups them, leaving out any that acts through a
-        /// package this project does not have, and in a 2D field the head's, which export refuses there.
+        /// package this project does not have, and any that export refuses in a field of this one's dimension.
         /// </summary>
         private void FillOpCodeMenu(DropdownMenu menu, List<FieldScriptBlock> target)
         {
@@ -115,7 +115,7 @@ namespace RPGFramework.Field.Editor
                     continue;
                 }
 
-                if (opCode.NeedsHead && m_Field.Dimension == FieldDimension.TwoD)
+                if (m_Field.Dimension == FieldDimension.TwoD ? opCode.NeedsHead : opCode.TwoDOnly)
                 {
                     continue;
                 }
@@ -688,6 +688,21 @@ namespace RPGFramework.Field.Editor
             return IdDropdown(block, argumentIndex, label, current, names, ids);
         }
 
+        private VisualElement LayerDropdown(FieldScriptBlock block, int argumentIndex, string label, string current)
+        {
+            FieldLayer[] layers = m_Field.GetComponentsInChildren<FieldLayer>(true);
+            string[]     names  = new string[layers.Length];
+            byte[]       ids    = new byte[layers.Length];
+
+            for (int i = 0; i < layers.Length; i++)
+            {
+                names[i] = layers[i].name;
+                ids[i]   = layers[i].Id;
+            }
+
+            return IdDropdown(block, argumentIndex, label, current, names, ids);
+        }
+
         private VisualElement CameraDropdown(FieldScriptBlock block, int argumentIndex, string label, string current)
         {
             FieldCamera[] cameras = m_Field.GetComponentsInChildren<FieldCamera>(true);
@@ -893,6 +908,9 @@ namespace RPGFramework.Field.Editor
 
                 case ArgumentType.CameraId:
                     return CameraDropdown(block, argumentIndex, label, current);
+
+                case ArgumentType.LayerId:
+                    return LayerDropdown(block, argumentIndex, label, current);
 
                 case ArgumentType.EventId when TryGetEventOwner(block, out FieldEntityRecord owner):
                     return IndexDropdown(block, argumentIndex, label, current, owner.Scripts.Count, i => DescribeScript(owner.Scripts[i], i));

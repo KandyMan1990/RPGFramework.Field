@@ -16,10 +16,12 @@ namespace RPGFramework.Field
         private RotationState m_RotationState;
         private ScriptedMove  m_ScriptedMove;
         private SpriteFacing  m_SpriteFacing;
+        private FieldBridges  m_Bridges;
 
-        public void Init(Transform entityTransform, float speed, FieldDimension dimension)
+        public void Init(Transform entityTransform, float speed, FieldDimension dimension, FieldBridges bridges)
         {
             m_Transform     = entityTransform;
+            m_Bridges       = bridges;
             m_Speed         = speed;
             m_RotationState = default;
             m_SpriteFacing  = dimension == FieldDimension.TwoD ? new SpriteFacing() : null;
@@ -53,7 +55,7 @@ namespace RPGFramework.Field
 
         void IMovementDriver.SetPosition(Vector3 position)
         {
-            m_Transform.position = position;
+            m_Transform.position = m_Bridges != null ? m_Bridges.Placed(position) : position;
         }
 
         void IMovementDriver.SetRotation(Quaternion rotation)
@@ -139,6 +141,8 @@ namespace RPGFramework.Field
                                  StopDistance = stopDistance,
                                  FaceTravel   = faceTravel
                              };
+
+            KeepOwnDepth();
         }
 
         void IMovementDriver.StopMove()
@@ -166,7 +170,7 @@ namespace RPGFramework.Field
 
             Vector3 direction = m_MoveInput.normalized;
 
-            m_Transform.position += direction * (m_Speed * deltaTime);
+            Move(direction * (m_Speed * deltaTime));
 
             FaceAlong(direction);
         }
@@ -175,7 +179,8 @@ namespace RPGFramework.Field
         {
             Vector3 motion = m_ScriptedMove.Motion(m_Transform.position, m_Speed * deltaTime);
 
-            m_Transform.position += motion;
+            Move(motion);
+            KeepOwnDepth();
 
             if (m_ScriptedMove.FaceTravel)
             {
@@ -186,6 +191,27 @@ namespace RPGFramework.Field
             if (m_ScriptedMove.HasArrived(m_Transform.position))
             {
                 m_ScriptedMove.Active = false;
+            }
+        }
+
+        private void Move(Vector3 motion)
+        {
+            Vector3 to = m_Transform.position + motion;
+
+            if (m_Bridges != null)
+            {
+                to.z = m_Bridges.DepthAfter(m_Transform.position, to);
+            }
+
+            m_Transform.position = to;
+        }
+
+        // In 2D a depth is the level a walk comes to by itself, never part of the way it goes.
+        private void KeepOwnDepth()
+        {
+            if (m_SpriteFacing != null)
+            {
+                m_ScriptedMove.Target.z = m_Transform.position.z;
             }
         }
 

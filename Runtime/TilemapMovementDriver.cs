@@ -34,16 +34,19 @@ namespace RPGFramework.Field
         private float                       m_Speed;
         private Vector3                     m_MoveInput;
         private Vector3                     m_Target;
+        private float                       m_TargetDepth;
         private bool                        m_Moving;
         private bool                        m_ScriptedStep;
         private ScriptedMove                m_ScriptedMove;
         private SpriteFacing                m_Facing;
+        private FieldBridges                m_Bridges;
 
-        public void Init(Transform entityTransform, Tilemap tilemap, IReadOnlyList<FieldBlocker> blockers, float speed)
+        public void Init(Transform entityTransform, Tilemap tilemap, IReadOnlyList<FieldBlocker> blockers, FieldBridges bridges, float speed)
         {
             m_Transform    = entityTransform;
             m_Tilemap      = tilemap;
             m_Blockers     = blockers;
+            m_Bridges      = bridges;
             m_OwnColliders = entityTransform.GetComponentsInChildren<Collider2D>(true);
             m_Speed        = speed;
             m_Facing       = new SpriteFacing();
@@ -74,7 +77,7 @@ namespace RPGFramework.Field
 
         void IMovementDriver.SetPosition(Vector3 position)
         {
-            m_Transform.position = position;
+            m_Transform.position = m_Bridges != null ? m_Bridges.Placed(position) : position;
         }
 
         void IMovementDriver.SetRotation(Quaternion rotation)
@@ -159,13 +162,13 @@ namespace RPGFramework.Field
                 return;
             }
 
-            Vector3Int cell   = m_Tilemap.WorldToCell(m_Transform.position);
+            Vector3Int cell   = CellAt(m_Transform.position);
             Vector3Int next   = cell + step;
             Vector3    target = m_Tilemap.GetCellCenterWorld(next);
 
             m_Facing.Face(target - m_Tilemap.GetCellCenterWorld(cell));
 
-            if (!CanEnter(next, target))
+            if (!CanEnter(next, ref target))
             {
                 return;
             }
@@ -181,20 +184,24 @@ namespace RPGFramework.Field
         {
             m_Pushed.Clear();
 
-            Vector3Int cell   = m_Tilemap.WorldToCell(m_Transform.position);
+            Vector3Int cell   = CellAt(m_Transform.position);
             Vector3    centre = m_Tilemap.GetCellCenterWorld(cell);
 
             // Between tiles, as a move kept across a battle can be: onto the tile it is in first.
-            if (m_Transform.position != centre)
+            if ((Vector2)m_Transform.position != (Vector2)centre)
             {
-                FaceScriptedStep(centre - m_Transform.position);
+                if (m_Bridges != null)
+                {
+                    centre.z = m_Bridges.DepthAfter(m_Transform.position, centre);
+                }
+
+                FaceScriptedStep((Vector2)(centre - m_Transform.position));
                 StartStep(centre, true);
 
                 return;
             }
 
-            Vector3Int goal = m_Tilemap.WorldToCell(m_ScriptedMove.Target);
-            goal.z = cell.z;
+            Vector3Int goal = CellAt(m_ScriptedMove.Target);
 
             float distance = (m_Tilemap.GetCellCenterWorld(goal) - centre).magnitude;
 
@@ -214,7 +221,7 @@ namespace RPGFramework.Field
 
             FaceScriptedStep(target - centre);
 
-            if (CanEnter(next, target))
+            if (CanEnter(next, ref target))
             {
                 StartStep(target, true);
             }
@@ -228,16 +235,40 @@ namespace RPGFramework.Field
             }
         }
 
+        // Between two levels a step is on the one nearer the camera, or whoever comes off a bridge would be drawn beneath it
+        // until they reached the next tile.
         private void StartStep(Vector3 target, bool scripted)
         {
-            m_Target       = target;
+            Vector3 position = m_Transform.position;
+
+            position.z           = math.min(position.z, target.z);
+            m_Transform.position = position;
+
+            m_Target       = new Vector3(target.x, target.y, position.z);
+            m_TargetDepth  = target.z;
             m_Moving       = true;
             m_ScriptedStep = scripted;
         }
 
-        private bool CanEnter(Vector3Int cell, Vector3 centre)
+        // The tilemap is asked at its own depth, wherever the point is.
+        private Vector3Int CellAt(Vector3 position)
         {
-            if (!m_Tilemap.HasTile(cell))
+            position.z = m_Tilemap.transform.position.z;
+
+            return m_Tilemap.WorldToCell(position);
+        }
+
+        /// <summary>Whether a tile can be stepped onto, its centre given the depth it is stood on at.</summary>
+        private bool CanEnter(Vector3Int cell, ref Vector3 centre)
+        {
+            if (m_Bridges != null)
+            {
+                if (!m_Bridges.TryStep(m_Transform.position, centre, m_Tilemap, out centre.z))
+                {
+                    return false;
+                }
+            }
+            else if (!m_Tilemap.HasTile(cell))
             {
                 return false;
             }
@@ -268,7 +299,8 @@ namespace RPGFramework.Field
             {
                 Collider2D other = m_Overlaps[i];
 
-                if (other.gameObject == m_Tilemap.gameObject || System.Array.IndexOf(m_OwnColliders, other) >= 0)
+                if (other.gameObject == m_Tilemap.gameObject || System.Array.IndexOf(m_OwnColliders, other) >= 0 ||
+                    (m_Bridges != null && !m_Bridges.IsInTheWay(other, m_Transform.position, centre)))
                 {
                     continue;
                 }
@@ -349,7 +381,7 @@ namespace RPGFramework.Field
                 return 0f;
             }
 
-            m_Transform.position = m_Target;
+            m_Transform.position = new Vector3(m_Target.x, m_Target.y, m_TargetDepth);
             m_Moving             = false;
 
             if (m_ScriptedMove.Active)

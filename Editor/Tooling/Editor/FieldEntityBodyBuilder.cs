@@ -57,6 +57,12 @@ namespace RPGFramework.Field.Editor
 
             FieldEntity entity = bodyObject.AddComponent<FieldEntity>();
 
+            // On the body rather than its visuals, which a hop moves: whoever hops is still drawn where they stand.
+            if (dimension == FieldDimension.TwoD)
+            {
+                bodyObject.AddComponent<SortingGroup>().sortingOrder = FieldDrawOrders.CHARACTERS;
+            }
+
             if (visuals != null)
             {
                 GameObject instance = (GameObject)PrefabUtility.InstantiatePrefab(visuals, bodyObject.transform);
@@ -96,6 +102,12 @@ namespace RPGFramework.Field.Editor
                 case FieldBodyPreset.SavePoint:
                     AddTrigger(bodyObject, dimension);
                     break;
+            }
+
+            // The player going up onto a bridge or down from one inside a zone is still in it, and the view should not cut.
+            if (preset == FieldBodyPreset.CameraZone)
+            {
+                bodyObject.GetComponentInChildren<FieldCollisionTrigger>().SetEveryLevel(true);
             }
 
             return entity;
@@ -484,6 +496,7 @@ namespace RPGFramework.Field.Editor
             GameObject grid   = new GameObject("Grid", typeof(Grid));
             GameObject ground = new GameObject("Walkable Tilemap", typeof(Tilemap), typeof(TilemapRenderer), typeof(WalkableTilemap));
             ground.transform.SetParent(grid.transform, false);
+            ground.GetComponent<TilemapRenderer>().sortingOrder = FieldDrawOrders.GROUND;
 
             Place(grid, context, field, "Create Walkable Tilemap");
 
@@ -492,7 +505,7 @@ namespace RPGFramework.Field.Editor
 
         /// <summary>Only a 2D field is walked tile by tile.</summary>
         [MenuItem(MENU + "Walkable Tilemap", true)]
-        private static bool IsIn2DField()
+        internal static bool IsIn2DField()
         {
             FieldEntities field = FindField(Selection.activeGameObject);
 

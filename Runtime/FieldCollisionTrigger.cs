@@ -9,10 +9,17 @@ namespace RPGFramework.Field
         internal event Action<int, int> OnGatewayEntered;
         internal event Action<int, int> OnLeft;
 
-        private FieldEntity m_Entity;
-        private bool        m_IsActive;
-        private bool        m_IsEntityShown;
-        private int         m_PlayerEntityId;
+        [SerializeField]
+        [Tooltip("In a 2D field with a bridge, whether the player is noticed on every level, over the bridge and under it. Unticked, only on this trigger's own")]
+        private bool m_EveryLevel;
+
+        private FieldEntity  m_Entity;
+        private FieldBridges m_Bridges;
+        private FieldEntity  m_PlayerInside;
+        private bool         m_PlayerOnLevel;
+        private bool         m_IsActive;
+        private bool         m_IsEntityShown;
+        private int          m_PlayerEntityId;
 
 #if UNITY_EDITOR
         internal bool IsListening => m_IsActive && m_IsEntityShown;
@@ -21,6 +28,9 @@ namespace RPGFramework.Field
         private void Awake()
         {
             m_Entity         = GetComponentInParent<FieldEntity>();
+            m_Bridges        = null;
+            m_PlayerInside   = null;
+            m_PlayerOnLevel  = false;
             m_IsActive       = true;
             m_IsEntityShown  = true;
             m_PlayerEntityId = FieldEntity.NO_ENTITY;
@@ -46,7 +56,82 @@ namespace RPGFramework.Field
             Leave(other);
         }
 
+        /// <summary>Says which bridges the field has, so only the player on this trigger's own level is noticed.</summary>
+        internal void SetBridges(FieldBridges bridges)
+        {
+            m_Bridges = m_EveryLevel ? null : bridges;
+        }
+
+        /// <summary>
+        /// Enters or leaves for a player who went up or down while inside, as the physics engine, seeing only across the
+        /// field, says nothing then.
+        /// </summary>
+        internal void CheckLevel()
+        {
+            if (m_PlayerInside == null)
+            {
+                return;
+            }
+
+            bool onLevel = IsOnLevel(m_PlayerInside);
+
+            if (onLevel == m_PlayerOnLevel)
+            {
+                return;
+            }
+
+            m_PlayerOnLevel = onLevel;
+
+            if (onLevel)
+            {
+                RaiseEntered(m_PlayerInside);
+            }
+            else
+            {
+                RaiseLeft(m_PlayerInside);
+            }
+        }
+
         private void Enter(Component other)
+        {
+            if (m_Bridges != null && TryGetPlayer(other, out FieldEntity player))
+            {
+                m_PlayerInside  = player;
+                m_PlayerOnLevel = IsOnLevel(player);
+
+                if (!m_PlayerOnLevel)
+                {
+                    return;
+                }
+            }
+
+            RaiseEntered(other);
+        }
+
+        private void Leave(Component other)
+        {
+            if (m_Bridges != null && TryGetPlayer(other, out _))
+            {
+                bool left = m_PlayerOnLevel;
+
+                m_PlayerInside  = null;
+                m_PlayerOnLevel = false;
+
+                if (!left)
+                {
+                    return;
+                }
+            }
+
+            RaiseLeft(other);
+        }
+
+        private bool IsOnLevel(FieldEntity player)
+        {
+            return m_Bridges.Meet(player.transform.position, m_Entity.transform.position);
+        }
+
+        private void RaiseEntered(Component other)
         {
             if (TryGetPlayerScript(other, FieldScriptType.OnEnter, out int eventId))
             {
@@ -59,7 +144,7 @@ namespace RPGFramework.Field
             }
         }
 
-        private void Leave(Component other)
+        private void RaiseLeft(Component other)
         {
             if (TryGetPlayerScript(other, FieldScriptType.OnLeave, out int eventId))
             {
@@ -76,16 +161,14 @@ namespace RPGFramework.Field
                 return false;
             }
 
-            FieldEntity entity = other.GetComponentInParent<FieldEntity>();
+            return TryGetPlayer(other, out _) && m_Entity.TryGetScriptIndex(scriptType, out eventId);
+        }
 
-            if (entity == null || entity.EntityId != m_PlayerEntityId)
-            {
-                return false;
-            }
+        private bool TryGetPlayer(Component other, out FieldEntity player)
+        {
+            player = other.GetComponentInParent<FieldEntity>();
 
-            bool found = m_Entity.TryGetScriptIndex(scriptType, out eventId);
-
-            return found;
+            return player != null && player.EntityId == m_PlayerEntityId;
         }
 
         internal void SetActive(bool active)
@@ -102,5 +185,14 @@ namespace RPGFramework.Field
         {
             m_PlayerEntityId = entityId;
         }
+
+#if UNITY_EDITOR
+        internal bool EveryLevel => m_EveryLevel;
+
+        internal void SetEveryLevel(bool everyLevel)
+        {
+            m_EveryLevel = everyLevel;
+        }
+#endif
     }
 }

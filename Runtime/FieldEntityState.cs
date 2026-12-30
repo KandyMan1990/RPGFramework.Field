@@ -26,7 +26,8 @@ namespace RPGFramework.Field
         DrawOffset             = 1 << 14,
         Jump                   = 1 << 15,
         Climb                  = 1 << 16,
-        Head                   = 1 << 17
+        Head                   = 1 << 17,
+        DrawOrder              = 1 << 18
     }
 
     /// <summary>Whether a party member's entity follows the leader when it plays a slot behind it.</summary>
@@ -56,6 +57,7 @@ namespace RPGFramework.Field
         internal bool              CollisionTriggerActive;
         internal bool              InField;
         internal DrawOffset        DrawOffset;
+        internal int               DrawOrder;
         internal ScriptedJump      Jump;
         internal LadderClimb       Climb;
         internal HeadLook          Head;
@@ -88,6 +90,12 @@ namespace RPGFramework.Field
             DrawOffset.MoveTo(offset, seconds, easing);
 
             Set |= FieldEntityValues.DrawOffset;
+        }
+
+        internal void SetDrawOrder(int order)
+        {
+            DrawOrder =  order;
+            Set       |= FieldEntityValues.DrawOrder;
         }
 
         internal void StartJump(ScriptedJump jump)
@@ -231,6 +239,14 @@ namespace RPGFramework.Field
         internal byte EffectId;
         internal bool Set;
         internal bool Active;
+    }
+
+    /// <summary>How fast a layer moves by itself and how far it has gone, kept so it goes on from there on a return.</summary>
+    internal struct FieldLayerState
+    {
+        internal byte    LayerId;
+        internal Vector2 Drift;
+        internal Vector2 Drifted;
     }
 
     internal struct FieldBlockerState

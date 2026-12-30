@@ -31,7 +31,7 @@ namespace RPGFramework.Field.Tests.Movement
             capsule.radius = 0.5f;
             capsule.center = Vector3.up;
 
-            Driver = MovementDriverFactory.Create(character, SPEED, null, FieldDimension.ThreeD, null, null);
+            Driver = MovementDriverFactory.Create(character, SPEED, null, FieldDimension.ThreeD, null, null, null);
         }
 
         internal IMovementDriver Driver   { get; }

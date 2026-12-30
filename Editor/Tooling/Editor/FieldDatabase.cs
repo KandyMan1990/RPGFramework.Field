@@ -45,7 +45,7 @@ namespace RPGFramework.Field.Editor
         };
 
         // Where a ladder's last point starts in its line: after the opcode, the direction and two points.
-        private const int LADDER_FINISH_PART = 8;
+        internal const int LADDER_FINISH_PART = 8;
 
         private readonly string m_AssetBundlesPath;
 
@@ -235,6 +235,7 @@ namespace RPGFramework.Field.Editor
                 HashSet<int>         blockerIds       = new HashSet<int>();
                 HashSet<int>         cameraIds        = new HashSet<int>();
                 HashSet<int>         effectIds        = new HashSet<int>();
+                HashSet<int>         layerIds         = new HashSet<int>();
                 DialogueChannelUse   dialogueChannels = new DialogueChannelUse();
                 DialogueMarkUse      dialogueMarks    = new DialogueMarkUse(marks);
                 FieldSaveUse         saves            = new FieldSaveUse();
@@ -256,6 +257,8 @@ namespace RPGFramework.Field.Editor
                 }
 
                 ValidateTileField(prefab, fieldEntities, problems);
+                FieldBridgeCheck.Validate(prefab, fieldEntities, problems);
+                FieldLayerCheck.Validate(prefab, fieldEntities.Dimension, layerIds, problems);
                 FieldGroundCheck.Validate(prefab, fieldEntities, surfaceBakers, problems);
                 ValidateCamera(prefab, cameraIds, problems);
                 ValidateScrolls(prefab, fieldEntities, problems);
@@ -279,7 +282,7 @@ namespace RPGFramework.Field.Editor
                 {
                     FieldEntityRecord fieldEntityRecord = fieldEntityRecords[j];
 
-                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, dialogueChannels, dialogueMarks, saves, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
+                    ValidateEntity(prefab, fieldEntities.Dimension, fieldEntityRecord, entityIds, bodies, scriptCounts, withBodies, blockerIds, cameraIds, effectIds, layerIds, dialogueChannels, dialogueMarks, saves, audioNames, actionNames, encounterNames, arenaNames, namedCharacters, problems);
                 }
 
                 ValidateDialogueKeys(prefab, m_Fields[i].LocalisationSheets, fieldEntities, localisationKeys, keysShown, problems);
@@ -507,6 +510,7 @@ namespace RPGFramework.Field.Editor
                                     HashSet<int>         blockerIds,
                                     HashSet<int>         cameraIds,
                                     HashSet<int>         effectIds,
+                                    HashSet<int>         layerIds,
                                     DialogueChannelUse   dialogueChannels,
                                     DialogueMarkUse      dialogueMarks,
                                     FieldSaveUse         saves,
@@ -590,6 +594,7 @@ namespace RPGFramework.Field.Editor
                 ValidateIdTargets(ArgumentType.BlockerId, blockerIds, "blocker", nameof(FieldBlocker), scriptDescription, lines, problems);
                 ValidateIdTargets(ArgumentType.CameraId, cameraIds, "camera", nameof(FieldCamera), scriptDescription, lines, problems);
                 ValidateIdTargets(ArgumentType.EffectId, effectIds, "effect", nameof(FieldEffect), scriptDescription, lines, problems);
+                ValidateIdTargets(ArgumentType.LayerId, layerIds, "layer", nameof(FieldLayer), scriptDescription, lines, problems);
                 ValidateAnimationOpcodes(body, scriptDescription, lines, problems);
                 ValidateHeadOpcodes(dimension, body, scriptDescription, lines, problems);
                 ValidateAudioNames(audioNames, scriptDescription, lines, problems);
@@ -599,6 +604,8 @@ namespace RPGFramework.Field.Editor
                 ValidateScriptRequests(fieldEntityRecord, scriptCounts, scriptDescription, lines, problems);
                 ValidateTriggerSwitches(body, scriptDescription, lines, problems);
                 ValidateDrawOffsets(body, scriptDescription, lines, problems);
+                ValidateTwoDOnly(dimension, scriptDescription, lines, problems);
+                FieldDrawingCheck.ValidateDrawOrders(dimension, body, scriptDescription, lines, problems);
                 ValidateMapJumps(scriptDescription, lines, problems);
                 ValidateGatewayScript(script.Type, scriptDescription, lines, problems);
                 FieldOpenedMenuNames.Read(lines, null, namedCharacters);
@@ -955,7 +962,8 @@ namespace RPGFramework.Field.Editor
 
             try
             {
-                Tilemap walkable = field.GetComponentInChildren<WalkableTilemap>(true).GetComponent<Tilemap>();
+                Tilemap       walkable = field.GetComponentInChildren<WalkableTilemap>(true).GetComponent<Tilemap>();
+                FieldBridge[] bridges  = field.GetComponentsInChildren<FieldBridge>(true);
 
                 SpawnPoint[] spawnPoints = field.GetComponentsInChildren<SpawnPoint>(true);
 
@@ -992,7 +1000,7 @@ namespace RPGFramework.Field.Editor
                         string   scriptDescription = $"{prefab.name} / '{fieldEntityRecord.Name}' script [{j}] ({script.Type})";
                         string[] lines             = (script.Text ?? string.Empty).Split('\n');
 
-                        ValidateMoveTargets(walkable, scriptDescription, lines, problems);
+                        ValidateMoveTargets(walkable, bridges, scriptDescription, lines, problems);
                     }
                 }
             }
@@ -1007,7 +1015,7 @@ namespace RPGFramework.Field.Editor
         /// written off a centre would end somewhere else, and one where there is no tile could never be reached. A point
         /// worked out while playing is only known then.
         /// </summary>
-        internal static void ValidateMoveTargets(Tilemap walkable, string scriptDescription, string[] lines, List<string> problems)
+        internal static void ValidateMoveTargets(Tilemap walkable, FieldBridge[] bridges, string scriptDescription, string[] lines, List<string> problems)
         {
             for (int i = 0; i < lines.Length; i++)
             {
@@ -1026,7 +1034,7 @@ namespace RPGFramework.Field.Editor
                     continue;
                 }
 
-                switch (PlaceOnTile(walkable, point, out Vector3 centre))
+                switch (PlaceOnTile(walkable, point, FieldBridgeCheck.HasDeckAt(bridges, point), out Vector3 centre))
                 {
                     case TilePlace.NoTile:
                         problems.Add($"{scriptDescription} uses {parts[0]} to {ScriptPoint(point)}, where '{walkable.name}' has no tile, so the entity could never get there. Send it to a tile's centre");
@@ -1163,7 +1171,10 @@ namespace RPGFramework.Field.Editor
 
         private static void ValidateOnTile(Tilemap walkable, Vector3 position, string name, List<string> problems)
         {
-            switch (PlaceOnTile(walkable, position, out Vector3 centre))
+            // Whether there is a deck under somebody up on a bridge is the bridges' own check.
+            bool isOnBridge = !FieldBridges.IsSameLevel(position.z, FieldBridges.GROUND);
+
+            switch (PlaceOnTile(walkable, position, isOnBridge, out Vector3 centre))
             {
                 case TilePlace.NoTile:
                     problems.Add($"{name} stands where '{walkable.name}' has no tile, so it could never step from there. Move it onto a tile");
@@ -1175,15 +1186,18 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// Where a point lies on a tile field, judged across the grid's plane, as a step moves only across it.
+        /// Where a point lies on a tile field, judged across the grid's plane, as a step moves only across it. A bridge's deck
+        /// is somewhere to stand where the ground has no tile.
         /// </summary>
-        private static TilePlace PlaceOnTile(Tilemap walkable, Vector3 position, out Vector3 centre)
+        private static TilePlace PlaceOnTile(Tilemap walkable, Vector3 position, bool isOnDeck, out Vector3 centre)
         {
+            position.z = walkable.transform.position.z;
+
             Vector3Int cell = walkable.WorldToCell(position);
 
             centre = walkable.GetCellCenterWorld(cell);
 
-            if (!walkable.HasTile(cell))
+            if (!isOnDeck && !walkable.HasTile(cell))
             {
                 return TilePlace.NoTile;
             }
@@ -1559,6 +1573,25 @@ namespace RPGFramework.Field.Editor
                 problems.Add(twoD
                                  ? $"{scriptDescription} uses {parts[0]}, which turns a 3D body's head. A 2D field shows where someone looks by their facing: use SET_DIRECTION_TO_FACE_ENTITY or TURN_TO_ENTITY_AND_WAIT"
                                  : $"{scriptDescription} uses {parts[0]}, but the entity's body has no head to turn. Give a generic rig's body its head bone on its Field Entity, or move the opcode to an entity that has one");
+            }
+        }
+
+        /// <summary>An opcode for what only a 2D field has, in a 3D one.</summary>
+        internal static void ValidateTwoDOnly(FieldDimension dimension, string scriptDescription, string[] lines, List<string> problems)
+        {
+            if (dimension == FieldDimension.TwoD)
+            {
+                return;
+            }
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string name = FieldScriptLine.Split(lines[i])[0];
+
+                if (FieldOpCodeCatalogue.Project.TryGet(name, out FieldOpCodeInfo opCode) && opCode.TwoDOnly)
+                {
+                    problems.Add($"{scriptDescription} uses {name}, which only a 2D field has a use for: in a 3D one, how near something is to the camera says how it is drawn");
+                }
             }
         }
 
@@ -2163,6 +2196,14 @@ namespace RPGFramework.Field.Editor
             return false;
         }
 
+        private static void LogWarnings(string[] warnings)
+        {
+            for (int i = 0; i < warnings.Length; i++)
+            {
+                Debug.LogWarning(warnings[i]);
+            }
+        }
+
         /// <summary>
         /// Checks every field and builds for a platform the bundles that changed since they were last built, or are missing
         /// (<see cref="BuiltFieldBundles" />), or every one when asked to rebuild them all: each field's, and each shared
@@ -2179,6 +2220,8 @@ namespace RPGFramework.Field.Editor
             {
                 return problems;
             }
+
+            LogWarnings(FieldDrawingCheck.Warnings(m_Fields));
 
             GameObject[] prefabs = new GameObject[count];
 

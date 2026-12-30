@@ -16,13 +16,16 @@ namespace RPGFramework.Field
 
         private readonly List<Vector3> m_Points;
         private readonly float         m_Keep;
+        private readonly bool          m_Is2D;
         private          float         m_Behind;
 
         /// <param name="keep">How far back along the path the follower stands.</param>
-        internal FollowerPath(float keep)
+        /// <param name="is2D">Whether the leader walks a 2D field.</param>
+        internal FollowerPath(float keep, bool is2D)
         {
             m_Points = new List<Vector3>();
             m_Keep   = keep;
+            m_Is2D   = is2D;
             m_Behind = keep;
         }
 
@@ -35,7 +38,7 @@ namespace RPGFramework.Field
             m_Points.Clear();
             m_Points.Add(from);
 
-            m_Behind = math.max(m_Keep, Vector3.Distance(from, leader));
+            m_Behind = math.max(m_Keep, FollowerDistance.Between(from, leader, m_Is2D));
 
             if ((leader - from).sqrMagnitude > SPACING * SPACING)
             {
@@ -51,7 +54,7 @@ namespace RPGFramework.Field
                 return;
             }
 
-            m_Behind = math.max(m_Keep, m_Behind - Vector3.Distance(leader, m_Points[m_Points.Count - 1]));
+            m_Behind = math.max(m_Keep, m_Behind - FollowerDistance.Between(leader, m_Points[m_Points.Count - 1], m_Is2D));
 
             m_Points.Add(leader);
 
@@ -59,7 +62,7 @@ namespace RPGFramework.Field
 
             for (int i = m_Points.Count - 1; i > 0; i--)
             {
-                length += Vector3.Distance(m_Points[i], m_Points[i - 1]);
+                length += FollowerDistance.Between(m_Points[i], m_Points[i - 1], m_Is2D);
 
                 if (length > m_Behind && i > 1)
                 {
@@ -79,7 +82,7 @@ namespace RPGFramework.Field
 
             for (int i = m_Points.Count - 1; i >= 0; i--)
             {
-                float step = Vector3.Distance(ahead, m_Points[i]);
+                float step = FollowerDistance.Between(ahead, m_Points[i], m_Is2D);
 
                 if (step >= distance)
                 {

@@ -22,7 +22,7 @@ namespace RPGFramework.Field
 
         void IFollowerDriver.Reset(IFollowerParty party)
         {
-            Resize(party.Count);
+            Begin(party);
 
             for (int i = 0; i < m_Paths.Length; i++)
             {
@@ -33,7 +33,7 @@ namespace RPGFramework.Field
 
         void IFollowerDriver.Gather(IFollowerParty party)
         {
-            Resize(party.Count);
+            Begin(party);
 
             for (int i = 0; i < m_Paths.Length; i++)
             {
@@ -61,18 +61,13 @@ namespace RPGFramework.Field
             }
         }
 
-        private void Resize(int count)
+        private void Begin(IFollowerParty party)
         {
-            if (m_Paths.Length == count)
-            {
-                return;
-            }
+            m_Paths = new FollowerPath[party.Count];
 
-            m_Paths = new FollowerPath[count];
-
-            for (int i = 0; i < count; i++)
+            for (int i = 0; i < m_Paths.Length; i++)
             {
-                m_Paths[i] = new FollowerPath(m_Gap * (i + 1));
+                m_Paths[i] = new FollowerPath(m_Gap * (i + 1), party.Is2D);
             }
         }
     }

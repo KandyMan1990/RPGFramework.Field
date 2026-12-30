@@ -15,7 +15,7 @@ namespace RPGFramework.Field.Tests.Vm.Requests
         public void SetUp()
         {
             m_Field   = new TestField();
-            m_Context = new FieldContext(m_Field.Vm, new FieldEntityRuntime[0], new byte[0], new byte[0], 0);
+            m_Context = new FieldContext(m_Field.Vm, new FieldEntityRuntime[0], new byte[0], new byte[0], new FieldLayerState[0], 0);
 
             m_Field.Vm.RequestSetRunningEnabled += m_Context.SetRunningEnabled;
         }

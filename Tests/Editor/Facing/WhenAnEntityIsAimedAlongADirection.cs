@@ -52,7 +52,7 @@ namespace RPGFramework.Field.Tests.Facing
 
         private void AssertFaces(FieldDimension dimension, Vector3 direction)
         {
-            IMovementDriver driver = MovementDriverFactory.Create(m_Body, 1f, Array.Empty<FieldBlocker>(), dimension, null, null);
+            IMovementDriver driver = MovementDriverFactory.Create(m_Body, 1f, Array.Empty<FieldBlocker>(), dimension, null, null, null);
 
             driver.SetRotation(driver.RotationAlong(direction));
 

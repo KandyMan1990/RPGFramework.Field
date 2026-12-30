@@ -12,7 +12,7 @@ namespace RPGFramework.Field.Tests.Followers
         [SetUp]
         public void SetUp()
         {
-            m_Path   = new FollowerPath(4f);
+            m_Path   = new FollowerPath(4f, false);
             m_Leader = Vector3.zero;
 
             m_Path.Lay(m_Leader, m_Leader);

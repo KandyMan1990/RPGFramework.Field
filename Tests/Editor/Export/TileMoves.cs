@@ -19,7 +19,7 @@ namespace RPGFramework.Field.Tests.Export
             {
                 List<string> problems = new List<string>();
 
-                FieldDatabase.ValidateMoveTargets(field.Tilemap, "script", lines, problems);
+                FieldDatabase.ValidateMoveTargets(field.Tilemap, System.Array.Empty<FieldBridge>(), "script", lines, problems);
 
                 return problems;
             }

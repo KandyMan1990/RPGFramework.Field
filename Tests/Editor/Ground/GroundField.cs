@@ -21,7 +21,7 @@ namespace RPGFramework.Field.Tests.Ground
 
             AddBody(Character).gameObject.AddComponent<Rigidbody>().isKinematic = true;
 
-            Driver = MovementDriverFactory.Create(Character, speed, null, FieldDimension.ThreeD, null, Ground);
+            Driver = MovementDriverFactory.Create(Character, speed, null, FieldDimension.ThreeD, null, Ground, null);
         }
 
         internal FakeWalkableSurface Surface   { get; }

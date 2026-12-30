@@ -90,7 +90,9 @@ namespace RPGFramework.Field
         internal Func<int, int, bool>                          IsEntityInRange;
         internal event Action<int, Vector3, float, Easing>     RequestSetEntityDrawOffset;
         internal Func<int, bool>                               IsEntityDrawOffsetMoving;
+        internal event Action<int, int>                        RequestSetEntityDrawOrder;
         internal event Action<byte, bool>                      RequestSetEffectActive;
+        internal event Action<byte, Vector2>                   RequestSetLayerDrift;
         internal event Action<float, float, float, float>      RequestShakeScreen;
         internal event Action                                  RequestStopScreenShake;
         internal event Action<float, float, float>             RequestSetVibration;
@@ -527,6 +529,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.HeadLookForwardAndWait, HeadLookForwardAndWaitOpcodeHandler },
                        { FieldScriptOpCode.HeadLookAtPartyMemberAndWait, HeadLookAtPartyMemberAndWaitOpcodeHandler },
                        { FieldScriptOpCode.MoveEntityToPartyMember, MoveEntityToPartyMemberOpcodeHandler },
+                       { FieldScriptOpCode.SetEntityDrawOrder, SetEntityDrawOrderOpcodeHandler },
 
                        // Screen and field effects
                        { FieldScriptOpCode.SubtractiveScreenFade, ctx => ScreenColourOpcodeHandler(ctx, false) },
@@ -534,6 +537,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.WaitForScreenColour, WaitForScreenColourOpcodeHandler },
                        { FieldScriptOpCode.EffectActivation, EffectActivationOpcodeHandler },
                        { FieldScriptOpCode.BlockerActivation, BlockerActivationOpcodeHandler },
+                       { FieldScriptOpCode.SetLayerDrift, SetLayerDriftOpcodeHandler },
 
                        // Camera and screen movement
                        { FieldScriptOpCode.FadeScreen, FadeScreenOpcodeHandler },
@@ -2787,6 +2791,16 @@ namespace RPGFramework.Field
             MoveEntityToEntity(ctx, MoveStyle.Walk, false, true);
         }
 
+        /// <summary>
+        /// Draw this entity in front of or behind what its height on the screen would have it, until set back to 0.
+        /// </summary>
+        private void SetEntityDrawOrderOpcodeHandler(FieldScriptContext ctx)
+        {
+            int order = ctx.ReadInt();
+
+            RequestSetEntityDrawOrder?.Invoke(ctx.EntityId, order);
+        }
+
         private void RequestDrawOffset(FieldScriptContext ctx)
         {
             Vector3 offset  = ReadPoint(ctx);
@@ -2845,6 +2859,18 @@ namespace RPGFramework.Field
             byte blocker    = ctx.ReadByte();
             bool isBlocking = ctx.ReadBool();
             RequestSetBlockerActive?.Invoke(blocker, isBlocking);
+        }
+
+        /// <summary>
+        /// Set how fast one of the field's layers moves by itself.
+        /// </summary>
+        private void SetLayerDriftOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte  layer = ctx.ReadByte();
+            float x     = ctx.ReadFloat();
+            float y     = ctx.ReadFloat();
+
+            RequestSetLayerDrift?.Invoke(layer, new Vector2(x, y));
         }
 
         /// <summary>

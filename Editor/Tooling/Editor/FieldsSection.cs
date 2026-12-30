@@ -68,6 +68,7 @@ namespace RPGFramework.Field.Editor
         private string        m_CurrentlyOpenPrefabPath;
         private FieldEntities m_OpenFieldEntities;
         private VisualElement m_Root;
+        private HelpBox       m_SortingNotice;
         private bool          m_HasUnsavedChanges;
 
         string IGameDataSection.Tab => GameDataTabs.FIELDS;
@@ -114,6 +115,28 @@ namespace RPGFramework.Field.Editor
 
             layout.CloneTree(m_Root);
             InitWindow();
+
+            m_SortingNotice = new HelpBox(string.Empty, HelpBoxMessageType.Warning) { buttonText = "Sort By Height" };
+            m_SortingNotice.onButtonClicked += SortByHeight;
+
+            m_Root.Insert(0, m_SortingNotice);
+            RefreshSortingNotice();
+        }
+
+        private void SortByHeight()
+        {
+            HeightSorting.Sort(HeightSorting.FindUnsorted());
+
+            RefreshSortingNotice();
+        }
+
+        /// <summary>Shown while the project has a 2D field and a renderer that does not sort by height.</summary>
+        private void RefreshSortingNotice()
+        {
+            bool unsorted = FieldDrawingCheck.TryDescribeUnsorted(HeightSorting.FindUnsorted(), out string description) && FieldDrawingCheck.Has2DField(m_FieldDesignerData.Fields);
+
+            m_SortingNotice.text = description;
+            SetElementVisible(m_SortingNotice, unsorted);
         }
 
         void IGameDataSectionChanges.SaveChanges()
@@ -281,6 +304,8 @@ namespace RPGFramework.Field.Editor
 
             m_FieldsContainerListView.RefreshItems();
             m_FieldsContainerListView.SetSelection(m_FieldDesignerData.Fields.Count - 1);
+
+            RefreshSortingNotice();
         }
 
         private string NewFieldName()

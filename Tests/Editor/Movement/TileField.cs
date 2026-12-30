@@ -43,7 +43,7 @@ namespace RPGFramework.Field.Tests.Movement
             Character.AddComponent<BoxCollider2D>().size   = new Vector2(1f, 0.5f);
 
             TilemapMovementDriver driver = Character.AddComponent<TilemapMovementDriver>();
-            driver.Init(Character.transform, m_Tilemap, m_Blockers, 1f);
+            driver.Init(Character.transform, m_Tilemap, m_Blockers, null, 1f);
             Driver = driver;
         }
 

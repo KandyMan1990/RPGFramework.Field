@@ -94,6 +94,9 @@ namespace RPGFramework.Field
         /// <summary>Whether it is on the rungs, as opposed to getting on or off.</summary>
         internal readonly bool IsClimbing => m_Part == Part.Climbing;
 
+        /// <summary>The nearer the camera of the depths it begins and ends at.</summary>
+        internal readonly float NearestDepth => math.min(m_Start.z, m_Finish.z);
+
         /// <summary>How far through a cycle of the climb animation it has got, 0 to 1.</summary>
         internal readonly float Cycle => m_Cycle;
 

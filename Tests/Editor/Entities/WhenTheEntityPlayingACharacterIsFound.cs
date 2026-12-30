@@ -25,7 +25,7 @@ namespace RPGFramework.Field.Tests.Entities
                 new FieldEntityRuntime(4, new[] { 103 }, new byte[1])
             };
 
-            m_Context = new FieldContext(new TestField().Vm, entities, new byte[0], new byte[0], 0);
+            m_Context = new FieldContext(new TestField().Vm, entities, new byte[0], new byte[0], new FieldLayerState[0], 0);
 
             m_Context.EntityState(1).Character = FIRST;
             m_Context.EntityState(1).SetInField(false);

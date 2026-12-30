@@ -29,7 +29,7 @@ namespace RPGFramework.Field.Tests.Movement
                 AddBody();
             }
 
-            Driver = MovementDriverFactory.Create(Character, speed, null, dimension, null, null);
+            Driver = MovementDriverFactory.Create(Character, speed, null, dimension, null, null, null);
         }
 
         internal GameObject      Character { get; }

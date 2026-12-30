@@ -212,6 +212,11 @@ namespace RPGFramework.Field
         /// </summary>
         CameraId,
 
+        /// <summary>
+        /// A layer in this field, encoded as the id on its <c>FieldLayer</c> component.
+        /// </summary>
+        LayerId,
+
         /// <summary>A localisation key, authored as text and encoded as its 64-bit hash.</summary>
         LocalisationKey,
 
@@ -330,6 +335,12 @@ namespace RPGFramework.Field
         public bool NeedsHead { get; set; }
 
         /// <summary>
+        /// True when the opcode does something only a 2D field has, such as an order to be drawn in. Export refuses one in a
+        /// 3D field, and the block editor offers none there.
+        /// </summary>
+        public bool TwoDOnly { get; set; }
+
+        /// <summary>
         /// The package the opcode acts through, for one that does nothing without an optional package installed. The
         /// editor offers it only where that package is; a script that already uses it still compiles and runs.
         /// </summary>
@@ -443,6 +454,7 @@ namespace RPGFramework.Field
                 case ArgumentType.BlockerId:
                 case ArgumentType.EffectId:
                 case ArgumentType.CameraId:
+                case ArgumentType.LayerId:
                     width = VariableWidth.Byte;
                     return true;
 
@@ -506,6 +518,7 @@ namespace RPGFramework.Field
                 case ArgumentType.BlockerId:
                 case ArgumentType.EffectId:
                 case ArgumentType.CameraId:
+                case ArgumentType.LayerId:
                     read = GameArgumentRead.Byte;
                     return true;
 

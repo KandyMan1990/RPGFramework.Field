@@ -49,6 +49,8 @@ namespace RPGFramework.Field.Tests.Followers
 
         Vector3 IFollowerParty.Up => Vector3.up;
 
+        bool IFollowerParty.Is2D => false;
+
         Vector3 IFollowerParty.PositionOf(int follower) => Positions[follower];
 
         void IFollowerParty.Place(int follower, Vector3 position, Vector3 facing)

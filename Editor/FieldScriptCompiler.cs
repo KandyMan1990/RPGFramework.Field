@@ -765,6 +765,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.BlockerId:
                 case ArgumentType.EffectId:
                 case ArgumentType.CameraId:
+                case ArgumentType.LayerId:
                     bw.Write(byte.Parse(token, CultureInfo.InvariantCulture));
                     break;
 

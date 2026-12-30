@@ -64,6 +64,8 @@ it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine 
    point. Pick the field and spawn point a new game
    starts at as their defaults, the field a game over sends the player to, and the battle music a new game starts with,
    Core's `BattleMusic`, by name.
+6. **For a 2D game**, once the Fields tab lists a field, press its **Sort By Height**, so whoever is lower on the screen is drawn
+   in front (*Who is in front, in a 2D field*, below).
 
 Field's variables:
 
@@ -93,7 +95,8 @@ Designer's **New Field…** button, which also lists it, or with **Assets > Crea
 **2D Tile Field** or **3D Field**, which makes it in the selected folder. Every shape starts with a fixed camera and
 spawn point 0.
 
-- **2D:** an empty **Ground** and **Walls** tilemap to paint, the walls stopping the player.
+- **2D:** an empty **Ground** and **Walls** tilemap to paint, the walls stopping the player, then **Props**, which characters
+  walk behind and in front of, and **Above**, always over them (*Who is in front*, below).
 - **2D tiles:** the same, but the ground is a Walkable Tilemap and the walls are only drawn. Paint the tile under spawn
   point 0 before exporting, since a spawn point needs a tile to stand on.
 - **3D:** nothing else. Add colliders to walk among, or ground to walk on (below).
@@ -179,6 +182,87 @@ placed it by. What is just outside your picture can therefore be seen: end the s
   create menu turns on: turn it on for one you add yourself, or the camera stops following altogether. Prefer a box for the
   bounds. Cinemachine works the bounds out again each time the screen's shape changes: a box takes a tenth of a
   millisecond, a shape drawn by hand with 40 corners took 138.
+
+### Who is in front, in a 2D field
+
+**Whoever is lower on the screen is drawn in front**, so a character can stand before a tree and walk round behind it. A 3D
+field has this from its depth; a 2D one is given it by Unity's own sorting:
+
+- **Your project's Renderer 2D asset sorts by height** once its *Transparency Sort Mode* is *Custom Axis*, up the screen.
+  The Fields tab warns where it does not, with a **Sort By Height** button that sets it. A game seen from the side can leave it.
+- **Each body has a Sorting Group**, which the presets add, so all its sprites are in front or behind as one. It is sorted by
+  the body's own place, the feet, whatever a hop or `SET_ENTITY_DRAW_OFFSET` does to its visuals. Give a body you made
+  yourself one, on the body and not on its visuals.
+
+What the field is made of is drawn in this order, by each renderer's *Order in Layer*:
+
+| Order | What is there |
+| --- | --- |
+| −20 | layers behind the field |
+| −10, −9 | `Ground`, `Walls` |
+| −1 | a bridge's deck |
+| 0 | characters, `Props`, and everything a character walks round: these are the ones sorted by height |
+| 10 | `Above`, over everybody |
+| 20 | layers in front |
+
+**GameObject > RPG Framework > Field > Scenery** makes what goes among them, in any 2D field:
+
+| Item | For | How |
+| --- | --- | --- |
+| Prop | a tree, a table, a lamp | a sprite sorted by its pivot, which belongs at its foot, and a box round its foot to walk into |
+| Building | a house, a gate | a tilemap sorted as one thing by its object's place: put that at the building's foot, paint upwards, and shape its box |
+| Props Tilemap | the same, painted | each tile sorted by its own cell; a tall one's sprite has its pivot in the middle of its bottom cell |
+| Above Tilemap | a roof's edge, a hanging sign | always over everybody |
+
+In a tile field a character stands wherever the ground has a tile, whatever is drawn there, so leave `Ground` empty under a trunk
+or a wall.
+
+**A script can change it** with `SET_ENTITY_DRAW_ORDER`, for its own entity until it is set back to 0: 15 is over
+everything in the field, −15 behind its ground. A 3D mesh used as a 2D character needs a transparent material, or it is not
+sorted with the sprites.
+
+### Bridges, in a 2D field
+
+A bridge can be walked over and under. **GameObject > RPG Framework > Field > Bridge** makes one under the field's grid:
+
+1. **Paint its `Deck`** from bank to bank, its first and last tiles on the banks themselves, so nobody steps off it into
+   what it crosses.
+2. **Move an `End` over each of those tiles**, a box you can size. Stepping into one, from any side, goes up onto the bridge;
+   stepping off the deck comes down.
+3. **Paint its railings on its `Walls`** where the field is walked freely, along the end tiles too where a wall of the ground's
+   meets them, or people walk off its sides. In a tile field the deck is left only from its ends, and its railings are only drawn.
+4. **Put whoever stands on the bridge under its object**, and any spawn point there.
+
+**Which level somebody is on is their depth.** The bridge's object stands at a `z` of −1, one unit nearer the camera than the
+ground, and so does whoever is on it. A script puts somebody on it by that alone, `SET_ENTITY_POSITION 4.5 2.5 -1`, as does a
+jump's landing or a ladder's end, and a battle, the menu and a saved game bring everyone back to the level they were on.
+
+- Walls, blockers and characters stop only those on their own level, and people talk, touch and are seen only on it. Somebody
+  in an end can be met from both.
+- An area, a gateway or an enemy's trigger is entered only from its own level, unless its trigger's **Every Level** is ticked, as a
+  Camera Zone's is.
+- Whoever is under the deck is drawn behind it. Give scenery under a bridge an order of −2 yourself.
+
+For **a bridge in one painted picture**, paint the deck over it and switch the tilemap's renderer off. **A roof or a balcony**
+reached by a ladder or a jump is a bridge with no ends. **A second bridge over the first** is one at −2.
+
+### Layers, in a 2D field
+
+A **layer** is part of the picture that moves at a speed of its own: mountains, clouds, fog. **GameObject > RPG Framework > Field >
+Background Layer** and **Foreground Layer** make a sprite with a **Field Layer**, behind the field or in front of it; put the
+component on a tilemap or an effect too.
+
+| Setting | What it does |
+| --- | --- |
+| Follows Camera | how much of the camera's movement it follows, across and down: 0 stands in the field, 1 stays on the screen, 0.5 looks far away, −0.5 passes nearer than the ground |
+| Drift | how far it moves by itself each second |
+| Repeats Across, Repeats Down | repeats a sprite until it fills the screen, whatever its shape. The sprite's *Mesh Type* has to be *Full Rect* |
+| Id | what a script calls it by |
+
+A layer is where you put it while the camera is where the field's first camera, the one with the lowest id, stands in the prefab.
+So distant mountains are 0.5 across and 1 down, repeating across, and clouds drift −0.5 and repeat both ways.
+`SET_LAYER_DRIFT` changes how a layer drifts, a train setting off or a storm getting up, and `0 0` stops it where it is. A drift
+stops with the field, under the menu or a pause, and goes on from there after a battle.
 
 ### Entities
 
@@ -331,11 +415,20 @@ player. It checks every field and writes nothing unless all of them pass. Among 
 - a field with no Cinemachine camera, a camera without a Field Camera or two sharing an id, a script naming a camera the
   field lacks, and a follow camera's bounds missing or not a trigger;
 - a scroll in a field whose camera does not follow, or onto an entity with no body;
+- a bridge with no deck, an end that is not over its deck, and an entity, a spawn point or a script's point off the ground's level
+  with no deck there;
+- two layers sharing an id, a script naming a layer the field lacks, and a layer that repeats without a sprite, or with one whose
+  *Mesh Type* is not *Full Rect*;
+- a bridge, a layer, `SET_ENTITY_DRAW_ORDER` or `SET_LAYER_DRIFT` in a 3D field, and `SET_ENTITY_DRAW_ORDER` for a body with no
+  Sorting Group;
 - a shared bundle with no name or another's, an asset in two of them or since deleted, and one that is a field, a scene, a
   script or a folder;
 - a field that can be saved in, by `AUTOSAVE`, `SAVE_ACCESSIBILITY true` or `OPEN_MENU Save`, with no `PLAY_MUSIC`,
   `CROSSFADE_MUSIC` or `STOP_MUSIC` in an init script or a script one calls, and an `AUTOSAVE` in an init (*Autosaving*,
   below).
+
+It only warns of what may be meant: a renderer that does not sort by height, a 2D body with no Sorting Group that has several sprites or a bridge to go under,
+and a deck or a ground whose order would hide who is under a bridge.
 
 It then builds the asset bundle of each field that changed since it was last built, or whose bundle is missing, and the shared
 bundles, deletes those no longer needed, and writes **`Fields.bin`** into `StreamingAssets`: every field's name, sheets,
@@ -431,11 +524,11 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
 | **Entities** | `SET_PARTY_CHARACTER` `LOCK_INPUT` `SET_RUNNING_ENABLED` `JOIN_PARTY` `SET_FOLLOWING` `RESET_FOLLOWERS` `VISIBILITY` `SOLIDITY` `PUSH_SCRIPT_ACTIVATION` `INTERACTION_TRIGGER_ACTIVATION` `SET_INTERACTION_RANGE` `COLLISION_TRIGGER_ACTIVATION` `SET_ENTITY_POSITION` `SET_ENTITY_ROTATION` `SET_ENTITY_ROTATION_OVER_TIME` `SET_DIRECTION_TO_FACE_ENTITY` `SET_DIRECTION_TO_FACE_POSITION` `SET_DIRECTION_TO_FACE_PARTY_MEMBER` `TURN_TO_ENTITY_AND_WAIT` `COPY_ENTITY_POSE` `ENTITY_IN_FIELD` `IS_ENTITY_IN_RANGE` `GET_ENTITY_POSITION` `GET_ENTITY_DIRECTION` `TURN_TO_PARTY_MEMBER_AND_WAIT` `GET_PARTY_MEMBER_POSITION` `GET_PARTY_MEMBER_DIRECTION` |
-| **Movement** | `SET_MOVEMENT_SPEED`; `MOVE_ENTITY` `GLIDE_ENTITY` `SLIDE_ENTITY` `MOVE_ENTITY_TO_ENTITY` `MOVE_ENTITY_TO_PARTY_MEMBER`, each also `_AND_WAIT`; `WAIT_FOR_MOVEMENT` `STOP_MOVEMENT` `SET_FOOTSTEPS_ENABLED` `SET_FOOTSTEP_SOUND` `JUMP_ENTITY_AND_WAIT` `JUMP_ENTITY_TO_PARTY_MEMBER_AND_WAIT` `CLIMB_LADDER_AND_WAIT` `SET_LADDER_ANIMATIONS` `SET_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_OFFSET_AND_WAIT` `WAIT_FOR_ENTITY_DRAW_OFFSET` |
+| **Movement** | `SET_MOVEMENT_SPEED`; `MOVE_ENTITY` `GLIDE_ENTITY` `SLIDE_ENTITY` `MOVE_ENTITY_TO_ENTITY` `MOVE_ENTITY_TO_PARTY_MEMBER`, each also `_AND_WAIT`; `WAIT_FOR_MOVEMENT` `STOP_MOVEMENT` `SET_FOOTSTEPS_ENABLED` `SET_FOOTSTEP_SOUND` `JUMP_ENTITY_AND_WAIT` `JUMP_ENTITY_TO_PARTY_MEMBER_AND_WAIT` `CLIMB_LADDER_AND_WAIT` `SET_LADDER_ANIMATIONS` `SET_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_OFFSET_AND_WAIT` `WAIT_FOR_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_ORDER` |
 | **Animation** | `SET_BASE_ANIMATION`; `PLAY_ANIMATION` and `PLAY_PART_OF_ANIMATION`, each also `_AND_WAIT`, `_AND_HOLD`, `_HOLDING` and `_LOOPING`; `SET_ANIMATION_SPEED` `WAIT_FOR_ANIMATION` `STOP_ANIMATION` `PUSH_ANIMATION_STATE` `POP_ANIMATION_STATE` |
 | **The head** | `HEAD_LOOK_AT_ENTITY` `HEAD_LOOK_AT_PARTY_MEMBER` `HEAD_LOOK_AT_POSITION` `HEAD_LOOK_FORWARD`, each also `_AND_WAIT`; `WAIT_FOR_HEAD` `SET_HEAD_LIMITS` |
 | **The camera** | `SCROLL_SCREEN_TO_POSITION` `SCROLL_SCREEN_TO_ENTITY` `SCROLL_SCREEN_TO_PARTY_MEMBER` `WAIT_FOR_SCROLLING` `SET_CAMERA` |
-| **The screen, effects and blockers** | `FADE_SCREEN` `FADE_SCREEN_AND_WAIT` `WAIT_FOR_FADE` `SUBTRACT_SCREEN_COLOUR` `ADD_SCREEN_COLOUR` `WAIT_FOR_SCREEN_COLOUR` `SHAKE_SCREEN` `STOP_SCREEN_SHAKE` `EFFECT_ACTIVATION` `BLOCKER_ACTIVATION` |
+| **The screen, effects, blockers and layers** | `FADE_SCREEN` `FADE_SCREEN_AND_WAIT` `WAIT_FOR_FADE` `SUBTRACT_SCREEN_COLOUR` `ADD_SCREEN_COLOUR` `WAIT_FOR_SCREEN_COLOUR` `SHAKE_SCREEN` `STOP_SCREEN_SHAKE` `EFFECT_ACTIVATION` `BLOCKER_ACTIVATION` `SET_LAYER_DRIFT` |
 | **Music and sounds** | `PLAY_MUSIC` `CROSSFADE_MUSIC` `STOP_MUSIC` `MUSIC_STEM_STATE` `IS_MUSIC_PLAYING` `SET_MUSIC_VOLUME` `FADE_MUSIC_VOLUME` `FADE_MUSIC_VOLUME_FROM` `WAIT_FOR_MUSIC_VOLUME` `SET_BATTLE_MUSIC` `PLAY_SOUND` `STOP_SOUND` `STOP_ALL_SOUNDS` `IS_SOUND_PLAYING` `FADE_SOUND_VOLUME` `FADE_SOUND_PAN` `SET_ALL_SOUND_VOLUME` `FADE_ALL_SOUND_VOLUME` `SET_REVERB_PRESET` `SET_REVERB_VOLUME` |
 | **The countdown** | `SET_COUNTDOWN_TIMER` `SHOW_COUNTDOWN_TIMER` `HIDE_COUNTDOWN_TIMER` `GET_COUNTDOWN_TIMER` |
 | **Input** | `WAIT_FOR_BUTTON` `SET_VIBRATION` |
@@ -768,7 +861,8 @@ testable: add it to `testables` in `Packages/manifest.json`,
 then open **Window › General › Test Runner** and run the **EditMode** tests. They run scripts' bytecode through the VM —
 maths, comparisons, waits, priority slots, requests between scripts, init, and what scripts ask the field for — compile
 and run every opcode's new block, and test the compiler, the block editor's text and a new block's choices, the opcode
-list, who confirm talks to, 2D facing, walking a tile field under input and by script, walking a 3D field's ground, and
+list, who confirm talks to, 2D facing, walking a tile field under input and by script, walking over and under a 2D field's
+bridges, where its layers stand, walking a 3D field's ground, and
 export's camera, audio and tile checks. With AI Navigation installed there are more, on ground they bake: walks, ways round, and
 export's bake and checks. The field itself,
 which needs loading in play mode, is not tested yet.

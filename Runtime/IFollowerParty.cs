@@ -22,6 +22,12 @@ namespace RPGFramework.Field
         Vector3 Up { get; }
 
         /// <summary>
+        /// Whether the field is a 2D one, where a point's depth says which level it is on, over a bridge or under it, and is
+        /// no part of how far away it is.
+        /// </summary>
+        bool Is2D { get; }
+
+        /// <summary>
         /// Puts a following member at a point, facing along <paramref name="facing" /> unless it is zero; its animation
         /// takes the move as walking.
         /// </summary>

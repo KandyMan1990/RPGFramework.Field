@@ -28,11 +28,15 @@ namespace RPGFramework.Field
         private Vector3      m_MoveInput;
         private SpriteFacing m_Facing;
         private ScriptedMove m_ScriptedMove;
+        private FieldBridges m_Bridges;
+        private Vector3      m_StepFrom;
+        private Vector3      m_StepTo;
 
-        public void Init(Rigidbody2D rb, float speed)
+        public void Init(Rigidbody2D rb, float speed, FieldBridges bridges)
         {
             m_Rigidbody      = rb;
             m_Speed          = speed;
+            m_Bridges        = bridges;
             m_Facing         = new SpriteFacing();
             m_SolidColliders = GatherSolidColliders(rb);
 
@@ -64,7 +68,7 @@ namespace RPGFramework.Field
 
         void IMovementDriver.SetPosition(Vector3 position)
         {
-            Place(position);
+            PlaceAt(m_Bridges != null ? m_Bridges.Placed(position) : position);
         }
 
         void IMovementDriver.SetRotation(Quaternion rotation)
@@ -133,12 +137,24 @@ namespace RPGFramework.Field
 
         bool IMovementDriver.IsMovingToTarget => m_ScriptedMove.Active;
 
+        // A walk's own places, whose depth is the level it has come to.
         private void Place(Vector2 position)
         {
-            Transform bodyTransform = m_Rigidbody.transform;
+            Vector3 from = m_Rigidbody.transform.position;
+            Vector3 to   = new Vector3(position.x, position.y, from.z);
 
-            m_Rigidbody.position   = position;
-            bodyTransform.position = new Vector3(position.x, position.y, bodyTransform.position.z);
+            if (m_Bridges != null)
+            {
+                to.z = m_Bridges.DepthAfter(from, to);
+            }
+
+            PlaceAt(to);
+        }
+
+        private void PlaceAt(Vector3 position)
+        {
+            m_Rigidbody.position           = position;
+            m_Rigidbody.transform.position = position;
         }
 
         private void Walk(float deltaTime)
@@ -168,9 +184,12 @@ namespace RPGFramework.Field
                 return;
             }
 
-            Vector2 velocity = new Vector2(m_MoveInput.x, m_MoveInput.y).normalized * m_Speed;
-            Vector2 origin   = Settle(m_Rigidbody.position);
-            Vector2 target   = SweepAndSlide(origin, velocity * deltaTime);
+            Vector2 motion = new Vector2(m_MoveInput.x, m_MoveInput.y).normalized * (m_Speed * deltaTime);
+
+            BeginStep(motion);
+
+            Vector2 origin = Settle(m_Rigidbody.position);
+            Vector2 target = SweepAndSlide(origin, motion);
 
             Place(Settle(target));
             m_Facing.Face(m_MoveInput);
@@ -178,6 +197,8 @@ namespace RPGFramework.Field
 
         private void HandleScriptedMove(float deltaTime)
         {
+            BeginStep(m_ScriptedMove.Motion(m_Rigidbody.position, m_Speed * deltaTime));
+
             Vector2 origin = Settle(m_Rigidbody.position);
             Vector2 motion = m_ScriptedMove.Motion(origin, m_Speed * deltaTime);
             Vector2 target = Settle(SweepAndSlide(origin, motion));
@@ -194,6 +215,24 @@ namespace RPGFramework.Field
             {
                 m_ScriptedMove.Active = false;
             }
+        }
+
+        // In a field with a bridge, what is in the way depends on the level a step leaves and the one it comes to.
+        private void BeginStep(Vector2 motion)
+        {
+            if (m_Bridges == null)
+            {
+                return;
+            }
+
+            m_StepFrom = m_Rigidbody.transform.position;
+            m_StepTo   = m_StepFrom + (Vector3)motion;
+            m_StepTo.z = m_Bridges.DepthAfter(m_StepFrom, m_StepTo);
+        }
+
+        private bool IsInTheWay(Collider2D other)
+        {
+            return m_Bridges == null || m_Bridges.IsInTheWay(other, m_StepFrom, m_StepTo);
         }
 
         private Vector2 SweepAndSlide(Vector2 origin, Vector2 motion)
@@ -269,7 +308,7 @@ namespace RPGFramework.Field
             {
                 Collider2D other = m_Overlaps[i];
 
-                if (other.attachedRigidbody == m_Rigidbody)
+                if (other.attachedRigidbody == m_Rigidbody || !IsInTheWay(other))
                 {
                     continue;
                 }
@@ -345,7 +384,7 @@ namespace RPGFramework.Field
 
             for (int i = 0; i < hitCount; i++)
             {
-                if (!FieldEntity.Blocks(m_Hits[i].collider) || found && m_Hits[i].distance >= nearest.distance)
+                if (!FieldEntity.Blocks(m_Hits[i].collider) || found && m_Hits[i].distance >= nearest.distance || !IsInTheWay(m_Hits[i].collider))
                 {
                     continue;
                 }

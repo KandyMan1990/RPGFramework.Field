@@ -25,7 +25,7 @@ namespace RPGFramework.Field.Tests.Ground
             m_Field.Surface.Steepness = 0.5f;
             m_Field.Driver.SetPosition(m_Field.Surface.At(0f, 5f));
 
-            IMovementDriver driver = MovementDriverFactory.Create(m_Member, 2f, null, FieldDimension.ThreeD, null, m_Field.Ground);
+            IMovementDriver driver = MovementDriverFactory.Create(m_Member, 2f, null, FieldDimension.ThreeD, null, m_Field.Ground, null);
 
             Dictionary<int, FieldEntityComponents> entities = new Dictionary<int, FieldEntityComponents>
             {
@@ -33,8 +33,8 @@ namespace RPGFramework.Field.Tests.Ground
                 { MEMBER, Entity(m_Member, driver) },
             };
 
-            FieldSightLine  sightLine = new FieldSightLine(FieldDimension.ThreeD, null, m_Field.Ground, Array.Empty<FieldBlocker>(), Vector3.up);
-            FieldFollowers  followers = new FieldFollowers(entities, Vector3.up, sightLine, m_Field.Ground, _ => 2f, new FakePlayerRunStore());
+            FieldSightLine  sightLine = new FieldSightLine(FieldDimension.ThreeD, null, m_Field.Ground, null, Array.Empty<FieldBlocker>(), Vector3.up);
+            FieldFollowers  followers = new FieldFollowers(entities, FieldDimension.ThreeD, Vector3.up, sightLine, m_Field.Ground, null, _ => 2f, new FakePlayerRunStore());
             IFollowerDriver around    = new AroundTheLeaderFollowerDriver(1.5f, 10f);
 
             followers.Set(LEADER, new[] { MEMBER });

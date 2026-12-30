@@ -10,6 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 3984701171560747130}
   - component: {fileID: 3207947286511671274}
+  - component: {fileID: 7307898392558197117}
   m_Layer: 0
   m_Name: Gateway3
   m_TagString: Untagged
@@ -50,6 +51,19 @@ MonoBehaviour:
   m_FirstFootDown: 0
   m_SecondFootDown: 0.5
   m_RaisesAnimationEvents: 0
+--- !u!210 &7307898392558197117
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 172427705000924118}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &248091916003120531
 GameObject:
   m_ObjectHideFlags: 0
@@ -8797,7 +8811,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -1
+  m_SortingOrder: -10
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
@@ -8816,6 +8830,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1429297247307488965}
   - component: {fileID: 7480069135598652797}
+  - component: {fileID: 8246533404849808206}
   m_Layer: 0
   m_Name: SavePoint2
   m_TagString: Untagged
@@ -8857,6 +8872,19 @@ MonoBehaviour:
   m_FirstFootDown: 0
   m_SecondFootDown: 0.5
   m_RaisesAnimationEvents: 0
+--- !u!210 &8246533404849808206
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1215103451171987914}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &2289146424261137558
 GameObject:
   m_ObjectHideFlags: 0
@@ -8867,6 +8895,7 @@ GameObject:
   m_Component:
   - component: {fileID: 4493562672603100881}
   - component: {fileID: 7384842506209203999}
+  - component: {fileID: 187510609088913909}
   m_Layer: 0
   m_Name: Checkpoint6
   m_TagString: Untagged
@@ -8907,6 +8936,19 @@ MonoBehaviour:
   m_FirstFootDown: 0
   m_SecondFootDown: 0.5
   m_RaisesAnimationEvents: 0
+--- !u!210 &187510609088913909
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2289146424261137558}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &2647650263440077098
 GameObject:
   m_ObjectHideFlags: 0
@@ -8920,6 +8962,7 @@ GameObject:
   - component: {fileID: 6422766450059500545}
   - component: {fileID: 3830072364842409139}
   - component: {fileID: 4148326263901385765}
+  - component: {fileID: 8579444260634359665}
   m_Layer: 0
   m_Name: Character1
   m_TagString: Untagged
@@ -9038,6 +9081,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: RPGFramework.Field::RPGFramework.Field.FieldInteractionTrigger
   m_InteractionAngle: 360
   m_InteractionRange: 1
+--- !u!210 &8579444260634359665
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2647650263440077098}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &2795519085891826835
 GameObject:
   m_ObjectHideFlags: 0
@@ -9050,6 +9106,7 @@ GameObject:
   - component: {fileID: 4251776193928437940}
   - component: {fileID: 7675813429363127723}
   - component: {fileID: 7085022188925421146}
+  - component: {fileID: 74493002232137921}
   m_Layer: 0
   m_Name: Mage4
   m_TagString: Untagged
@@ -9154,6 +9211,19 @@ CapsuleCollider2D:
   m_Offset: {x: 0, y: 0}
   m_Size: {x: 1, y: 0.5}
   m_Direction: 1
+--- !u!210 &74493002232137921
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2795519085891826835}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &2929502030237008573
 GameObject:
   m_ObjectHideFlags: 0
@@ -9702,6 +9772,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc8beb0306674bc8a23928beec2fdf52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPGFramework.Field::RPGFramework.Field.FieldCollisionTrigger
+  m_EveryLevel: 0
 --- !u!1 &6252005352619359061
 GameObject:
   m_ObjectHideFlags: 0
@@ -9793,6 +9864,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc8beb0306674bc8a23928beec2fdf52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPGFramework.Field::RPGFramework.Field.FieldCollisionTrigger
+  m_EveryLevel: 0
 --- !u!1 &6350853523207558092
 GameObject:
   m_ObjectHideFlags: 0
@@ -9962,6 +10034,7 @@ GameObject:
   - component: {fileID: 6906633969051488859}
   - component: {fileID: 2354217446927391262}
   - component: {fileID: 7869652570149613478}
+  - component: {fileID: 1973472982611346072}
   m_Layer: 0
   m_Name: Ranger5
   m_TagString: Untagged
@@ -10066,6 +10139,19 @@ CapsuleCollider2D:
   m_Offset: {x: 0, y: 0}
   m_Size: {x: 1, y: 0.5}
   m_Direction: 1
+--- !u!210 &1973472982611346072
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6496006409521751871}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &6662283625374554633
 GameObject:
   m_ObjectHideFlags: 0
@@ -10157,6 +10243,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: bc8beb0306674bc8a23928beec2fdf52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: RPGFramework.Field::RPGFramework.Field.FieldCollisionTrigger
+  m_EveryLevel: 0
 --- !u!1 &6903277374514616975
 GameObject:
   m_ObjectHideFlags: 0
@@ -12129,7 +12216,7 @@ TilemapRenderer:
   m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: 0
   m_SortingLayer: 0
-  m_SortingOrder: -1
+  m_SortingOrder: -9
   m_MaskInteraction: 0
   m_ChunkSize: {x: 32, y: 32, z: 32}
   m_ChunkCullingBounds: {x: 0, y: 0, z: 0}
@@ -12233,6 +12320,7 @@ GameObject:
   - component: {fileID: 9047889087783160858}
   - component: {fileID: 7545068419995389763}
   - component: {fileID: 6505235283960080456}
+  - component: {fileID: 7151295069725459243}
   m_Layer: 0
   m_Name: PlayerCharacter0
   m_TagString: Untagged
@@ -12337,6 +12425,19 @@ CapsuleCollider2D:
   m_Offset: {x: 0, y: 0}
   m_Size: {x: 1, y: 0.5}
   m_Direction: 1
+--- !u!210 &7151295069725459243
+SortingGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8687618120571273183}
+  m_Enabled: 1
+  m_SortingLayerID: 0
+  m_SortingLayer: 0
+  m_SortingOrder: 0
+  m_SortAtRoot: 0
+  m_Sort3DAs2D: 0
 --- !u!1 &8898248955778750411
 GameObject:
   m_ObjectHideFlags: 0

@@ -15,23 +15,26 @@ namespace RPGFramework.Field
         private readonly List<Vector3> m_Points;
         private readonly float         m_Length;
         private          int           m_First;
+        private          bool          m_Is2D;
 
         internal LeaderTrail(float length)
         {
             m_Points = new List<Vector3>();
             m_Length = length;
             m_First  = 0;
+            m_Is2D   = false;
         }
 
         /// <summary>The newest point's number.</summary>
         internal int Newest => m_First + m_Points.Count - 1;
 
         /// <summary>The trail begun again on the leader's spot, its numbers from nought.</summary>
-        internal void Lay(Vector3 leader)
+        internal void Lay(Vector3 leader, bool is2D)
         {
             m_Points.Clear();
             m_Points.Add(leader);
             m_First = 0;
+            m_Is2D  = is2D;
         }
 
         /// <summary>The leader has moved here; the trail is kept as far back as its length.</summary>
@@ -48,7 +51,7 @@ namespace RPGFramework.Field
 
             for (int i = m_Points.Count - 1; i > 0; i--)
             {
-                length += Vector3.Distance(m_Points[i], m_Points[i - 1]);
+                length += FollowerDistance.Between(m_Points[i], m_Points[i - 1], m_Is2D);
 
                 if (length > m_Length)
                 {
@@ -93,7 +96,7 @@ namespace RPGFramework.Field
 
             for (int i = m_Points.Count - 1; i > 0; i--)
             {
-                travelled += Vector3.Distance(m_Points[i], m_Points[i - 1]);
+                travelled += FollowerDistance.Between(m_Points[i], m_Points[i - 1], m_Is2D);
 
                 if (travelled >= distance)
                 {

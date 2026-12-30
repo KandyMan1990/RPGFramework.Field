@@ -136,10 +136,13 @@ namespace RPGFramework.Field
         private Dictionary<byte, FieldBlocker>         m_BlockersById;
         private FieldEffect[]                          m_Effects;
         private Dictionary<byte, FieldEffect>          m_EffectsById;
+        private FieldLayer[]                           m_Layers;
+        private Dictionary<byte, FieldLayer>           m_LayersById;
         private FieldDimension                         m_Dimension;
         private Vector2                                m_PlayerPush;
         private Tilemap                                m_WalkableTilemap;
         private FieldGround                            m_Ground;
+        private FieldBridges                           m_Bridges;
         private int                                    m_PlayerEntityId;
         private bool                                   m_PartyBound;
         private bool                                   m_FieldTransitionRequested;
@@ -440,6 +443,7 @@ namespace RPGFramework.Field
             {
                 m_FieldModuleMonoBehaviour.Camera.ResetProjectionMatrix();
                 m_CinemachineBrain.ManualUpdate();
+                MoveLayers(0f);
             }
         }
 
@@ -585,11 +589,13 @@ namespace RPGFramework.Field
 
             UpdateFollowing();
             UpdateTickedMotions(deltaTime);
+            UpdateLevels();
             UpdatePlayerWalk(deltaTime);
             UpdateHeads(deltaTime);
             UpdateEffects();
             MoveCameraFocus(deltaTime);
             m_CinemachineBrain.ManualUpdate();
+            MoveLayers(deltaTime);
             ShakeScreen(deltaTime);
 
             m_Countdown.Tick(FrameTime.Unscaled);
@@ -732,7 +738,9 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetEntityInField            += OnRequestSetEntityInField;
             m_FieldContext.VM.RequestSetEntityDrawOffset         += OnRequestSetEntityDrawOffset;
             m_FieldContext.VM.IsEntityDrawOffsetMoving           =  IsEntityDrawOffsetMoving;
+            m_FieldContext.VM.RequestSetEntityDrawOrder          += OnRequestSetEntityDrawOrder;
             m_FieldContext.VM.RequestSetEffectActive             += OnRequestSetEffectActive;
+            m_FieldContext.VM.RequestSetLayerDrift               += OnRequestSetLayerDrift;
             m_FieldContext.VM.RequestShakeScreen                 += OnRequestShakeScreen;
             m_FieldContext.VM.RequestStopScreenShake             += OnRequestStopScreenShake;
             m_FieldContext.VM.RequestSetVibration                += OnRequestSetVibration;
@@ -848,6 +856,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.IsEntityDrawOffsetMoving           =  null;
             m_FieldContext.VM.IsEntityHeadTurning                =  null;
             m_FieldContext.VM.RequestSetEffectActive             -= OnRequestSetEffectActive;
+            m_FieldContext.VM.RequestSetLayerDrift               -= OnRequestSetLayerDrift;
             m_FieldContext.VM.RequestShakeScreen                 -= OnRequestShakeScreen;
             m_FieldContext.VM.RequestStopScreenShake             -= OnRequestStopScreenShake;
             m_FieldContext.VM.RequestSetVibration                -= OnRequestSetVibration;
@@ -855,6 +864,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestHeadLookAtPosition          -= OnRequestHeadLookAtPosition;
             m_FieldContext.VM.RequestHeadLookForward             -= OnRequestHeadLookForward;
             m_FieldContext.VM.RequestSetHeadLimits               -= OnRequestSetHeadLimits;
+            m_FieldContext.VM.RequestSetEntityDrawOrder          -= OnRequestSetEntityDrawOrder;
             m_FieldContext.VM.RequestSetEntityDrawOffset         -= OnRequestSetEntityDrawOffset;
             m_FieldContext.VM.RequestSetEntityInField            -= OnRequestSetEntityInField;
             m_FieldContext.VM.RequestCopyEntityPose              -= OnRequestCopyEntityPose;
@@ -1051,23 +1061,36 @@ namespace RPGFramework.Field
             m_Dimension       = fieldEntities.Dimension;
             m_WalkableTilemap = FindWalkableTilemap(fieldGameObject);
             m_Ground          = m_Dimension == FieldDimension.ThreeD ? FieldGround.In(fieldGameObject) : null;
+            m_Bridges         = m_Dimension == FieldDimension.TwoD ? FieldBridges.In(fieldGameObject) : null;
             m_EncounterDriver.Enter(fieldGameObject);
             m_PlayerCameras  = fieldGameObject.GetComponentsInChildren<FollowPlayer>(true);
             m_StartingCamera = byte.MaxValue;
             m_Entities       = new Dictionary<int, FieldEntityComponents>(fieldEntities.Compiled.Count);
 
-            FieldSightLine sightLine = new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Ground, m_Blockers, m_FieldModuleMonoBehaviour.Up);
-            m_Followers = new FieldFollowers(m_Entities, m_FieldModuleMonoBehaviour.Up, sightLine, m_Ground, OwnSpeedOf, m_PlayerRunStore);
+            FieldSightLine sightLine = new FieldSightLine(m_Dimension, m_WalkableTilemap, m_Ground, m_Bridges, m_Blockers, m_FieldModuleMonoBehaviour.Up);
+            m_Followers = new FieldFollowers(m_Entities, m_Dimension, m_FieldModuleMonoBehaviour.Up, sightLine, m_Ground, m_Bridges, OwnSpeedOf, m_PlayerRunStore);
 
             FieldCamera[] cameras = fieldGameObject.GetComponentsInChildren<FieldCamera>(true);
             m_View.SetCameras(cameras);
+
+            Vector2 cameraHome = Vector2.zero;
 
             for (int i = 0; i < cameras.Length; i++)
             {
                 if (cameras[i].Id < m_StartingCamera)
                 {
                     m_StartingCamera = cameras[i].Id;
+                    cameraHome       = cameras[i].transform.position;
                 }
+            }
+
+            m_Layers     = fieldGameObject.GetComponentsInChildren<FieldLayer>(true);
+            m_LayersById = new Dictionary<byte, FieldLayer>(m_Layers.Length);
+
+            for (int i = 0; i < m_Layers.Length; i++)
+            {
+                m_Layers[i].Bind(cameraHome);
+                m_LayersById.Add(m_Layers[i].Id, m_Layers[i]);
             }
 
             m_AnimationNames = BuildAnimationNames(fieldEntities);
@@ -1124,6 +1147,7 @@ namespace RPGFramework.Field
             if (collisionTrigger != null)
             {
                 entityComponents.SetCollisionTrigger(collisionTrigger);
+                collisionTrigger.SetBridges(m_Bridges);
                 collisionTrigger.OnEntered        += OnCollisionTriggerEntered;
                 collisionTrigger.OnGatewayEntered += OnGatewayEntered;
                 collisionTrigger.OnLeft           += OnCollisionTriggerLeft;
@@ -1192,7 +1216,15 @@ namespace RPGFramework.Field
                 effectIds[i] = m_Effects[i].Id;
             }
 
-            m_FieldContext = new FieldContext(vm, entities, blockerIds, effectIds, m_StartingCamera);
+            FieldLayerState[] layers = new FieldLayerState[m_Layers.Length];
+
+            for (int i = 0; i < m_Layers.Length; i++)
+            {
+                layers[i].LayerId = m_Layers[i].Id;
+                layers[i].Drift   = m_Layers[i].Drift;
+            }
+
+            m_FieldContext = new FieldContext(vm, entities, blockerIds, effectIds, layers, m_StartingCamera);
 
             SubscribeVm();
 
@@ -1466,7 +1498,7 @@ namespace RPGFramework.Field
                     Vector3 at     = leader.Entity.transform.position;
                     Vector3 behind = back * (m_FieldModuleMonoBehaviour.FollowerGap * SlotOf(entityId));
 
-                    member.SetPosition(m_Ground != null ? m_Ground.Walk(at, behind) : at + behind);
+                    member.SetPosition(StepFrom(at, behind));
                     member.SetRotation(RotationOf(leader));
                     MakeOrdinary(entityId);
                 }
@@ -1964,6 +1996,7 @@ namespace RPGFramework.Field
             m_View.LookThrough(m_FieldContext.LiveCamera);
 
             m_CinemachineBrain.ManualUpdate(Time.frameCount, -1f);
+            MoveLayers(0f);
 
             UpdateManager.RegisterUpdatable(this);
             UpdateManager.RegisterFixedUpdatable(this);
@@ -2373,11 +2406,9 @@ namespace RPGFramework.Field
                 case CameraFocusTarget.Point:
                     return focus.Point;
                 case CameraFocusTarget.Entity:
-                    return m_Entities[focus.EntityId].Entity.transform.position;
+                    return SeenPosition(focus.EntityId);
                 default:
-                    return m_PlayerEntityId != FieldEntity.NO_ENTITY
-                               ? m_Entities[m_PlayerEntityId].Entity.transform.position
-                               : focus.Position;
+                    return m_PlayerEntityId != FieldEntity.NO_ENTITY ? SeenPosition(m_PlayerEntityId) : focus.Position;
             }
         }
 
@@ -2511,6 +2542,11 @@ namespace RPGFramework.Field
             {
                 entity.Entity.SetDrawOffset(state.DrawOffset.Current);
             }
+
+            if ((apply & FieldEntityValues.DrawOrder) != 0)
+            {
+                entity.Entity.SetDrawOrder(state.DrawOrder);
+            }
         }
 
         private void RaisePushes()
@@ -2578,7 +2614,7 @@ namespace RPGFramework.Field
 
             foreach (FieldEntityComponents entity in m_Entities.Values)
             {
-                if (entity.InteractionTrigger != null && entity.InteractionTrigger.IsActive)
+                if (entity.InteractionTrigger != null && entity.InteractionTrigger.IsActive && CanMeet(player, entity))
                 {
                     m_InteractionCandidates.Add(CandidateOf(entity));
                 }
@@ -2782,6 +2818,28 @@ namespace RPGFramework.Field
             else
             {
                 m_EffectsById[effectId].SwitchOff();
+            }
+        }
+
+        private void OnRequestSetLayerDrift(byte layerId, Vector2 drift)
+        {
+            m_FieldContext.LayerState(layerId).Drift = drift;
+        }
+
+        // Once the camera is where it will be seen from, or a layer would be a frame behind it.
+        private void MoveLayers(float deltaTime)
+        {
+            Camera camera = m_FieldModuleMonoBehaviour.Camera;
+
+            for (int i = 0; i < m_FieldContext.LayerCount; i++)
+            {
+                ref FieldLayerState state = ref m_FieldContext.LayerStateAt(i);
+
+                FieldLayer layer = m_LayersById[state.LayerId];
+
+                state.Drifted = layer.DriftOn(state.Drifted, state.Drift, deltaTime);
+
+                layer.Place(camera, state.Drifted);
             }
         }
 
@@ -3009,6 +3067,13 @@ namespace RPGFramework.Field
             ApplyEntityState(entityId, FieldEntityValues.DrawOffset);
         }
 
+        private void OnRequestSetEntityDrawOrder(int entityId, int order)
+        {
+            m_FieldContext.EntityState(entityId).SetDrawOrder(order);
+
+            ApplyEntityState(entityId, FieldEntityValues.DrawOrder);
+        }
+
         private void OnRequestHeadLookAtEntity(int entityId, int targetEntityId, float seconds, bool follow)
         {
             Vector3 point = m_Entities[targetEntityId].Entity.LookPoint;
@@ -3148,6 +3213,47 @@ namespace RPGFramework.Field
             }
         }
 
+        /// <summary>
+        /// In a field with a bridge, draws whoever has gone under one behind it, and tells each trigger the player is in when
+        /// they have gone up or down.
+        /// </summary>
+        private void UpdateLevels()
+        {
+            if (m_Bridges == null)
+            {
+                return;
+            }
+
+            foreach (FieldEntityComponents entity in m_Entities.Values)
+            {
+                if (entity.Entity == null || entity.IsLeftOut)
+                {
+                    continue;
+                }
+
+                m_Bridges.TryGetBridgeOver(entity.Entity.transform.position, out FieldBridge over);
+
+                entity.Entity.SetBridgeOver(over);
+
+                if (entity.CollisionTrigger != null)
+                {
+                    entity.CollisionTrigger.CheckLevel();
+                }
+            }
+        }
+
+        // Between two levels a 2D body in the air or on a ladder is on the one nearer the camera until it is down, so it is
+        // never drawn beneath a bridge it is coming to.
+        private Vector3 OnTheWay(Vector3 position, float nearestDepth)
+        {
+            if (m_Dimension == FieldDimension.TwoD)
+            {
+                position.z = nearestDepth;
+            }
+
+            return position;
+        }
+
         // A 2D body stays on its plane, so there the arc goes on the visible object and a sprite hops.
         private void UpdateJump(int entityId, ref FieldEntityState state, float deltaTime)
         {
@@ -3165,7 +3271,7 @@ namespace RPGFramework.Field
 
             Vector3 rise = m_Dimension == FieldDimension.TwoD ? Vector3.zero : m_FieldModuleMonoBehaviour.Up * state.Jump.Lift;
 
-            driver.SetPosition(state.Jump.Line + rise);
+            driver.SetPosition(OnTheWay(state.Jump.Line + rise, state.Jump.NearestDepth));
         }
 
         private void UpdateClimb(int entityId, ref FieldEntityState state, float deltaTime)
@@ -3178,7 +3284,7 @@ namespace RPGFramework.Field
 
             state.Climb.Tick(deltaTime, steer);
 
-            GetMovementDriver(entityId).SetPosition(state.Climb.Position);
+            GetMovementDriver(entityId).SetPosition(state.Climb.IsFinished ? state.Climb.Position : OnTheWay(state.Climb.Position, state.Climb.NearestDepth));
 
             if (onRungs && state.Climb.IsClimbing && state.FootstepsEnabled && FootLandedOnRung(entityId, before, state.Climb.Cycle, state.Climb.CycleDirection(steer)))
             {
@@ -3249,6 +3355,31 @@ namespace RPGFramework.Field
             return m_Entities[entityId].Entity.transform.position;
         }
 
+        // Where the view finds an entity. A 2D body's depth is the level it is on, which moves no camera.
+        private Vector3 SeenPosition(int entityId)
+        {
+            Vector3 position = EntityPosition(entityId);
+
+            return m_Dimension == FieldDimension.TwoD ? (Vector2)position : position;
+        }
+
+        // Where a step ends: along a 3D field's ground, and stopped by the side of a bridge.
+        private Vector3 StepFrom(Vector3 position, Vector3 step)
+        {
+            if (m_Ground != null)
+            {
+                return m_Ground.Walk(position, step);
+            }
+
+            return m_Bridges != null ? m_Bridges.Walk(position, step) : position + step;
+        }
+
+        // Whether one is where the other can talk to it, or be found near it: not over a bridge with the other under it.
+        private bool CanMeet(FieldEntityComponents entity, FieldEntityComponents other)
+        {
+            return m_Bridges == null || m_Bridges.Meet(entity.Entity.transform.position, other.Entity.transform.position);
+        }
+
         private float EntityDirection(int entityId)
         {
             Vector3 angles = RotationOf(m_Entities[entityId]).eulerAngles;
@@ -3261,7 +3392,7 @@ namespace RPGFramework.Field
             FieldEntityComponents entity = m_Entities[entityId];
             FieldEntityComponents other  = m_Entities[otherEntityId];
 
-            return !other.IsLeftOut && m_InteractionSearch.IsInRange(entity.Entity.transform.position, other.Entity.transform.position, entity.InteractionTrigger.InteractionRange);
+            return !other.IsLeftOut && CanMeet(entity, other) && m_InteractionSearch.IsInRange(entity.Entity.transform.position, other.Entity.transform.position, entity.InteractionTrigger.InteractionRange);
         }
 
         private void OnRequestSetEntityMovementSpeed(int entityId, float movementSpeed)
@@ -3409,7 +3540,7 @@ namespace RPGFramework.Field
 
             if (entity.MovementDriver == null)
             {
-                movementDriver = MovementDriverFactory.Create(entity.Entity.gameObject, WALK_SPEED, m_Blockers, m_Dimension, m_WalkableTilemap, m_Ground);
+                movementDriver = MovementDriverFactory.Create(entity.Entity.gameObject, WALK_SPEED, m_Blockers, m_Dimension, m_WalkableTilemap, m_Ground, m_Bridges);
                 entity.SetMovementDriver(movementDriver);
             }
 

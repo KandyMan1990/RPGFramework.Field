@@ -95,7 +95,7 @@ namespace RPGFramework.Field
 
         /// <summary>
         /// A <see cref="ArgumentType.Byte" />, <see cref="ArgumentType.EntityId" />, <see cref="ArgumentType.Priority" />,
-        /// <see cref="ArgumentType.BlockerId" /> or <see cref="ArgumentType.CameraId" />, written or from a variable.
+        /// <see cref="ArgumentType.BlockerId" />, <see cref="ArgumentType.LayerId" /> or <see cref="ArgumentType.CameraId" />, written or from a variable.
         /// </summary>
         public byte ReadByte()
         {

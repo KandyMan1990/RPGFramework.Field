@@ -39,9 +39,15 @@ namespace RPGFramework.Field.Tests.Fields
         }
 
         [Test]
-        public void ThenItHasAGroundAndWalls()
+        public void ThenItHasATilemapForEachPlaceInTheOrder()
         {
-            CollectionAssert.AreEqual(new[] { "Ground", "Walls" }, m_Field.TilemapNames());
+            CollectionAssert.AreEqual(new[] { "Ground", "Walls", "Props", "Above" }, m_Field.TilemapNames());
+        }
+
+        [Test]
+        public void ThenEveryCharacterIsInFrontOfItsWalls()
+        {
+            Assert.Less(m_Field.Tilemap("Walls").GetComponent<TilemapRenderer>().sortingOrder, FieldDrawOrders.CHARACTERS);
         }
 
         [Test]

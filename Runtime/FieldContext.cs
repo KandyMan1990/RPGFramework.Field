@@ -14,6 +14,7 @@ namespace RPGFramework.Field
         internal FieldEntityRuntime                    PlayerEntity            => m_PlayerEntity;
         internal int                                   BlockerCount            => m_Blockers.Length;
         internal int                                   EffectCount             => m_Effects.Length;
+        internal int                                   LayerCount              => m_Layers.Length;
         internal bool                                  GatewaysActive          => m_GatewaysActive;
         internal bool                                  MainMenuAccessible      => m_MainMenuAccessible;
         internal bool                                  RandomEncountersEnabled => m_RandomEncountersEnabled;
@@ -31,6 +32,8 @@ namespace RPGFramework.Field
         private readonly Dictionary<byte, int>        m_BlockerIndices;
         private readonly FieldEffectState[]           m_Effects;
         private readonly Dictionary<byte, int>        m_EffectIndices;
+        private readonly FieldLayerState[]            m_Layers;
+        private readonly Dictionary<byte, int>        m_LayerIndices;
         private readonly List<ButtonWaitInputContext> m_ButtonWaits;
         private readonly CameraFocus                  m_CameraFocus;
         private          FieldEntityRuntime           m_PlayerEntity;
@@ -42,7 +45,7 @@ namespace RPGFramework.Field
         private          byte                         m_LiveCamera;
         private          ScreenShake                  m_Shake;
 
-        internal FieldContext(FieldVM vm, FieldEntityRuntime[] entities, byte[] blockerIds, byte[] effectIds, byte liveCamera)
+        internal FieldContext(FieldVM vm, FieldEntityRuntime[] entities, byte[] blockerIds, byte[] effectIds, FieldLayerState[] layers, byte liveCamera)
         {
             m_VM                      = vm;
             m_Entities                = entities;
@@ -52,6 +55,8 @@ namespace RPGFramework.Field
             m_BlockerIndices          = new Dictionary<byte, int>(blockerIds.Length);
             m_Effects                 = new FieldEffectState[effectIds.Length];
             m_EffectIndices           = new Dictionary<byte, int>(effectIds.Length);
+            m_Layers                  = layers;
+            m_LayerIndices            = new Dictionary<byte, int>(layers.Length);
             m_Shake                   = default;
             m_ButtonWaits             = new List<ButtonWaitInputContext>();
             m_CameraFocus             = new CameraFocus();
@@ -77,6 +82,11 @@ namespace RPGFramework.Field
                 m_Effects[i].EffectId = effectIds[i];
                 m_EffectIndices.Add(effectIds[i], i);
             }
+
+            for (int i = 0; i < layers.Length; i++)
+            {
+                m_LayerIndices.Add(layers[i].LayerId, i);
+            }
         }
 
         /// <summary>The entity's record, written in place.</summary>
@@ -93,6 +103,10 @@ namespace RPGFramework.Field
         internal ref FieldEffectState EffectState(byte effectId) => ref m_Effects[m_EffectIndices[effectId]];
 
         internal ref FieldEffectState EffectStateAt(int index) => ref m_Effects[index];
+
+        internal ref FieldLayerState LayerState(byte layerId) => ref m_Layers[m_LayerIndices[layerId]];
+
+        internal ref FieldLayerState LayerStateAt(int index) => ref m_Layers[index];
 
         /// <summary>The screen's shake, kept here so that it carries on after a battle.</summary>
         internal ref ScreenShake Shake => ref m_Shake;

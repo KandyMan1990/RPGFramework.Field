@@ -73,7 +73,7 @@ namespace RPGFramework.Field
                     m_DebugOverlay.Line(entityPos, entityPos + Quaternion.AngleAxis(trigger.InteractionAngle, up) * arcStart * trigger.InteractionRange, rangeColour);
                 }
 
-                if (!trigger.IsActive || !m_InteractionSearch.IsInReach(playerPos, CandidateOf(entity)))
+                if (!trigger.IsActive || !CanMeet(player, entity) || !m_InteractionSearch.IsInReach(playerPos, CandidateOf(entity)))
                 {
                     continue;
                 }
