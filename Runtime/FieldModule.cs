@@ -358,7 +358,6 @@ namespace RPGFramework.Field
             await m_FieldPresentation.UnloadShared();
 
             m_SoundChannels.StopAll();
-            m_SfxPlayer.SetAllSoundsVolume(1f, 0f);
 
             m_ScreenElement.panel.visualTree.UnregisterCallback(m_OnScreenResized);
             m_View.Exit();
@@ -1142,8 +1141,6 @@ namespace RPGFramework.Field
         private async Task LoadNewFieldAsync()
         {
             FieldEntities fieldEntities = await PreLoadFieldAsync();
-
-            m_SfxPlayer.SetAllSoundsVolume(1f, 0f);
 
             m_CurrentModuleStore.SetModuleId(FieldConstants.MODULE_ID);
 
@@ -2321,6 +2318,7 @@ namespace RPGFramework.Field
 
         private void OnRequestFadeAllSoundVolume(float volume, float seconds)
         {
+            m_SoundChannels.FadeAllVolumes(volume, seconds);
             m_SfxPlayer.SetAllSoundsVolume(volume, seconds);
         }
 
@@ -2631,11 +2629,11 @@ namespace RPGFramework.Field
                 if (entity.MovementDriver != null)
                 {
                     state.SetRotationState(entity.MovementDriver.GetRotationState());
-                }
 
-                if (entity.HasMove && entity.MovementDriver.IsMovingToTarget)
-                {
-                    state.SetMove(entity.Move);
+                    if (entity.HasMove && entity.MovementDriver.IsMovingToTarget)
+                    {
+                        state.SetMove(entity.Move);
+                    }
                 }
             }
 

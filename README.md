@@ -721,6 +721,10 @@ last argument or an argument left unread is logged, and the script stops there.
     channel 0 keeps none. `STOP_SOUND`, `FADE_SOUND_VOLUME` and `FADE_SOUND_PAN` reach it again by its channel.
   - A change of field leaves the channels playing. `STOP_ALL_SOUNDS` stops them all at once, and every other sound
     effect playing: one on channel 0, a footstep, a menu's. A sound played afterwards plays as usual.
+  - `SET_ALL_SOUND_VOLUME` and `FADE_ALL_SOUND_VOLUME` reach the same sounds, taking each to one volume in place of its own.
+    A sound played afterwards is at its own volume, so to fade a scene out while someone walks, turn footsteps off too. A
+    sound faded to nothing plays on unheard, into the next field as well, until it is stopped: fade, wait, then
+    `STOP_ALL_SOUNDS`.
   - `IS_SOUND_PLAYING` stores whether a channel's sound is playing, from when it is asked for until it is stopped or ends,
     so a script can wait for one to end by asking each frame.
   - A looping sound on a channel stops for a battle and starts again after it, from where it had got to. Looping

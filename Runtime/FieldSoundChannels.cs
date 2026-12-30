@@ -93,6 +93,15 @@ namespace RPGFramework.Field
             FadeVolumeOnceLoadedAsync(sound, volume, seconds).FireAndForget();
         }
 
+        /// <summary>Takes what every channel holds to one volume, whichever field played it.</summary>
+        internal void FadeAllVolumes(float volume, float seconds)
+        {
+            for (int i = 0; i < m_Channels.Length; i++)
+            {
+                FadeVolume((byte)i, volume, seconds);
+            }
+        }
+
         internal void FadePan(byte channel, float pan, float seconds)
         {
             Task<IFieldSound> sound = m_Channels[channel].Sound;

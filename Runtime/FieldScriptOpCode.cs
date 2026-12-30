@@ -1621,11 +1621,11 @@ namespace RPGFramework.Field
         [FieldOpCode("STOP_ALL_SOUNDS", ArgumentLayout.Sequential, Summary = "Stop every sound effect at once, whatever played it: a script, a footstep or a menu. One played afterwards plays as usual")]
         StopAllSounds = 0x0808,
 
-        [FieldOpCode("SET_ALL_SOUND_VOLUME", ArgumentLayout.Sequential, Summary = "Set the volume of every sound effect at once, until the next field")]
+        [FieldOpCode("SET_ALL_SOUND_VOLUME", ArgumentLayout.Sequential, Summary = "Set the volume of every sound effect playing, whatever played it. One played afterwards is at its own volume")]
         [Argument(0, "volume", ArgumentType.Float, Description = "0 to 1", Default = "1")]
         SetAllSoundVolume = 0x0809,
 
-        [FieldOpCode("FADE_ALL_SOUND_VOLUME", ArgumentLayout.Sequential, Summary = "Fade the volume of every sound effect, until the next field")]
+        [FieldOpCode("FADE_ALL_SOUND_VOLUME", ArgumentLayout.Sequential, Summary = "Fade the volume of every sound effect playing, whatever played it. One played afterwards is at its own volume")]
         [Argument(0, "volume",  ArgumentType.Float, Description = "0 to 1", Default = "1")]
         [Argument(1, "seconds", ArgumentType.Float)]
         FadeAllSoundVolume = 0x080A,

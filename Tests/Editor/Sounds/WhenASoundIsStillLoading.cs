@@ -48,6 +48,15 @@ namespace RPGFramework.Field.Tests.Sounds
         }
 
         [Test]
+        public void ThenFadingEverythingFadesItOnceItHasLoaded()
+        {
+            m_Channels.FadeAllVolumes(0.25f, 1f);
+            m_Player.FinishLoading();
+
+            Assert.AreEqual(0.25f, m_Player.Played[0].Volume);
+        }
+
+        [Test]
         public void ThenAStopHappensOnceItHasLoaded()
         {
             m_Channels.Stop(CHANNEL);
