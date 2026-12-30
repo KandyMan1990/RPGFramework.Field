@@ -214,8 +214,7 @@ namespace RPGFramework.Field.Editor
                                                      GameObject prefab = m_FieldDesignerData.Fields[index].Prefab;
                                                      string     text   = prefab != null ? prefab.name : "Unknown";
 
-                                                     Label label = (Label)element;
-                                                     label.text = text;
+                                                     ShowInRow(element, text);
                                                  };
 
             m_FieldsContainerListView.selectedIndicesChanged += OnFieldSelected;
@@ -595,8 +594,9 @@ namespace RPGFramework.Field.Editor
                                         {
                                             FieldEntityRecord entity = m_OpenFieldEntities.Entities[index];
 
-                                            Label label = (Label)element;
-                                            label.text = entity.Body != null ? $"{entity.EntityId}  {entity.Name}" : $"{entity.EntityId}  {entity.Name}  (no body)";
+                                            string text = entity.Body != null ? $"{entity.EntityId}  {entity.Name}" : $"{entity.EntityId}  {entity.Name}  (no body)";
+
+                                            ShowInRow(element, text);
                                         };
             m_EntityListView.selectedIndicesChanged += OnEntitySelected;
 
@@ -607,10 +607,19 @@ namespace RPGFramework.Field.Editor
                                               {
                                                   FieldScriptRecord script = m_SelectedEntity.Scripts[index];
 
-                                                  Label label = (Label)element;
-                                                  label.text = string.IsNullOrEmpty(script.Name) ? $"{index}  {script.Type}" : $"{index}  {script.Type}  {script.Name}";
+                                                  string text = string.IsNullOrEmpty(script.Name) ? $"{index}  {script.Type}" : $"{index}  {script.Type}  {script.Name}";
+
+                                                  ShowInRow(element, text);
                                               };
             m_EntityScriptListView.selectedIndicesChanged += OnEntityScriptSelected;
+        }
+
+        /// <summary>A row's text, whole in its tooltip too, as a long one is cut at the list's edge.</summary>
+        private static void ShowInRow(VisualElement row, string text)
+        {
+            Label label = (Label)row;
+            label.text    = text;
+            label.tooltip = text;
         }
 
         private void InitEncountersTab()
