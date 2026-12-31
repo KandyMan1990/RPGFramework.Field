@@ -1107,6 +1107,25 @@ namespace RPGFramework.Field
         [FieldOpCode("REST_PARTY", ArgumentLayout.Sequential, Summary = "Everyone who has joined, in the party or not, to their maximum HP, the knocked out too, and cured of every status")]
         RestParty = 0x0414,
 
+        [FieldOpCode("ADD_EQUIPMENT", ArgumentLayout.Sequential, Summary = "Give the party some of a piece of equipment to carry, onto its slot or the first empty one, up to the game's maximum; with no slot empty, nothing is given. A negative count takes them away, those carried first and then those worn by anyone who has joined")]
+        [Argument(0, "piece", ArgumentType.EquipmentName)]
+        [Argument(1, "count", ArgumentType.Int)]
+        AddEquipment = 0x0415,
+
+        [FieldOpCode("GET_EQUIPMENT_COUNT", ArgumentLayout.Sequential, Summary = "Store how many of a piece of equipment the party carries, and how many are worn too if asked")]
+        [Argument(0, "piece",       ArgumentType.EquipmentName)]
+        [Argument(1, "worn",        ArgumentType.Bool, Description = "also count those worn by anyone who has joined, in the party or not")]
+        [Argument(2, "destination", ArgumentType.Variable, VariableWidth.UShort)]
+        GetEquipmentCount = 0x0416,
+
+        [FieldOpCode("REMOVE_ALL_EQUIPMENT", ArgumentLayout.Sequential, Summary = "Take off everything a character wears, back to what the party carries, as for someone leaving; even a slot the player may not empty. A piece with no room to go back stays on")]
+        [Argument(0, "character", ArgumentType.CharacterName)]
+        RemoveAllEquipment = 0x0417,
+
+        [FieldOpCode("OPTIMISE_EQUIPMENT", ArgumentLayout.Sequential, Summary = "Dress a character in the best the party carries, as the Equip menu's Optimise does, the script waiting until it is done", StopsInit = true)]
+        [Argument(0, "character", ArgumentType.CharacterName)]
+        OptimiseEquipment = 0x0418,
+
         // Field models and animation (0x0500)
 
         [FieldOpCode("SET_PARTY_CHARACTER", ArgumentLayout.Sequential, Summary = "Make this entity a character's. The first still in the field whose character leads the party is the one the player controls, found again whenever the party changes; every other character's is hidden once the inits have run, for a later script to show", NeedsBody = true)]

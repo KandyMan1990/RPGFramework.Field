@@ -86,6 +86,7 @@ namespace RPGFramework.Field
         private readonly IMoneyStore              m_MoneyStore;
         private readonly IPartyStore              m_PartyStore;
         private readonly IInventoryStore          m_InventoryStore;
+        private readonly IFieldEquipment          m_Equipment;
         private readonly IHitPointStore           m_HitPointStore;
         private readonly IStatusStore             m_StatusStore;
         private readonly IStatusWalkService       m_StatusWalk;
@@ -193,6 +194,7 @@ namespace RPGFramework.Field
                              IMoneyStore               moneyStore,
                              IPartyStore               partyStore,
                              IInventoryStore           inventoryStore,
+                             IFieldEquipment           equipment,
                              IHitPointStore            hitPointStore,
                              IStatusStore              statusStore,
                              IStatusWalkService        statusWalk,
@@ -245,6 +247,7 @@ namespace RPGFramework.Field
             m_MoneyStore               = moneyStore;
             m_PartyStore               = partyStore;
             m_InventoryStore           = inventoryStore;
+            m_Equipment                = equipment;
             m_HitPointStore            = hitPointStore;
             m_StatusStore              = statusStore;
             m_StatusWalk               = statusWalk;
@@ -687,6 +690,11 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterStatus          += OnRequestSetCharacterStatus;
             m_FieldContext.VM.HasCharacterStatus                 =  HasCharacterStatus;
             m_FieldContext.VM.RequestRestParty                   += OnRequestRestParty;
+            m_FieldContext.VM.RequestAddEquipment                += m_Equipment.Add;
+            m_FieldContext.VM.GetEquipmentCount                  =  m_Equipment.GetCount;
+            m_FieldContext.VM.RequestRemoveAllEquipment          += m_Equipment.RemoveAll;
+            m_FieldContext.VM.RequestOptimiseEquipment           += OnRequestOptimiseEquipment;
+            m_FieldContext.VM.IsOptimisingEquipment              =  IsOptimisingEquipment;
             m_FieldContext.VM.GetPartyMemberEntity               =  PartyMemberEntity;
             m_FieldContext.VM.RequestJoinParty                   += OnRequestJoinParty;
             m_FieldContext.VM.IsPartyJoining                     =  IsPartyJoining;
@@ -920,6 +928,11 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterStatus          -= OnRequestSetCharacterStatus;
             m_FieldContext.VM.HasCharacterStatus                 =  null;
             m_FieldContext.VM.RequestRestParty                   -= OnRequestRestParty;
+            m_FieldContext.VM.RequestAddEquipment                -= m_Equipment.Add;
+            m_FieldContext.VM.GetEquipmentCount                  =  null;
+            m_FieldContext.VM.RequestRemoveAllEquipment          -= m_Equipment.RemoveAll;
+            m_FieldContext.VM.RequestOptimiseEquipment           -= OnRequestOptimiseEquipment;
+            m_FieldContext.VM.IsOptimisingEquipment              =  null;
             m_FieldContext.VM.GetPartyMemberEntity               =  null;
             m_FieldContext.VM.RequestJoinParty                   -= OnRequestJoinParty;
             m_FieldContext.VM.IsPartyJoining                     =  null;
@@ -2204,6 +2217,16 @@ namespace RPGFramework.Field
                     m_StatusStore.ClearStatuses(record);
                 }
             }
+        }
+
+        private void OnRequestOptimiseEquipment(ulong character)
+        {
+            m_Equipment.OptimiseAsync(character).FireAndForget();
+        }
+
+        private bool IsOptimisingEquipment()
+        {
+            return m_Equipment.IsOptimising;
         }
 
         // The entity playing the character in a party slot, as the player plays the leader's; a slot past the party, an empty

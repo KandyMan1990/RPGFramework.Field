@@ -141,6 +141,11 @@ namespace RPGFramework.Field
         /// <summary>An item in the game's item database, authored by name and encoded as that name's 64-bit hash.</summary>
         ItemName,
 
+        /// <summary>
+        /// A piece of equipment in the game's equipment database, authored by name and encoded as that name's 64-bit hash.
+        /// </summary>
+        EquipmentName,
+
         /// <summary>A shop in the game's shop database, authored by name and encoded as that name's 64-bit hash.</summary>
         ShopName,
 
@@ -547,6 +552,7 @@ namespace RPGFramework.Field
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
                 case ArgumentType.ItemName:
+                case ArgumentType.EquipmentName:
                 case ArgumentType.ShopName:
                 case ArgumentType.TutorialName:
                 case ArgumentType.StatusName:

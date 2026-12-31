@@ -523,6 +523,7 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED` `SET_CHARACTER_STATUS` `GET_CHARACTER_STATUS`, each naming a character as a Character Database does, the last two a status as a Status Database does, one that ends with the battle refused; `REST_PARTY`, which brings everyone who has joined to their maximum HP and clears their statuses |
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
+| **Equipment** | `ADD_EQUIPMENT` (a negative count takes them away, those worn too) `GET_EQUIPMENT_COUNT`, each naming a piece as an Equipment Database does; `REMOVE_ALL_EQUIPMENT` and `OPTIMISE_EQUIPMENT`, each naming a character, the last holding the script until they are dressed |
 | **Entities** | `SET_PARTY_CHARACTER` `LOCK_INPUT` `SET_RUNNING_ENABLED` `JOIN_PARTY` `SET_FOLLOWING` `RESET_FOLLOWERS` `VISIBILITY` `SOLIDITY` `PUSH_SCRIPT_ACTIVATION` `INTERACTION_TRIGGER_ACTIVATION` `SET_INTERACTION_RANGE` `COLLISION_TRIGGER_ACTIVATION` `SET_ENTITY_POSITION` `SET_ENTITY_ROTATION` `SET_ENTITY_ROTATION_OVER_TIME` `SET_DIRECTION_TO_FACE_ENTITY` `SET_DIRECTION_TO_FACE_POSITION` `SET_DIRECTION_TO_FACE_PARTY_MEMBER` `TURN_TO_ENTITY_AND_WAIT` `COPY_ENTITY_POSE` `ENTITY_IN_FIELD` `IS_ENTITY_IN_RANGE` `GET_ENTITY_POSITION` `GET_ENTITY_DIRECTION` `TURN_TO_PARTY_MEMBER_AND_WAIT` `GET_PARTY_MEMBER_POSITION` `GET_PARTY_MEMBER_DIRECTION` |
 | **Movement** | `SET_MOVEMENT_SPEED`; `MOVE_ENTITY` `GLIDE_ENTITY` `SLIDE_ENTITY` `MOVE_ENTITY_TO_ENTITY` `MOVE_ENTITY_TO_PARTY_MEMBER`, each also `_AND_WAIT`; `WAIT_FOR_MOVEMENT` `STOP_MOVEMENT` `SET_FOOTSTEPS_ENABLED` `SET_FOOTSTEP_SOUND` `JUMP_ENTITY_AND_WAIT` `JUMP_ENTITY_TO_PARTY_MEMBER_AND_WAIT` `CLIMB_LADDER_AND_WAIT` `SET_LADDER_ANIMATIONS` `SET_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_OFFSET_AND_WAIT` `WAIT_FOR_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_ORDER` |
 | **Animation** | `SET_BASE_ANIMATION`; `PLAY_ANIMATION` and `PLAY_PART_OF_ANIMATION`, each also `_AND_WAIT`, `_AND_HOLD`, `_HOLDING` and `_LOOPING`; `SET_ANIMATION_SPEED` `WAIT_FOR_ANIMATION` `STOP_ANIMATION` `PUSH_ANIMATION_STATE` `POP_ANIMATION_STATE` |
@@ -700,6 +701,35 @@ last argument or an argument left unread is logged, and the script stops there.
     The wait is over too once the whole line has typed, or its window is gone, so it never holds a script for good. A
     question holds the script that asks it: have another entity's wait, asked for with `REQUEST_SCRIPT` just before. Export
     refuses a mark no line the field shows on that channel has, and one a translation has lost.
+- **Giving and taking equipment.** A chest with a sword in it gives one to carry, and says so:
+
+    ```
+    ADD_EQUIPMENT IronSword 1
+    SHOW_NOTICE Notices/Received Equipment/IronSword 1
+    ```
+
+  - **Taking one back** is a negative count. Those carried go first, then those worn, off everyone who has joined, in the party or not,
+    whichever slot it empties. Someone who has left keeps what they wear.
+  - **Whether the party has one**: `GET_EQUIPMENT_COUNT IronSword true $SwordCount` counts those worn too, by the same people. With `false`
+    it counts only those carried, so ask that way, and take no more than it says, to leave what anyone wears alone.
+  - **Someone leaving keeps what they wear**, and comes back in it. To let the party have it, write `REMOVE_ALL_EQUIPMENT Knight` before the
+    `SET_CHARACTER_JOINED Knight false`. It empties every slot, one your database says must hold something too. A piece the party has no
+    room to carry stays on them.
+  - **Someone back straight into a battle**, with no menu in between, is dressed by `OPTIMISE_EQUIPMENT Knight` in the best the party
+    carries, as the Equip menu's Optimise does. What is best is yours to say, for both at once: how your `IEquipmentProvider` rates a
+    member, or an `IEquipmentOptimiser` of your own, bound in your global installer (Core's README, *Equipment*).
+  - **A chest that stays shut when nothing more fits** counts before and after. With no room, nothing is given:
+
+    ```
+    GET_EQUIPMENT_COUNT IronSword false $Before
+    ADD_EQUIPMENT IronSword 1
+    GET_EQUIPMENT_COUNT IronSword false $After
+    IF_USHORT $After == $Before
+    SHOW_DIALOGUE_WINDOW 0 Village/NoRoom true
+    ELSE
+    SET_BOOL $ChestOpened true
+    END_IF
+    ```
 - **Telling the player something in passing**, an item found or a page added to a journal, takes `SHOW_NOTICE text name number`: a line at
   the top of the screen for your variable map's `NoticeSeconds`, the player walking on and the script too.
 

@@ -45,6 +45,7 @@ namespace RPGFramework.Field.Editor
         private List<string>     m_EncounterNames;
         private List<string>     m_CharacterNames;
         private List<string>     m_ItemNames;
+        private List<string>     m_EquipmentNames;
         private List<string>     m_StatusNames;
         private List<string>     m_ShopNames;
         private List<string>     m_TutorialNames;
@@ -986,6 +987,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
                 case ArgumentType.ItemName:
+                case ArgumentType.EquipmentName:
                 case ArgumentType.ShopName:
                 case ArgumentType.TutorialName:
                 case ArgumentType.StatusName:
@@ -1282,6 +1284,9 @@ namespace RPGFramework.Field.Editor
 
                 case ArgumentType.ItemName:
                     return m_ItemNames ??= new List<string>(((IItemNames)new ItemNames()).Names);
+
+                case ArgumentType.EquipmentName:
+                    return m_EquipmentNames ??= new List<string>(((IEquipmentNames)new EquipmentNames()).Names);
 
                 case ArgumentType.ShopName:
                     return m_ShopNames ??= new List<string>(((IShopNames)new ShopNames()).Names);

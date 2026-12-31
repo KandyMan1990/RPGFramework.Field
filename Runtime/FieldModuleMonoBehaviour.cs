@@ -126,6 +126,7 @@ namespace RPGFramework.Field
             sceneContainer.BindSingletonIfNotRegistered<IFieldGameOpCodeDatabase, NullFieldGameOpCodeDatabase>();
             sceneContainer.BindSingletonIfNotRegistered<IFieldEncounterStore, FieldEncounterStore>();
             sceneContainer.BindSingletonIfNotRegistered<IPlayerRunStore, PlayerRunStore>();
+            sceneContainer.BindSingletonIfNotRegistered<IFieldEquipment, FieldEquipment>();
             sceneContainer.BindSingletonIfNotRegistered<IFieldEncounterDriver, RandomFieldEncounterDriver>();
             sceneContainer.BindSingletonFromInstanceIfNotRegistered(FollowerDriver());
             sceneContainer.BindSingletonIfNotRegistered<IFieldModule, FieldModule>();

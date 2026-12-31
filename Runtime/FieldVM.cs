@@ -33,6 +33,11 @@ namespace RPGFramework.Field
         internal event Action<ulong, ulong, bool>              RequestSetCharacterStatus;
         internal Func<ulong, ulong, bool>                      HasCharacterStatus;
         internal event Action                                  RequestRestParty;
+        internal event Action<ulong, int>                      RequestAddEquipment;
+        internal Func<ulong, bool, int>                        GetEquipmentCount;
+        internal event Action<ulong>                           RequestRemoveAllEquipment;
+        internal event Action<ulong>                           RequestOptimiseEquipment;
+        internal Func<bool>                                    IsOptimisingEquipment;
         internal Func<byte, int>                               GetPartyMemberEntity;
         internal event Action<int>                             RequestJoinParty;
         internal Func<bool>                                    IsPartyJoining;
@@ -450,6 +455,10 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.SetCharacterStatus, SetCharacterStatusOpcodeHandler },
                        { FieldScriptOpCode.GetCharacterStatus, GetCharacterStatusOpcodeHandler },
                        { FieldScriptOpCode.RestParty, RestPartyOpcodeHandler },
+                       { FieldScriptOpCode.AddEquipment, AddEquipmentOpcodeHandler },
+                       { FieldScriptOpCode.GetEquipmentCount, GetEquipmentCountOpcodeHandler },
+                       { FieldScriptOpCode.RemoveAllEquipment, RemoveAllEquipmentOpcodeHandler },
+                       { FieldScriptOpCode.OptimiseEquipment, OptimiseEquipmentOpcodeHandler },
 
                        // Field models and animation
                        { FieldScriptOpCode.SetPartyCharacter, SetPartyCharacterOpcodeHandler },
@@ -2032,6 +2041,43 @@ namespace RPGFramework.Field
         private void RestPartyOpcodeHandler(FieldScriptContext ctx)
         {
             RequestRestParty?.Invoke();
+        }
+
+        /// <summary>
+        /// Give the party some of a piece of equipment, or take some away with a negative count.
+        /// </summary>
+        private void AddEquipmentOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong piece = ctx.ReadName();
+            int   count = ctx.ReadInt();
+
+            RequestAddEquipment?.Invoke(piece, count);
+        }
+
+        private void GetEquipmentCountOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong                  piece       = ctx.ReadName();
+            bool                   worn        = ctx.ReadBool();
+            FieldScriptDestination destination = ctx.ReadDestination();
+            int                    count       = GetEquipmentCount(piece, worn);
+
+            ctx.WriteUShort(destination, (ushort)count);
+        }
+
+        private void RemoveAllEquipmentOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong character = ctx.ReadName();
+
+            RequestRemoveAllEquipment?.Invoke(character);
+        }
+
+        private void OptimiseEquipmentOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong character = ctx.ReadName();
+
+            RequestOptimiseEquipment?.Invoke(character);
+
+            ctx.Block(new WaitUntilBlock(() => !IsOptimisingEquipment()));
         }
 
         private void SetPartyCharacterOpcodeHandler(FieldScriptContext ctx)
