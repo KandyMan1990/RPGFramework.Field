@@ -44,6 +44,7 @@ namespace RPGFramework.Field.Editor
         private List<string>     m_ArenaNames;
         private List<string>     m_EncounterNames;
         private List<string>     m_CharacterNames;
+        private List<string>     m_MembersChoices;
         private List<string>     m_ItemNames;
         private List<string>     m_EquipmentNames;
         private List<string>     m_StatusNames;
@@ -986,6 +987,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.ArenaName:
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
+                case ArgumentType.Members:
                 case ArgumentType.ItemName:
                 case ArgumentType.EquipmentName:
                 case ArgumentType.ShopName:
@@ -1029,6 +1031,11 @@ namespace RPGFramework.Field.Editor
                     {
                         field.formatSelectedValueCallback = DescribeOptionalKey;
                         field.formatListItemCallback      = DescribeOptionalKey;
+                    }
+                    else if (argument.Type == ArgumentType.Members)
+                    {
+                        field.formatSelectedValueCallback = ScriptMembersText.Describe;
+                        field.formatListItemCallback      = ScriptMembersText.Describe;
                     }
 
                     bool decidesAnother = argument.Type == ArgumentType.FieldName ||
@@ -1281,6 +1288,9 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.CharacterName:
                 case ArgumentType.CharacterNameList:
                     return m_CharacterNames ??= new List<string>(((ICharacterNames)new CharacterNames()).Names);
+
+                case ArgumentType.Members:
+                    return m_MembersChoices ??= ScriptMembersText.Choices(PartySize(), GetNameChoices(block, ArgumentType.CharacterName));
 
                 case ArgumentType.ItemName:
                     return m_ItemNames ??= new List<string>(((IItemNames)new ItemNames()).Names);

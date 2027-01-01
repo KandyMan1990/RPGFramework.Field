@@ -20,7 +20,12 @@ namespace RPGFramework.Field.Tests.GameOpCodes
 
         [FieldOpCode("TEST_NAME", ArgumentLayout.Sequential, Summary = "Take a track's name")]
         [Argument(0, "track", ArgumentType.MusicName)]
-        Name = 0xFF02
+        Name = 0xFF02,
+
+        [FieldOpCode("TEST_RESTORE", ArgumentLayout.Sequential, Summary = "Take who it is about and an int")]
+        [Argument(0, "who",    ArgumentType.Members)]
+        [Argument(1, "amount", ArgumentType.Int)]
+        Restore = 0xFF03
     }
 
     /// <summary>A game's table with everything export refuses in one.</summary>

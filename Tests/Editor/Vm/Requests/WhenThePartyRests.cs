@@ -9,23 +9,23 @@ namespace RPGFramework.Field.Tests.Vm.Requests
         private const ushort MARK = 1000;
 
         private TestField m_Field;
-        private int       m_Rests;
+        private ulong     m_Who;
 
         [SetUp]
         public void SetUp()
         {
             m_Field = new TestField();
-            m_Rests = 0;
+            m_Who   = 0;
 
-            m_Field.Vm.RequestRestParty += () => m_Rests++;
+            m_Field.Vm.RequestRest += who => m_Who = who;
 
-            m_Field.Run(new Script().Op(FieldScriptOpCode.RestParty).SetByte(MARK, 1).Return());
+            m_Field.Run(new Script().Op(FieldScriptOpCode.Rest).ULong(ScriptMembers.PARTY).SetByte(MARK, 1).Return());
         }
 
         [Test]
-        public void ThenItIsAskedForOnce()
+        public void ThenItIsAskedForThem()
         {
-            Assert.AreEqual(1, m_Rests);
+            Assert.AreEqual(ScriptMembers.PARTY, m_Who);
         }
 
         [Test]

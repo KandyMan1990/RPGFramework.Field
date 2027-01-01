@@ -18,6 +18,7 @@ namespace RPGFramework.Field.Editor
         public Type          EnumType    { get; }
         public long          EnumMask    { get; }
         public string        Default     { get; }
+        public bool          NotNegative { get; }
 
         internal FieldArgumentInfo(ArgumentAttribute attribute)
         {
@@ -28,6 +29,7 @@ namespace RPGFramework.Field.Editor
             EnumType    = attribute.EnumType;
             EnumMask    = attribute.EnumMask;
             Default     = attribute.Default;
+            NotNegative = attribute.NotNegative;
         }
     }
 

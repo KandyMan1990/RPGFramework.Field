@@ -221,6 +221,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.LocalisationKey:
                 case ArgumentType.CharacterName:
                 case ArgumentType.CharacterNameList:
+                case ArgumentType.Members:
                 case ArgumentType.ItemName:
                 case ArgumentType.EquipmentName:
                 case ArgumentType.ShopName:
@@ -285,6 +286,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
                 case ArgumentType.CharacterNameList:
+                case ArgumentType.Members:
                 case ArgumentType.ItemName:
                 case ArgumentType.EquipmentName:
                 case ArgumentType.ShopName:

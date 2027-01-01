@@ -520,7 +520,8 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **The field, saving, battles and game over** | `JUMP_TO_MAP` `GATEWAY_TRIGGER_ACTIVATION` `SET_FIELD_EXIT_FADE` `SAVE_ACCESSIBILITY` `PARTY_SELECT_ACCESSIBILITY` `AUTOSAVE` `SET_BATTLE_MODE` `START_BATTLE` `GET_LAST_BATTLE_RESULT` `SET_RANDOM_ENCOUNTERS_ENABLED` `GAME_OVER` |
 | **Variables** | `SET_` at each width from `BOOL` to `FLOAT`; `ADD_`, `SUB_`, `MUL_` and `DIV_` from `SBYTE` to `FLOAT`; `MOD_`, `INC_`, `DEC_`, `AND_`, `OR_`, `XOR_`, `NOT_`, `SET_BIT_` and `UNSET_BIT_` from `SBYTE` to `ULONG`; `_CLAMPED` forms of `ADD_`, `SUB_`, `INC_` and `DEC_`; `GET_RANDOM` `RANDOM_SEED` |
 | **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `WAIT_FOR_DIALOGUE_MARK` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `SET_MESSAGE_SKIP` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_MENU`, naming any menu declared with `[MenuName]`, your own included, and what it is opened on — a shop as a Shop Database names it for `OPEN_MENU Shop`, a character as a Character Database does for `OPEN_MENU NameEntry`, in the party or not, an entry or a category as a Codex Database does for `OPEN_MENU Codex`, or nothing for its list, a number for a menu of yours opened on one, nothing for most — the script going on once it closes, `RUN_TUTORIAL`, playing one of your Tutorial Database's tutorials by its name, the script going on once it has ended or the player cancels it, `SHOW_NOTICE`, a line at the top of the screen that nothing waits on, and `SET_CODEX_STATE` and `GET_CODEX_STATE`, for an entry named as a Codex Database does, setting or reading its state |
-| **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED` `SET_CHARACTER_STATUS` `GET_CHARACTER_STATUS`, each naming a character as a Character Database does, the last two a status as a Status Database does, one that ends with the battle refused; `REST_PARTY`, which brings everyone who has joined to their maximum HP and clears their statuses |
+| **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED` `GET_CHARACTER_STATUS`, each naming a character as a Character Database does |
+| **HP, statuses and levels** | `ADD_HP` (a negative amount takes it away) `GET_HP` `REST` `SET_CHARACTER_STATUS` `ADD_EXPERIENCE` `GET_LEVEL` `RAISE_LEVEL`, each saying who: a character, `Party`, `Everyone` or a party slot such as `Slot0`. A status is named as a Status Database does, one that ends with the battle refused |
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
 | **Equipment** | `ADD_EQUIPMENT` (a negative count takes them away, those worn too) `GET_EQUIPMENT_COUNT`, each naming a piece as an Equipment Database does; `REMOVE_ALL_EQUIPMENT` and `OPTIMISE_EQUIPMENT`, each naming a character, the last holding the script until they are dressed |
@@ -559,9 +560,11 @@ opcode of its own, offered in the palette under **Game** and compiled and checke
    method that runs it, a dictionary as the framework's own handlers are; the field puts them in one table with its
    own as each field's VM is made, indexed by the opcode. A method reads every argument, in order, with the read its type takes — `ReadByte` for a
    `Byte` or an id (`EntityId`, `BlockerId`, `EffectId`, `CameraId`), `ReadUShort`, `ReadInt` (also for `Seconds`), `ReadFloat`, `ReadBool`,
-   `ReadName` for a hashed name or key, and `ReadDestination` for a `Variable` — then acts. A number can come from a
+   `ReadName` for a hashed name or key, `ReadMembers` for `Members`, and `ReadDestination` for a `Variable` — then acts. A number can come from a
    variable, as any opcode's can. It writes a result to a destination with `WriteInt` and the rest, at the width the
    destination declares: `Bool`, `Byte`, `UShort`, `Int` or `Float`. The class's constructor takes your game's services.
+   `ReadMembers` takes Core's `IPartyStore` and gives the `Roster` records of whoever the line means, none where it means nobody, so a
+   `RESTORE_MP Everyone` of your own sits beside the framework's `REST Everyone`.
 
    ```csharp
    internal sealed class GameOpCodeDatabase : IFieldGameOpCodeDatabase
@@ -730,6 +733,51 @@ last argument or an argument left unread is logged, and the script stops there.
     SET_BOOL $ChestOpened true
     END_IF
     ```
+- **Hurting, healing and resting the party, and raising a level.** Each of these lines says who it is for:
+
+  - `Knight`, a character, in the party or not. Nothing happens to one your variable map's `Roster` has no record for.
+  - `Party`, whoever is in the party now, and `Everyone`, all who have joined, those waiting out of it too.
+  - `Slot0`, whoever is in a party slot, the leader's being 0. With nobody there, nothing happens.
+
+  So a character cannot be called `Party`, `Everyone` or `Slot0`.
+
+  A trap takes HP, and a spring gives a quarter of each one's maximum. The amount and the percentage count together:
+
+    ```
+    ADD_HP Party -50 0 false
+    ADD_HP Party 0 25 false
+    ```
+
+  - **The last value says whether zero may be crossed.** With `false` a trap leaves everyone on 1 HP at least, and a spring passes over the
+    knocked out. With `true` a trap can knock out, and `ADD_HP Party 1 0 true` puts the knocked out back on their feet.
+  - **Everyone knocked out in a field does nothing by itself.** A script that allows it says what comes next, a game over or a rescue:
+
+    ```
+    ADD_HP Party -50 0 true
+    GET_HP Party false $Left
+    IF_INT $Left == 0
+    GAME_OVER
+    END_IF
+    ```
+
+  - `GET_HP` adds several members' HP together. With `true` it gives the percentage of their maximum, never 0 while anyone stands.
+  - `REST Everyone` is a night at an inn: HP to the maximum, the knocked out too, and every status cleared. Your game's own points, such as
+    MP, are its own to restore, with an opcode of its own beside it (*A game's own opcodes*).
+  - **A quest's reward** is `ADD_EXPERIENCE Party 500`, that much to each, the knocked out too. Levels are gained as after a battle, one at a
+    time through your `IGrowthProvider`, and HP is not filled.
+  - **Someone who joins late** is brought up to the others and rested. Read the average before they join, or their own level is in it:
+
+    ```
+    GET_LEVEL Everyone $Level
+    SET_CHARACTER_JOINED Knight true
+    RAISE_LEVEL Knight $Level
+    REST Knight
+    ```
+
+    `RAISE_LEVEL` takes a number too, for a level the story fixes, and never lowers anyone. Going straight into a battle, add
+    `OPTIMISE_EQUIPMENT Knight` after it.
+  - **Nothing is shown or played** for any of these. `SHOW_NOTICE` and `PLAY_SOUND` say so, and `GET_LEVEL` before and after tells you whether
+    a level was gained.
 - **Telling the player something in passing**, an item found or a page added to a journal, takes `SHOW_NOTICE text name number`: a line at
   the top of the screen for your variable map's `NoticeSeconds`, the player walking on and the script too.
 

@@ -32,12 +32,17 @@ namespace RPGFramework.Field
         internal event Action<ulong, bool>                     RequestSetCharacterLocked;
         internal event Action<ulong, ulong, bool>              RequestSetCharacterStatus;
         internal Func<ulong, ulong, bool>                      HasCharacterStatus;
-        internal event Action                                  RequestRestParty;
+        internal event Action<ulong>                           RequestRest;
         internal event Action<ulong, int>                      RequestAddEquipment;
         internal Func<ulong, bool, int>                        GetEquipmentCount;
         internal event Action<ulong>                           RequestRemoveAllEquipment;
         internal event Action<ulong>                           RequestOptimiseEquipment;
         internal Func<bool>                                    IsOptimisingEquipment;
+        internal event Action<ulong, int, int, bool>           RequestAddHp;
+        internal Func<ulong, bool, int>                        GetHp;
+        internal event Action<ulong, int>                      RequestAddExperience;
+        internal Func<ulong, int>                              GetLevel;
+        internal event Action<ulong, int>                      RequestRaiseLevel;
         internal Func<byte, int>                               GetPartyMemberEntity;
         internal event Action<int>                             RequestJoinParty;
         internal Func<bool>                                    IsPartyJoining;
@@ -454,11 +459,16 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.SubtractMoney, SubtractMoneyOpcodeHandler },
                        { FieldScriptOpCode.SetCharacterStatus, SetCharacterStatusOpcodeHandler },
                        { FieldScriptOpCode.GetCharacterStatus, GetCharacterStatusOpcodeHandler },
-                       { FieldScriptOpCode.RestParty, RestPartyOpcodeHandler },
+                       { FieldScriptOpCode.Rest, RestOpcodeHandler },
                        { FieldScriptOpCode.AddEquipment, AddEquipmentOpcodeHandler },
                        { FieldScriptOpCode.GetEquipmentCount, GetEquipmentCountOpcodeHandler },
                        { FieldScriptOpCode.RemoveAllEquipment, RemoveAllEquipmentOpcodeHandler },
                        { FieldScriptOpCode.OptimiseEquipment, OptimiseEquipmentOpcodeHandler },
+                       { FieldScriptOpCode.AddHp, AddHpOpcodeHandler },
+                       { FieldScriptOpCode.GetHp, GetHpOpcodeHandler },
+                       { FieldScriptOpCode.AddExperience, AddExperienceOpcodeHandler },
+                       { FieldScriptOpCode.GetLevel, GetLevelOpcodeHandler },
+                       { FieldScriptOpCode.RaiseLevel, RaiseLevelOpcodeHandler },
 
                        // Field models and animation
                        { FieldScriptOpCode.SetPartyCharacter, SetPartyCharacterOpcodeHandler },
@@ -2022,11 +2032,11 @@ namespace RPGFramework.Field
 
         private void SetCharacterStatusOpcodeHandler(FieldScriptContext ctx)
         {
-            ulong character = ctx.ReadName();
-            ulong status    = ctx.ReadName();
-            bool  on        = ctx.ReadBool();
+            ulong who    = ctx.ReadName();
+            ulong status = ctx.ReadName();
+            bool  on     = ctx.ReadBool();
 
-            RequestSetCharacterStatus?.Invoke(character, status, on);
+            RequestSetCharacterStatus?.Invoke(who, status, on);
         }
 
         private void GetCharacterStatusOpcodeHandler(FieldScriptContext ctx)
@@ -2038,9 +2048,11 @@ namespace RPGFramework.Field
             ctx.WriteBool(destination, HasCharacterStatus(character, status));
         }
 
-        private void RestPartyOpcodeHandler(FieldScriptContext ctx)
+        private void RestOpcodeHandler(FieldScriptContext ctx)
         {
-            RequestRestParty?.Invoke();
+            ulong who = ctx.ReadName();
+
+            RequestRest?.Invoke(who);
         }
 
         /// <summary>
@@ -2078,6 +2090,52 @@ namespace RPGFramework.Field
             RequestOptimiseEquipment?.Invoke(character);
 
             ctx.Block(new WaitUntilBlock(() => !IsOptimisingEquipment()));
+        }
+
+        /// <summary>
+        /// Give someone HP, or take some with a negative amount.
+        /// </summary>
+        private void AddHpOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong who        = ctx.ReadName();
+            int   amount     = ctx.ReadInt();
+            int   percent    = ctx.ReadInt();
+            bool  acrossZero = ctx.ReadBool();
+
+            RequestAddHp?.Invoke(who, amount, percent, acrossZero);
+        }
+
+        private void GetHpOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong                  who         = ctx.ReadName();
+            bool                   percent     = ctx.ReadBool();
+            FieldScriptDestination destination = ctx.ReadDestination();
+
+            ctx.WriteInt(destination, GetHp(who, percent));
+        }
+
+        private void AddExperienceOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong who    = ctx.ReadName();
+            int   amount = ctx.ReadInt();
+
+            RequestAddExperience?.Invoke(who, amount);
+        }
+
+        private void GetLevelOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong                  who         = ctx.ReadName();
+            FieldScriptDestination destination = ctx.ReadDestination();
+
+            ctx.WriteUShort(destination, (ushort)GetLevel(who));
+        }
+
+        private void RaiseLevelOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong  who   = ctx.ReadName();
+            ushort level = ctx.ReadUShort();
+
+            RequestRaiseLevel?.Invoke(who, level);
         }
 
         private void SetPartyCharacterOpcodeHandler(FieldScriptContext ctx)

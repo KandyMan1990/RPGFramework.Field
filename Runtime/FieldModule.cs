@@ -87,8 +87,7 @@ namespace RPGFramework.Field
         private readonly IPartyStore              m_PartyStore;
         private readonly IInventoryStore          m_InventoryStore;
         private readonly IFieldEquipment          m_Equipment;
-        private readonly IHitPointStore           m_HitPointStore;
-        private readonly IStatusStore             m_StatusStore;
+        private readonly IFieldMembers            m_Members;
         private readonly IStatusWalkService       m_StatusWalk;
         private readonly IFollowerDriver          m_FollowerDriver;
         private          FieldFollowers           m_Followers;
@@ -195,8 +194,7 @@ namespace RPGFramework.Field
                              IPartyStore               partyStore,
                              IInventoryStore           inventoryStore,
                              IFieldEquipment           equipment,
-                             IHitPointStore            hitPointStore,
-                             IStatusStore              statusStore,
+                             IFieldMembers             members,
                              IStatusWalkService        statusWalk,
                              IFollowerDriver           followerDriver,
                              IPausedMusicStore         pausedMusicStore,
@@ -248,8 +246,7 @@ namespace RPGFramework.Field
             m_PartyStore               = partyStore;
             m_InventoryStore           = inventoryStore;
             m_Equipment                = equipment;
-            m_HitPointStore            = hitPointStore;
-            m_StatusStore              = statusStore;
+            m_Members                  = members;
             m_StatusWalk               = statusWalk;
             m_FollowerDriver           = followerDriver;
             m_Followers                = null;
@@ -687,9 +684,14 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterJoined          += OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  HasCharacterJoined;
             m_FieldContext.VM.RequestSetCharacterLocked          += OnRequestSetCharacterLocked;
-            m_FieldContext.VM.RequestSetCharacterStatus          += OnRequestSetCharacterStatus;
-            m_FieldContext.VM.HasCharacterStatus                 =  HasCharacterStatus;
-            m_FieldContext.VM.RequestRestParty                   += OnRequestRestParty;
+            m_FieldContext.VM.RequestSetCharacterStatus          += m_Members.SetStatus;
+            m_FieldContext.VM.HasCharacterStatus                 =  m_Members.HasStatus;
+            m_FieldContext.VM.RequestRest                        += m_Members.Rest;
+            m_FieldContext.VM.RequestAddHp                       += m_Members.AddHp;
+            m_FieldContext.VM.GetHp                              =  m_Members.GetHp;
+            m_FieldContext.VM.RequestAddExperience               += m_Members.AddExperience;
+            m_FieldContext.VM.GetLevel                           =  m_Members.GetLevel;
+            m_FieldContext.VM.RequestRaiseLevel                  += m_Members.RaiseLevel;
             m_FieldContext.VM.RequestAddEquipment                += m_Equipment.Add;
             m_FieldContext.VM.GetEquipmentCount                  =  m_Equipment.GetCount;
             m_FieldContext.VM.RequestRemoveAllEquipment          += m_Equipment.RemoveAll;
@@ -925,9 +927,14 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterJoined          -= OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  null;
             m_FieldContext.VM.RequestSetCharacterLocked          -= OnRequestSetCharacterLocked;
-            m_FieldContext.VM.RequestSetCharacterStatus          -= OnRequestSetCharacterStatus;
+            m_FieldContext.VM.RequestSetCharacterStatus          -= m_Members.SetStatus;
             m_FieldContext.VM.HasCharacterStatus                 =  null;
-            m_FieldContext.VM.RequestRestParty                   -= OnRequestRestParty;
+            m_FieldContext.VM.RequestRest                        -= m_Members.Rest;
+            m_FieldContext.VM.RequestAddHp                       -= m_Members.AddHp;
+            m_FieldContext.VM.GetHp                              =  null;
+            m_FieldContext.VM.RequestAddExperience               -= m_Members.AddExperience;
+            m_FieldContext.VM.GetLevel                           =  null;
+            m_FieldContext.VM.RequestRaiseLevel                  -= m_Members.RaiseLevel;
             m_FieldContext.VM.RequestAddEquipment                -= m_Equipment.Add;
             m_FieldContext.VM.GetEquipmentCount                  =  null;
             m_FieldContext.VM.RequestRemoveAllEquipment          -= m_Equipment.RemoveAll;
@@ -2187,36 +2194,6 @@ namespace RPGFramework.Field
         private void OnRequestSetCharacterLocked(ulong character, bool locked)
         {
             m_PartyStore.SetLocked(character, locked);
-        }
-
-        // A character no record names has nowhere to keep one, as with being locked.
-        private void OnRequestSetCharacterStatus(ulong character, ulong status, bool on)
-        {
-            int record = m_PartyStore.FindRecord(character);
-
-            if (record >= 0)
-            {
-                m_StatusStore.SetStatus(record, status, on);
-            }
-        }
-
-        private bool HasCharacterStatus(ulong character, ulong status)
-        {
-            int record = m_PartyStore.FindRecord(character);
-
-            return record >= 0 && m_StatusStore.HasStatus(record, status);
-        }
-
-        private void OnRequestRestParty()
-        {
-            for (int record = 0; record < m_PartyStore.RosterSize; record++)
-            {
-                if (m_PartyStore.HasJoined(record))
-                {
-                    m_HitPointStore.SetHitPoints(record, m_HitPointStore.GetMaxHitPoints(record));
-                    m_StatusStore.ClearStatuses(record);
-                }
-            }
         }
 
         private void OnRequestOptimiseEquipment(ulong character)

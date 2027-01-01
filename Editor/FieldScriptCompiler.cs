@@ -408,6 +408,43 @@ namespace RPGFramework.Field.Editor
             }
         }
 
+        // Who a line is about, always written: a word, a slot of the map's party, or a character.
+        private static ulong MembersOf(string[] parts, int part, string argument, int lineNumber, ref IVariableMap variableMap)
+        {
+            if (part >= parts.Length || string.IsNullOrWhiteSpace(parts[part]))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} is missing its {argument}: a character, Party, Everyone, or a slot such as Slot0");
+            }
+
+            string written = parts[part];
+
+            if (IsVariableToken(written))
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]}'s {argument} is always written, never a variable");
+            }
+
+            if (ScriptMembersText.TryParseWord(written, out ulong who))
+            {
+                return who;
+            }
+
+            if (!ScriptMembersText.TryParseSlot(written, out int slot))
+            {
+                return HashCharacterName(parts, part, new CharacterNames(), lineNumber);
+            }
+
+            variableMap ??= LoadVariableMap();
+
+            VariableDefinition party = PartyOf(variableMap, parts[0], lineNumber);
+
+            if (slot >= party.Count)
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} names [{written}], but the map's {CoreVariables.PARTY} has slots 0..{party.Count - 1}");
+            }
+
+            return ScriptMembers.FIRST_SLOT + (ulong)slot;
+        }
+
         private static VariableDefinition PartyOf(IVariableMap variableMap, string scriptName, int lineNumber)
         {
             if (!variableMap.TryGetVariable(CoreVariables.PARTY, out VariableDefinition party))
@@ -695,6 +732,11 @@ namespace RPGFramework.Field.Editor
                     CheckEnumMask(argument, parts[part], parts[0], lineNumber);
                 }
 
+                if (argument.NotNegative)
+                {
+                    CheckNotNegative(argument, parts[part], parts[0], lineNumber);
+                }
+
                 if (argument.Type == ArgumentType.Variable)
                 {
                     WriteDestination(bw, ms, argument, parts[part], parts[0], lineNumber, ref sourcesPosition, ref variableMap);
@@ -718,6 +760,10 @@ namespace RPGFramework.Field.Editor
                 else if (ArgumentTypes.TakesSource(argument.Type))
                 {
                     WriteSourcedArgument(bw, ms, argument.Type, parts[part], parts[0], lineNumber, ref sourcesPosition, ref variableMap);
+                }
+                else if (argument.Type == ArgumentType.Members)
+                {
+                    bw.Write(MembersOf(parts, part, argument.Name, lineNumber, ref variableMap));
                 }
                 else if (argument.Type == ArgumentType.CharacterNameList)
                 {
@@ -749,6 +795,14 @@ namespace RPGFramework.Field.Editor
             string hint  = string.IsNullOrEmpty(argument.Description) ? string.Empty : $": {argument.Description}";
 
             throw new Exception($"line {lineNumber}: {scriptName} {argument.Name} [{value}] includes {names}, which {scriptName} does not read{hint}");
+        }
+
+        private static void CheckNotNegative(FieldArgumentInfo argument, string token, string scriptName, int lineNumber)
+        {
+            if (!IsVariableToken(token) && token.StartsWith("-"))
+            {
+                throw new Exception($"line {lineNumber}: {scriptName} {argument.Name} [{token}] is below zero, which it cannot be");
+            }
         }
 
         private static void WriteSourcedArgument(BinaryWriter bw, MemoryStream ms, ArgumentType type, string token, string scriptName, int lineNumber, ref int sourcesPosition, ref IVariableMap variableMap)

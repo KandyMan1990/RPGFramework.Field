@@ -138,6 +138,14 @@ namespace RPGFramework.Field
         /// </summary>
         CharacterNameList,
 
+        /// <summary>
+        /// Who a line is about: a character as <see cref="CharacterName" />, <c>Party</c>, everyone in the party now,
+        /// <c>Everyone</c>, all who have joined, in the party or not, or <c>Slot0</c> and up, whoever is in that party slot.
+        /// Always written, never a variable; eight bytes, a character's as their name's, so an argument that took a character
+        /// can take this with its scripts unchanged.
+        /// </summary>
+        Members,
+
         /// <summary>An item in the game's item database, authored by name and encoded as that name's 64-bit hash.</summary>
         ItemName,
 
@@ -404,6 +412,12 @@ namespace RPGFramework.Field
         /// </summary>
         public string Default { get; set; }
 
+        /// <summary>
+        /// Whether the compiler refuses a number written below zero, for an amount that only ever goes one way. A variable's
+        /// value is known only in play, so the opcode still decides what one below zero does.
+        /// </summary>
+        public bool NotNegative { get; set; }
+
         public ArgumentAttribute(int index, string name, ArgumentType type)
         {
 #if UNITY_EDITOR
@@ -564,6 +578,10 @@ namespace RPGFramework.Field
                     read = GameArgumentRead.Name;
                     return true;
 
+                case ArgumentType.Members:
+                    read = GameArgumentRead.Members;
+                    return true;
+
                 case ArgumentType.Variable when width == VariableWidth.Bool  || width == VariableWidth.Byte ||
                                                 width == VariableWidth.UShort || width == VariableWidth.Int  ||
                                                 width == VariableWidth.Float:
@@ -606,6 +624,7 @@ namespace RPGFramework.Field
         Int,
         Float,
         Name,
+        Members,
         Destination
     }
 #endif

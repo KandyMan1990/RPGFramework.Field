@@ -58,7 +58,10 @@ namespace RPGFramework.Field.Tests.GameOpCodes
 
         private static TestOpCodeDatabase Every()
         {
-            return new TestOpCodeDatabase().With(TestGameOpCode.TakeTwo, Nothing).With(TestGameOpCode.Write, Nothing).With(TestGameOpCode.Name, Nothing);
+            return new TestOpCodeDatabase().With(TestGameOpCode.TakeTwo, Nothing)
+                                           .With(TestGameOpCode.Write, Nothing)
+                                           .With(TestGameOpCode.Name, Nothing)
+                                           .With(TestGameOpCode.Restore, Nothing);
         }
 
         private static void Nothing(FieldScriptContext context)

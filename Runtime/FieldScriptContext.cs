@@ -3,6 +3,7 @@ using System.Buffers.Binary;
 using RPGFramework.Core;
 using RPGFramework.Core.Memory;
 using RPGFramework.Core.SharedTypes;
+using RPGFramework.Core.Store;
 using RPGFramework.Field.BlockState;
 #if UNITY_EDITOR
 using UnityEngine;
@@ -165,6 +166,26 @@ namespace RPGFramework.Field
             }
 #endif
             return NextUlong();
+        }
+
+        /// <summary>
+        /// An <see cref="ArgumentType.Members" />, as the roster records it means in <paramref name="party" />: none for an
+        /// empty party slot, or a character no record names.
+        /// </summary>
+        public int[] ReadMembers(IPartyStore party)
+        {
+#if UNITY_EDITOR
+            if (!Expect(GameArgumentRead.Members))
+            {
+                return Array.Empty<int>();
+            }
+#endif
+            int[] records = new int[party.RosterSize];
+            int   count   = ScriptMembers.Find(party, NextUlong(), records);
+
+            Array.Resize(ref records, count);
+
+            return records;
         }
 
         /// <summary>A <see cref="ArgumentType.Variable" />, the variable a result is written to.</summary>

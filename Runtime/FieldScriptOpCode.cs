@@ -1092,10 +1092,10 @@ namespace RPGFramework.Field
         [Argument(0, "amount", ArgumentType.Int)]
         SubtractMoney = 0x0411,
 
-        [FieldOpCode("SET_CHARACTER_STATUS", ArgumentLayout.Sequential, Summary = "Give a character a status, or cure them of it. Being knocked out is not one, but no HP")]
-        [Argument(0, "character", ArgumentType.CharacterName)]
-        [Argument(1, "status",    ArgumentType.StatusName)]
-        [Argument(2, "on",        ArgumentType.Bool)]
+        [FieldOpCode("SET_CHARACTER_STATUS", ArgumentLayout.Sequential, Summary = "Give someone a status, or cure them of it. Being knocked out is not one, but no HP")]
+        [Argument(0, "who",    ArgumentType.Members)]
+        [Argument(1, "status", ArgumentType.StatusName)]
+        [Argument(2, "on",     ArgumentType.Bool)]
         SetCharacterStatus = 0x0412,
 
         [FieldOpCode("GET_CHARACTER_STATUS", ArgumentLayout.Sequential, Summary = "Store whether a character has a status")]
@@ -1104,8 +1104,9 @@ namespace RPGFramework.Field
         [Argument(2, "destination", ArgumentType.Variable, VariableWidth.Bool)]
         GetCharacterStatus = 0x0413,
 
-        [FieldOpCode("REST_PARTY", ArgumentLayout.Sequential, Summary = "Everyone who has joined, in the party or not, to their maximum HP, the knocked out too, and cured of every status")]
-        RestParty = 0x0414,
+        [FieldOpCode("REST", ArgumentLayout.Sequential, Summary = "Bring someone to their maximum HP, knocked out or not, and cure them of every status")]
+        [Argument(0, "who", ArgumentType.Members)]
+        Rest = 0x0414,
 
         [FieldOpCode("ADD_EQUIPMENT", ArgumentLayout.Sequential, Summary = "Give the party some of a piece of equipment to carry, onto its slot or the first empty one, up to the game's maximum; with no slot empty, nothing is given. A negative count takes them away, those carried first and then those worn by anyone who has joined")]
         [Argument(0, "piece", ArgumentType.EquipmentName)]
@@ -1125,6 +1126,34 @@ namespace RPGFramework.Field
         [FieldOpCode("OPTIMISE_EQUIPMENT", ArgumentLayout.Sequential, Summary = "Dress a character in the best the party carries, as the Equip menu's Optimise does, the script waiting until it is done", StopsInit = true)]
         [Argument(0, "character", ArgumentType.CharacterName)]
         OptimiseEquipment = 0x0418,
+
+        [FieldOpCode("ADD_HP", ArgumentLayout.Sequential, Summary = "Give someone HP, up to their maximum, or take some with a negative amount: the amount and the percentage together. Statuses are left as they are")]
+        [Argument(0, "who",        ArgumentType.Members)]
+        [Argument(1, "amount",     ArgumentType.Int)]
+        [Argument(2, "percent",    ArgumentType.Int,  Description = "of their maximum HP, added to the amount; negative takes it")]
+        [Argument(3, "acrossZero", ArgumentType.Bool, Description = "whether it may knock them out, or stand up the knocked out. Without it, taking HP stops at 1 and the knocked out are passed over")]
+        AddHp = 0x0419,
+
+        [FieldOpCode("GET_HP", ArgumentLayout.Sequential, Summary = "Store someone's HP, several counted together: 0 when they are all knocked out, or no one is there")]
+        [Argument(0, "who",         ArgumentType.Members)]
+        [Argument(1, "percent",     ArgumentType.Bool, Description = "store what percentage of their maximum it is instead, never 0 while anyone stands")]
+        [Argument(2, "destination", ArgumentType.Variable, VariableWidth.Int)]
+        GetHp = 0x041A,
+
+        [FieldOpCode("ADD_EXPERIENCE", ArgumentLayout.Sequential, Summary = "Give someone experience, and every level it earns, the knocked out too. Each of several gets the whole amount, and their HP is not filled")]
+        [Argument(0, "who",    ArgumentType.Members)]
+        [Argument(1, "amount", ArgumentType.Int, NotNegative = true)]
+        AddExperience = 0x041B,
+
+        [FieldOpCode("GET_LEVEL", ArgumentLayout.Sequential, Summary = "Store someone's level, or the average of several, rounded down; 0 when no one is there")]
+        [Argument(0, "who",         ArgumentType.Members)]
+        [Argument(1, "destination", ArgumentType.Variable, VariableWidth.UShort)]
+        GetLevel = 0x041C,
+
+        [FieldOpCode("RAISE_LEVEL", ArgumentLayout.Sequential, Summary = "Give someone the experience to reach a level, gaining each on the way, as for a character who joins late. One already there is left as they are, and no one goes past their last level")]
+        [Argument(0, "who",   ArgumentType.Members)]
+        [Argument(1, "level", ArgumentType.UShort)]
+        RaiseLevel = 0x041D,
 
         // Field models and animation (0x0500)
 
