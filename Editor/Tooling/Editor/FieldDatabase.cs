@@ -380,12 +380,7 @@ namespace RPGFramework.Field.Editor
 
                 IVariableMap variableMap = map;
 
-                if (variableMap.TryGetVariable(FieldVariables.PARTY_POSES, out VariableDefinition poses) &&
-                    variableMap.TryGetVariable(CoreVariables.PARTY, out VariableDefinition party) &&
-                    poses.Count != party.Count)
-                {
-                    problems.Add($"Variable map '{map.name}': '{FieldVariables.PARTY_POSES}' holds {poses.Count} records but '{CoreVariables.PARTY}' has {party.Count} slots, so a save would keep the wrong members' poses. Give it a record a slot in the Variable Map inspector");
-                }
+                ValidatePartyCounts(map.name, variableMap, problems);
 
                 if (variableMap.TryGetVariable(CoreVariables.CHOSEN_NAMES, out VariableDefinition names) &&
                     names.Count < namedCharacters.Count)
@@ -415,6 +410,31 @@ namespace RPGFramework.Field.Editor
                 {
                     problems.Add($"Variable map '{map.name}': '{FieldVariables.CURRENT_SPAWN}' defaults to spawn point [{spawnId}], which {start.name} does not have");
                 }
+            }
+        }
+
+        /// <summary>
+        /// Field's variables of a record a party, and a record for each slot of each party, against how many parties and slots
+        /// the map has.
+        /// </summary>
+        internal static void ValidatePartyCounts(string map, IVariableMap variableMap, List<string> problems)
+        {
+            if (!variableMap.TryGetVariable(CoreVariables.PARTY, out VariableDefinition party) ||
+                !variableMap.TryGetVariable(CoreVariables.PARTIES, out VariableDefinition parties))
+            {
+                return;
+            }
+
+            int slots = party.Count * parties.Count;
+
+            if (variableMap.TryGetVariable(FieldVariables.PARTY_POSES, out VariableDefinition poses) && poses.Count != slots)
+            {
+                problems.Add($"Variable map '{map}': '{FieldVariables.PARTY_POSES}' holds {poses.Count} records but '{CoreVariables.PARTIES}' has {parties.Count} of {party.Count} slots, so a save would keep the wrong members' poses. Give it {slots} in the Variable Map inspector, one for each slot of each party");
+            }
+
+            if (variableMap.TryGetVariable(FieldVariables.PARTY_PLACES, out VariableDefinition places) && places.Count != parties.Count)
+            {
+                problems.Add($"Variable map '{map}': '{FieldVariables.PARTY_PLACES}' holds {places.Count} records but '{CoreVariables.PARTIES}' has {parties.Count}, so a party would have nowhere to wait. Give both as many in the Variable Map inspector");
             }
         }
 
@@ -1955,9 +1975,9 @@ namespace RPGFramework.Field.Editor
         }
 
         /// <summary>
-        /// A map jump to a spawn point the field it names does not have. The name itself is checked when the
-        /// script compiles; the spawn id is not, and at run time the player arrives wherever their init script
-        /// left them instead. A spawn id read from a variable is only known then, so it is left alone.
+        /// A map jump, or a party placed, at a spawn point the field it names does not have. The name itself is checked when
+        /// the script compiles; the spawn id is not, and at run time the player arrives wherever their init script left them
+        /// instead, and the party placed is not seen. A spawn id read from a variable is only known then, so it is left alone.
         /// </summary>
         private void ValidateMapJumps(string scriptDescription, string[] lines, List<string> problems)
         {
@@ -1967,19 +1987,22 @@ namespace RPGFramework.Field.Editor
 
                 string[] parts = FieldScriptLine.Split(line);
 
-                if (!FieldOpCodeCatalogue.Project.TryGet(parts[0], out FieldOpCodeInfo opCode) || opCode.OpCode != FieldScriptOpCode.JumpToAnotherMap)
+                if (!FieldOpCodeCatalogue.Project.TryGet(parts[0], out FieldOpCodeInfo opCode) || opCode.OpCode != FieldScriptOpCode.JumpToAnotherMap && opCode.OpCode != FieldScriptOpCode.PlaceParty)
                 {
                     continue;
                 }
 
-                // A jump written with the wrong arguments, or naming a field nothing answers to, is the
+                bool jumps = opCode.OpCode == FieldScriptOpCode.JumpToAnotherMap;
+                int  field = jumps ? 1 : 2;
+
+                // One written with the wrong arguments, or naming a field nothing answers to, is the
                 // compiler's to report, and it will not have produced the bytecode this entity holds.
-                if (parts.Length < 3 || parts[2].StartsWith("$") || !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out int spawnId))
+                if (parts.Length < field + 2 || parts[field + 1].StartsWith("$") || !int.TryParse(parts[field + 1], NumberStyles.Integer, CultureInfo.InvariantCulture, out int spawnId))
                 {
                     continue;
                 }
 
-                GameObject destination = FindFieldPrefab(parts[1]);
+                GameObject destination = FindFieldPrefab(parts[field]);
 
                 if (destination == null)
                 {
@@ -1988,7 +2011,7 @@ namespace RPGFramework.Field.Editor
 
                 if (Array.Find(destination.GetComponentsInChildren<SpawnPoint>(true), spawnPoint => spawnPoint.Id == spawnId) == null)
                 {
-                    problems.Add($"{scriptDescription} jumps to spawn point [{spawnId}] in {parts[1]}, which has no {nameof(SpawnPoint)} with that id");
+                    problems.Add($"{scriptDescription} {(jumps ? "jumps to" : "places a party at")} spawn point [{spawnId}] in {parts[field]}, which has no {nameof(SpawnPoint)} with that id");
                 }
             }
         }

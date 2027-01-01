@@ -99,6 +99,9 @@ namespace RPGFramework.Field
         /// </summary>
         PartySlot,
 
+        /// <summary>A party by number, counted from 0, below the map's <c>Parties</c> count.</summary>
+        PartyNumber,
+
         /// <summary>A field, authored by name and encoded as that name's 64-bit hash.</summary>
         FieldName,
 
@@ -470,6 +473,7 @@ namespace RPGFramework.Field
                 case ArgumentType.EntityId:
                 case ArgumentType.Priority:
                 case ArgumentType.PartySlot:
+                case ArgumentType.PartyNumber:
                 case ArgumentType.BlockerId:
                 case ArgumentType.EffectId:
                 case ArgumentType.CameraId:
@@ -534,6 +538,7 @@ namespace RPGFramework.Field
                 case ArgumentType.EntityId:
                 case ArgumentType.Priority:
                 case ArgumentType.PartySlot:
+                case ArgumentType.PartyNumber:
                 case ArgumentType.BlockerId:
                 case ArgumentType.EffectId:
                 case ArgumentType.CameraId:

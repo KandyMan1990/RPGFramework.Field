@@ -332,18 +332,23 @@ namespace RPGFramework.Field
 
                     wasInside = true;
 
-                    Vector3 flat = Vector3.ProjectOnPlane(outward, Vector3.up);
-                    float   size = flat.magnitude;
-
-                    if (size > MIN_WAY_OUT)
-                    {
-                        // Further than the depth where the way out leans up or down, as only its part along the ground is gone.
-                        position += flat * ((depth - CONTACT) / (size * size));
-                    }
+                    position += AlongGround(outward, depth - CONTACT);
                 }
             }
 
             return position;
+        }
+
+        /// <summary>
+        /// The way out of something along the ground alone: further than the depth where the way out leans up or down, as
+        /// only its part along the ground is gone, and nowhere where it is almost straight up.
+        /// </summary>
+        private static Vector3 AlongGround(Vector3 outward, float depth)
+        {
+            Vector3 flat = Vector3.ProjectOnPlane(outward, Vector3.up);
+            float   size = flat.magnitude;
+
+            return size > MIN_WAY_OUT ? flat * (depth / (size * size)) : Vector3.zero;
         }
 
         /// <summary>
@@ -443,6 +448,10 @@ namespace RPGFramework.Field
             return found;
         }
 
+        /// <summary>
+        /// Out of whatever solid it is inside, as it may be when put there. Out of somebody, along the ground alone, so nobody
+        /// put where another stands is lifted onto them: one with no way out but up walks off.
+        /// </summary>
         private Vector3 Depenetrate(Vector3 position)
         {
             for (int j = 0; j < m_SolidColliders.Length; j++)
@@ -466,7 +475,7 @@ namespace RPGFramework.Field
                         continue;
                     }
 
-                    position += outward * (depth + SKIN_WIDTH);
+                    position += FieldEntity.IsPartOfOne(other) ? AlongGround(outward, depth + SKIN_WIDTH) : outward * (depth + SKIN_WIDTH);
                 }
             }
 

@@ -27,8 +27,24 @@ namespace RPGFramework.Field
         public const string CURRENT_SPAWN = "CurrentSpawn";
 
         /// <summary>
-        /// Where each member of the party stood when the field last handed over to the menu, so a save made there holds
-        /// it: a record a party slot, slot 0 the leader, as many as <see cref="CoreVariables.PARTY" /> has.
+        /// Where each party waits while another is played: a record a party, as many as <see cref="CoreVariables.PARTIES" />
+        /// has.
+        /// </summary>
+        public const string PARTY_PLACES = "PartyPlaces";
+
+        /// <summary>The field a party waits in, by its name's hash, 0 for none.</summary>
+        public const string PARTY_PLACE_FIELD = "Field";
+
+        /// <summary>The spawn point a waiting party came in by, or is to come in by.</summary>
+        public const string PARTY_PLACE_SPAWN = "Spawn";
+
+        /// <summary>Whether a waiting party has stood where it waits, so its <see cref="PARTY_POSES" /> say where.</summary>
+        public const string PARTY_PLACE_ARRIVED = "Arrived";
+
+        /// <summary>
+        /// Where each member of every party stood when the field was last left, or handed over to the menu, so a save made
+        /// there holds it: a record a party slot, slot 0 the leader, <see cref="CoreVariables.PARTY" />'s count of them for
+        /// each of <see cref="CoreVariables.PARTIES" />.
         /// </summary>
         public const string PARTY_POSES = "PartyPoses";
 
@@ -107,6 +123,15 @@ namespace RPGFramework.Field
         {
             new RequiredVariable(CURRENT_FIELD,          MemoryBank.Persistent, VariableWidth.ULong, "The field the player is in. Its default is the field a new game begins in"),
             new RequiredVariable(CURRENT_SPAWN,          MemoryBank.Persistent, VariableWidth.Int,   "The spawn point the player entered the current field by. Its default is where a new game begins"),
+            new RequiredVariable(PARTY_PLACES, MemoryBank.Persistent, new[]
+                                 {
+                                     new VariableRecordField(PARTY_PLACE_FIELD,   VariableWidth.ULong, 1, 0),
+                                     new VariableRecordField(PARTY_PLACE_SPAWN,   VariableWidth.Int,   1, 0),
+                                     new VariableRecordField(PARTY_PLACE_ARRIVED, VariableWidth.Bool,  1, 0)
+                                 },
+                                 1,
+                                 true,
+                                 "Where each party waits while another is played, as many as Parties has: the field, 0 for none, the spawn point they came in by, and whether they have stood there yet. Set by scripts and as the player switches; leave its defaults at 0"),
             new RequiredVariable(PARTY_POSES, MemoryBank.Persistent, new[]
                                  {
                                      new VariableRecordField(PARTY_POSE_X,      VariableWidth.Float, 1, 0),
@@ -116,7 +141,7 @@ namespace RPGFramework.Field
                                  },
                                  CoreVariables.PARTY_COUNT,
                                  true,
-                                 "Where each member of the party stood when the game was saved, and which way they faced in degrees around the field's up axis: a record a party slot, slot 0 the leader, as many as Party has. Its defaults are not used"),
+                                 "Where each member of every party stood when the field was last left or saved, and which way they faced in degrees around the field's up axis: a record a party slot, slot 0 the leader, Party's count of them for each of Parties in turn. Set by the field; leave its defaults at 0"),
             new RequiredVariable(GAME_OVER_FIELD,        MemoryBank.Session,    VariableWidth.ULong, "The field a game over sends the player to. Only its default is used"),
             new RequiredVariable(GAME_OVER_SPAWN,        MemoryBank.Session,    VariableWidth.Int,   "The spawn point the player arrives at in the game-over field. Only its default is used"),
             new RequiredVariable(SCREEN_FADE,            MemoryBank.Persistent, VariableWidth.Byte,  "Where a script left the field's screen: clear, faded out, or a colour taken from it or added. Its default, 0, is clear"),

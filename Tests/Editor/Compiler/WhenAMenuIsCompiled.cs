@@ -23,6 +23,7 @@ namespace RPGFramework.Field.Tests.Compiler
         {
             { "Party", MenuArgumentType.None },
             { "Counter", MenuArgumentType.Number },
+            { "PartySelect", MenuArgumentType.PartyCount },
             { "Shop", MenuArgumentType.Shop },
             { "NameEntry", MenuArgumentType.Character }
         };
@@ -43,6 +44,26 @@ namespace RPGFramework.Field.Tests.Compiler
         public void ThenAMenuOpenedOnNothingIsGivenZero()
         {
             Assert.AreEqual(0UL, BitConverter.ToUInt64(Compile("OPEN_MENU Party"), ARGUMENT));
+        }
+
+        [Test]
+        public void ThenPartySelectIsGivenHowManyPartiesItShows()
+        {
+            Assert.AreEqual(1UL, BitConverter.ToUInt64(Compile("OPEN_MENU PartySelect 1"), ARGUMENT));
+        }
+
+        [Test]
+        public void ThenPartySelectOpenedOnNothingIsGivenZero()
+        {
+            Assert.AreEqual(0UL, BitConverter.ToUInt64(Compile("OPEN_MENU PartySelect"), ARGUMENT));
+        }
+
+        [Test]
+        public void ThenMorePartiesThanTheGameHasAreRefused()
+        {
+            Exception refused = Assert.Throws<Exception>(() => Compile("OPEN_MENU PartySelect 99"));
+
+            StringAssert.Contains("line 1: OPEN_MENU opens PartySelect for 99 parties, more than the ", refused.Message);
         }
 
         [Test]

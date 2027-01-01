@@ -71,7 +71,23 @@ namespace RPGFramework.Field.Tests.Members
 
         void IPartyStore.SetParty(ulong[] characters) => throw new NotSupportedException();
 
-        void IPartyStore.SetRecordInSlot(int slot, int record) => throw new NotSupportedException();
+        int IPartyStore.PartyCount => throw new NotSupportedException();
+
+        int IPartyStore.ActiveParty => throw new NotSupportedException();
+
+        bool IPartyStore.IsSwitchEnabled => throw new NotSupportedException();
+
+        int IPartyStore.GetRecordInSlot(int party, int slot) => throw new NotSupportedException();
+
+        int IPartyStore.GetPartyOf(int record) => throw new NotSupportedException();
+
+        void IPartyStore.SetParty(int party, ulong[] characters) => throw new NotSupportedException();
+
+        void IPartyStore.PlayParty(int party) => throw new NotSupportedException();
+
+        void IPartyStore.RejoinParties() => throw new NotSupportedException();
+
+        void IPartyStore.SetRecordInSlot(int party, int slot, int record) => throw new NotSupportedException();
 
         void IPartyStore.SetJoined(ulong character, bool joined) => throw new NotSupportedException();
 

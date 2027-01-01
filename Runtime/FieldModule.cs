@@ -231,6 +231,9 @@ namespace RPGFramework.Field
             m_CurrentModuleStore       = currentModuleStore;
             m_FieldResumeDataStore     = fieldResumeDataStore;
             m_SavedPartyPoses          = new SavedPartyPoses(memoryService, variableMap);
+            m_PartyPlaces              = new PartyPlaces(memoryService, variableMap);
+            m_WaitingEntities          = NobodyWaiting(partyStore);
+            m_PartyToPlay              = NO_PARTY;
             m_Screen                   = new FieldScreen(transitionConfig, transitionDatabase, sfxPlayer, memoryService, variableMap);
             m_Countdown                = new FieldCountdown(countdownStore);
             m_CountdownStore           = countdownStore;
@@ -319,7 +322,7 @@ namespace RPGFramework.Field
 
             if (entry != ModuleEntries.RETURN || fieldContext == null)
             {
-                await LoadNewFieldAsync();
+                await LoadNewFieldAsync(false);
             }
             else
             {
@@ -412,7 +415,7 @@ namespace RPGFramework.Field
             SetAnimationsPaused(false);
 
             // A menu over the field may have changed who leads.
-            RefreshParty(true);
+            RefreshParties();
 
             m_InputRouter.Pop(m_SuspendedInputBlock);
 
@@ -465,11 +468,13 @@ namespace RPGFramework.Field
             m_Suspended    = false;
         }
 
-        // Refused during a fade, while the menu is disabled and once a change is asked for. A script's input lock and a
-        // message that holds the player take the press before it gets here.
+        // During a fade, while the menu is disabled and once a change is asked for. A script's input lock and a message that
+        // holds the player take a press before it gets here.
+        private bool IsPlayerHeldBack() => !m_FieldContext.MainMenuAccessible || !m_Revealed || !m_Screen.IsClear || IsChangeRequested();
+
         private void Pause()
         {
-            if (!m_FieldContext.MainMenuAccessible || !m_Revealed || !m_Screen.IsClear || IsChangeRequested())
+            if (IsPlayerHeldBack())
             {
                 return;
             }
@@ -524,7 +529,7 @@ namespace RPGFramework.Field
         }
 #endif
 
-        private bool IsChangeRequested() => m_FieldTransitionRequested || m_BattleTransitionRequested || m_MenuTransitionRequested || m_GameOverRequested;
+        private bool IsChangeRequested() => m_FieldTransitionRequested || m_BattleTransitionRequested || m_MenuTransitionRequested || m_GameOverRequested || IsPartySwitching();
 
         private void RequestMenuModule(ulong menuId, ulong argument = 0)
         {
@@ -641,6 +646,16 @@ namespace RPGFramework.Field
                 return;
             }
 
+            if (m_PartyToPlay != NO_PARTY)
+            {
+                if (!IsPlayerStepping())
+                {
+                    PlayOtherParty();
+                }
+
+                return;
+            }
+
             if (m_BattleTransitionRequested)
             {
                 TriggerBattleTransitionAsync().FireAndForget();
@@ -680,7 +695,13 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestAddToParty                  += OnRequestAddToParty;
             m_FieldContext.VM.RequestRemoveFromParty             += OnRequestRemoveFromParty;
             m_FieldContext.VM.RequestSetParty                    += OnRequestSetParty;
+            m_FieldContext.VM.RequestFormParty                   += OnRequestFormParty;
+            m_FieldContext.VM.RequestSwitchParty                 += OnRequestSwitchParty;
+            m_FieldContext.VM.IsPartySwitching                   =  IsPartySwitching;
+            m_FieldContext.VM.RequestPlaceParty                  += OnRequestPlaceParty;
+            m_FieldContext.VM.RequestRejoinParties               += OnRequestRejoinParties;
             m_FieldContext.VM.GetPartySlot                       =  m_PartyStore.FindSlot;
+            m_FieldContext.VM.GetCharacterInPartySlot            =  CharacterInPartySlot;
             m_FieldContext.VM.RequestSetCharacterJoined          += OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  HasCharacterJoined;
             m_FieldContext.VM.RequestSetCharacterLocked          += OnRequestSetCharacterLocked;
@@ -923,7 +944,13 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestAddToParty                  -= OnRequestAddToParty;
             m_FieldContext.VM.RequestRemoveFromParty             -= OnRequestRemoveFromParty;
             m_FieldContext.VM.RequestSetParty                    -= OnRequestSetParty;
+            m_FieldContext.VM.RequestFormParty                   -= OnRequestFormParty;
+            m_FieldContext.VM.RequestSwitchParty                 -= OnRequestSwitchParty;
+            m_FieldContext.VM.IsPartySwitching                   =  null;
+            m_FieldContext.VM.RequestPlaceParty                  -= OnRequestPlaceParty;
+            m_FieldContext.VM.RequestRejoinParties               -= OnRequestRejoinParties;
             m_FieldContext.VM.GetPartySlot                       =  null;
+            m_FieldContext.VM.GetCharacterInPartySlot            =  null;
             m_FieldContext.VM.RequestSetCharacterJoined          -= OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  null;
             m_FieldContext.VM.RequestSetCharacterLocked          -= OnRequestSetCharacterLocked;
@@ -964,8 +991,10 @@ namespace RPGFramework.Field
         private async Task TriggerFieldTransitionAsync()
         {
             m_FieldTransitionRequested = false;
+            m_PartyToPlay              = NO_PARTY;
 
             StopRunning();
+            WritePartyPoses();
 
             if (m_ExitFades)
             {
@@ -973,8 +1002,12 @@ namespace RPGFramework.Field
             }
 
             await UnloadCurrentFieldAsync();
-            await LoadNewFieldAsync();
+            await LoadNewFieldAsync(false);
+            await RevealFieldAsync();
+        }
 
+        private async Task RevealFieldAsync()
+        {
             m_InputAdapter.Enable();
 
             if (await m_Transitions.RevealAsync(m_FieldDefinition.EntryTransition))
@@ -999,7 +1032,10 @@ namespace RPGFramework.Field
             m_BattleTransitionRequested = false;
 
             StopRunning();
-            StoreToTempMemory();
+            StoreToContext();
+
+            m_FieldContext.SetKeptSounds(m_SoundChannels.KeepLooping());
+            m_FieldResumeDataStore.Set(m_FieldContext);
 
             return m_CoreModule.RequestModuleChangeAsync(FieldOutcomes.START_BATTLE);
         }
@@ -1053,9 +1089,9 @@ namespace RPGFramework.Field
 
             await m_LocalisationService.LoadNewLocalisationDataAsync(m_Sheets);
 
-            GameObject   fieldGameObject = await m_FieldPresentation.LoadAsync(m_FieldDefinition);
-            SpawnPoint[] spawnPoints     = fieldGameObject.GetComponentsInChildren<SpawnPoint>();
-            m_InitialPlayerSpawn = Array.Find(spawnPoints, sp => sp.Id == fieldArgs.SpawnId);
+            GameObject fieldGameObject = await m_FieldPresentation.LoadAsync(m_FieldDefinition);
+            m_SpawnPoints        = fieldGameObject.GetComponentsInChildren<SpawnPoint>();
+            m_InitialPlayerSpawn = FindSpawnPoint(fieldArgs.SpawnId);
 
             m_Blockers     = fieldGameObject.GetComponentsInChildren<FieldBlocker>(true);
             m_BlockersById = new Dictionary<byte, FieldBlocker>(m_Blockers.Length);
@@ -1182,7 +1218,7 @@ namespace RPGFramework.Field
             }
         }
 
-        private async Task LoadNewFieldAsync()
+        private async Task LoadNewFieldAsync(bool hasStoodHere)
         {
             FieldEntities fieldEntities = await PreLoadFieldAsync();
 
@@ -1251,14 +1287,17 @@ namespace RPGFramework.Field
             m_PartyBound = false;
 
             InitialiseFieldScripts();
+            m_FieldContext.KeepFirstCamera();
             LeaveOutEntities();
             BindParty();
             StartDefaultScripts(fieldEntities);
 
             bool loaded = m_SavedPartyPoses.TakeLoad();
+            bool stands = loaded || hasStoodHere;
 
-            InitialisePlayer(loaded);
-            PlaceFollowers(loaded);
+            InitialisePlayer(stands);
+            PlaceFollowers(stands);
+            PlaceWaitingParties();
 
             PostFieldLoad();
         }
@@ -1360,8 +1399,8 @@ namespace RPGFramework.Field
         /// <summary>
         /// The player is whichever entity plays the leader, and the followers the entities playing the other slots, found
         /// again as the party or an entity's character changes. Nothing else moves: a member that starts following is
-        /// shown or hidden as the follower driver has followers, and one that stops is left where it stands — but with
-        /// followers hidden inside the leader, a new leader steps out where the old one stood, who goes inside. With
+        /// shown or hidden as the follower driver has followers, and one that stops is left where it stands — but a new
+        /// leader who was hidden inside the old one, or waited here with another party, stands where the old one stood. With
         /// <paramref name="gather" />, the driver then has each go on from where it stands. Not before the inits have
         /// run, as only then is it known which entities are in the field.
         /// </summary>
@@ -1392,9 +1431,12 @@ namespace RPGFramework.Field
 
             if (leader != previous)
             {
-                if (leader != null && m_Followers.Follows(leader.EntityId))
+                bool followed = leader != null && m_Followers.Follows(leader.EntityId);
+                bool waited   = leader != null && StoodWaiting(leader.EntityId);
+
+                if (followed || waited)
                 {
-                    if (!m_FollowerDriver.ShowsFollowers && previous != null)
+                    if ((waited || !m_FollowerDriver.ShowsFollowers) && previous != null)
                     {
                         FieldEntityComponents from = m_Entities[previous.EntityId];
                         IMovementDriver       to   = GetMovementDriver(leader.EntityId);
@@ -1427,8 +1469,11 @@ namespace RPGFramework.Field
 
         private FieldEntityRuntime EntityInSlot(int slot)
         {
-            int record = slot < m_PartyStore.PartySize ? m_PartyStore.GetRecordInSlot(slot) : -1;
+            return slot < m_PartyStore.PartySize ? EntityOf(m_PartyStore.GetRecordInSlot(slot)) : null;
+        }
 
+        private FieldEntityRuntime EntityOf(int record)
+        {
             return record < 0 ? null : m_FieldContext.FindEntityPlaying(m_PartyStore.GetCharacter(record));
         }
 
@@ -1460,7 +1505,7 @@ namespace RPGFramework.Field
 
         private bool IsFollowing(FieldEntityRuntime member)
         {
-            return member != null && m_FieldContext.EntityState(member.EntityId).Following == FollowState.Following;
+            return member != null && IsFollowing(member.EntityId);
         }
 
         private bool PlaysASlot(int entityId) => SlotOf(entityId) >= 0;
@@ -1839,7 +1884,7 @@ namespace RPGFramework.Field
             }
         }
 
-        private void InitialisePlayer(bool loaded)
+        private void InitialisePlayer(bool hasStoodHere)
         {
             FieldEntityRuntime playerEntity = m_FieldContext.PlayerEntity;
 
@@ -1853,10 +1898,10 @@ namespace RPGFramework.Field
             m_PlayerEntityId       = playerEntity.EntityId;
             m_PlayerMovementDriver = GetMovementDriver(m_PlayerEntityId);
 
-            if (loaded)
+            if (hasStoodHere)
             {
-                m_PlayerMovementDriver.SetPosition(m_SavedPartyPoses.PositionOf(0));
-                m_PlayerMovementDriver.SetRotation(m_SavedPartyPoses.RotationOf(0, m_FieldModuleMonoBehaviour.Up));
+                m_PlayerMovementDriver.SetPosition(m_SavedPartyPoses.PositionOf(m_PartyStore.ActiveParty, 0));
+                m_PlayerMovementDriver.SetRotation(m_SavedPartyPoses.RotationOf(m_PartyStore.ActiveParty, 0, m_FieldModuleMonoBehaviour.Up));
             }
             else if (m_InitialPlayerSpawn == null)
             {
@@ -1873,48 +1918,24 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// The poses a save holds, slot by slot, written as the menu opens, where the player saves, and before an autosave:
-        /// a member kept inside the leader, or with no entity here, stands where the leader does.
-        /// </summary>
-        private void WritePartyPoses()
-        {
-            if (m_PlayerEntityId == FieldEntity.NO_ENTITY)
-            {
-                return;
-            }
-
-            FieldEntityComponents leader = m_Entities[m_PlayerEntityId];
-
-            for (int slot = 0; slot < m_SavedPartyPoses.Count; slot++)
-            {
-                FieldEntityRuntime member = EntityInSlot(slot);
-                FieldEntityComponents stands = member == null || m_Followers.Follows(member.EntityId) && !m_FollowerDriver.ShowsFollowers
-                                                   ? leader
-                                                   : m_Entities[member.EntityId];
-
-                m_SavedPartyPoses.Write(slot, stands.Entity.transform.position, FacingOf(stands), m_FieldModuleMonoBehaviour.Up, m_FieldModuleMonoBehaviour.North);
-            }
-        }
-
-        /// <summary>
         /// Entering a field, the followers start where they follow from; after a load, each member stands where the
         /// save holds it and goes on from there, so nobody starts on the leader.
         /// </summary>
-        private void PlaceFollowers(bool loaded)
+        private void PlaceFollowers(bool hasStoodHere)
         {
             if (!m_Followers.HasLeader)
             {
                 return;
             }
 
-            if (!loaded)
+            if (!hasStoodHere)
             {
                 m_FollowerDriver.Reset(m_Followers);
 
                 return;
             }
 
-            for (int slot = 1; slot < m_SavedPartyPoses.Count; slot++)
+            for (int slot = 1; slot < m_PartyStore.PartySize; slot++)
             {
                 FieldEntityRuntime member = EntityInSlot(slot);
 
@@ -1922,8 +1943,8 @@ namespace RPGFramework.Field
                 {
                     IMovementDriver driver = GetMovementDriver(member.EntityId);
 
-                    driver.SetPosition(m_SavedPartyPoses.PositionOf(slot));
-                    driver.SetRotation(m_SavedPartyPoses.RotationOf(slot, m_FieldModuleMonoBehaviour.Up));
+                    driver.SetPosition(m_SavedPartyPoses.PositionOf(m_PartyStore.ActiveParty, slot));
+                    driver.SetRotation(m_SavedPartyPoses.RotationOf(m_PartyStore.ActiveParty, slot, m_FieldModuleMonoBehaviour.Up));
                 }
             }
 
@@ -2007,6 +2028,8 @@ namespace RPGFramework.Field
                 }
             }
 
+            TrackWaitingParties();
+
             PostFieldLoad();
         }
 
@@ -2022,7 +2045,7 @@ namespace RPGFramework.Field
             UpdateManager.RegisterFixedUpdatable(this);
             UpdateManager.RegisterLateUpdatable(this);
 
-            m_ExplorationInputContext = new FieldExplorationInputContext(GetBestInteractionTrigger, OpenPartyMenu, Pause);
+            m_ExplorationInputContext = new FieldExplorationInputContext(GetBestInteractionTrigger, OpenPartyMenu, Pause, PlayNextParty);
             m_InputRouter.Push(m_ExplorationInputContext);
 
             if (m_FieldContext.IsInputLockedByScript)
@@ -2085,6 +2108,12 @@ namespace RPGFramework.Field
             }
 
             m_FieldContext = null;
+
+            // Its driver's floor goes with the field, so the next field's inits must not find it here to stop.
+            m_PlayerEntityId       = FieldEntity.NO_ENTITY;
+            m_PlayerMovementDriver = null;
+
+            Array.Fill(m_WaitingEntities, FieldEntity.NO_ENTITY);
 
             await m_FieldPresentation.Unload();
 
@@ -2167,28 +2196,28 @@ namespace RPGFramework.Field
         {
             m_PartyStore.AddToParty(character);
 
-            RefreshParty(true);
+            RefreshParties();
         }
 
         private void OnRequestRemoveFromParty(ulong character)
         {
             m_PartyStore.RemoveFromParty(character);
 
-            RefreshParty(true);
+            RefreshParties();
         }
 
         private void OnRequestSetParty(ulong[] characters)
         {
             m_PartyStore.SetParty(characters);
 
-            RefreshParty(true);
+            RefreshParties();
         }
 
         private void OnRequestSetCharacterJoined(ulong character, bool joined)
         {
             m_PartyStore.SetJoined(character, joined);
 
-            RefreshParty(true);
+            RefreshParties();
         }
 
         private void OnRequestSetCharacterLocked(ulong character, bool locked)
@@ -2374,7 +2403,7 @@ namespace RPGFramework.Field
         {
             m_FieldContext.EntityState(entityId).Character = character;
 
-            RefreshParty(true);
+            RefreshParties();
         }
 
         /// <summary>
@@ -2642,7 +2671,7 @@ namespace RPGFramework.Field
             RequestMenuModule(MenuIds.Party);
         }
 
-        private void StoreToTempMemory()
+        private void StoreToContext()
         {
             IReadOnlyList<FieldEntityRuntime> entities = m_FieldContext.Entities;
 
@@ -2672,10 +2701,6 @@ namespace RPGFramework.Field
                     }
                 }
             }
-
-            m_FieldContext.SetKeptSounds(m_SoundChannels.KeepLooping());
-
-            m_FieldResumeDataStore.Set(m_FieldContext);
         }
 
         // Read each tick, after the scripts, rather than as it changes, so whatever is held counts the moment movement
@@ -2683,8 +2708,9 @@ namespace RPGFramework.Field
         // script taking control this tick stops the player this tick.
         private void ReadPlayerMove()
         {
-            Vector2 move = m_InputRouter.MovementReaches(m_ExplorationInputContext) ? m_InputAdapter.Movement : Vector2.zero;
-            Vector3 up   = m_FieldModuleMonoBehaviour.Up;
+            bool    isHeard = m_PartyToPlay == NO_PARTY && m_InputRouter.MovementReaches(m_ExplorationInputContext);
+            Vector2 move    = isHeard ? m_InputAdapter.Movement : Vector2.zero;
+            Vector3 up      = m_FieldModuleMonoBehaviour.Up;
 
             m_PlayerPush = move;
 

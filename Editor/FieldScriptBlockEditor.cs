@@ -790,16 +790,20 @@ namespace RPGFramework.Field.Editor
             return hasOwner;
         }
 
-        private int PartySize()
+        private int PartySize() => CountOf(CoreVariables.PARTY, "A party slot");
+
+        private int PartyCount() => CountOf(CoreVariables.PARTIES, "A party's number");
+
+        private int CountOf(string variable, string what)
         {
             m_VariableMap ??= FindVariableMap();
 
-            if (m_VariableMap == null || !((IVariableMap)m_VariableMap).TryGetVariable(CoreVariables.PARTY, out VariableDefinition party))
+            if (m_VariableMap == null || !((IVariableMap)m_VariableMap).TryGetVariable(variable, out VariableDefinition definition))
             {
-                throw new InvalidOperationException($"A party slot is one of the variable map's {CoreVariables.PARTY}, which the project has none of: add it with the Variable Map's Add Missing Required Variables");
+                throw new InvalidOperationException($"{what} is one of the variable map's {variable}, which the project has none of: add it with the Variable Map's Add Missing Required Variables");
             }
 
-            return party.Count;
+            return definition.Count;
         }
 
         private static string DescribeScript(FieldScriptRecord script, int eventId)
@@ -1086,6 +1090,9 @@ namespace RPGFramework.Field.Editor
 
                 case ArgumentType.PartySlot:
                     return IndexDropdown(block, argumentIndex, label, current, PartySize(), i => i == 0 ? "0: the leader" : $"{i}");
+
+                case ArgumentType.PartyNumber:
+                    return IndexDropdown(block, argumentIndex, label, current, PartyCount(), i => i == 0 ? "0: the first" : $"{i}");
 
                 case ArgumentType.DialogueChannel:
                     return IndexDropdown(block, argumentIndex, label, current, ArgumentTypes.DIALOGUE_CHANNEL_COUNT, i => $"Channel {i}");
@@ -1925,9 +1932,10 @@ namespace RPGFramework.Field.Editor
         {
             MenuArgumentType opensOn = MenuArgumentOf(block);
 
-            if (opensOn == MenuArgumentType.Number)
+            if (opensOn == MenuArgumentType.Number || opensOn == MenuArgumentType.PartyCount)
             {
-                UnsignedLongField number = new UnsignedLongField("Number") { value = ParseULong(current) };
+                string            numbers = opensOn == MenuArgumentType.Number ? "Number" : "Parties shown (0 the one played)";
+                UnsignedLongField number  = new UnsignedLongField(numbers) { value = ParseULong(current) };
                 number.RegisterValueChangedCallback(e => Set(block, argumentIndex, e.newValue.ToString(System.Globalization.CultureInfo.InvariantCulture)));
 
                 return number;

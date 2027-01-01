@@ -24,6 +24,9 @@ namespace RPGFramework.Field
         internal CameraFocus                           CameraFocus             => m_CameraFocus;
         internal byte                                  LiveCamera              => m_LiveCamera;
 
+        /// <summary>The camera the field's init scripts left live, before the player walked anywhere.</summary>
+        internal byte FirstCamera => m_FirstCamera;
+
         private readonly FieldVM                      m_VM;
         private readonly FieldEntityRuntime[]         m_Entities;
         private readonly FieldEntityState[]           m_EntityStates;
@@ -43,6 +46,7 @@ namespace RPGFramework.Field
         private          bool                         m_RunningEnabled;
         private          bool                         m_IsInputLockedByScript;
         private          byte                         m_LiveCamera;
+        private          byte                         m_FirstCamera;
         private          ScreenShake                  m_Shake;
 
         internal FieldContext(FieldVM vm, FieldEntityRuntime[] entities, byte[] blockerIds, byte[] effectIds, FieldLayerState[] layers, byte liveCamera)
@@ -65,6 +69,7 @@ namespace RPGFramework.Field
             m_RandomEncountersEnabled = true;
             m_RunningEnabled          = true;
             m_LiveCamera              = liveCamera;
+            m_FirstCamera             = liveCamera;
 
             for (int i = 0; i < entities.Length; i++)
             {
@@ -141,6 +146,9 @@ namespace RPGFramework.Field
         internal void SetInputLockedByScript(bool locked) => m_IsInputLockedByScript = locked;
 
         internal void SetLiveCamera(byte cameraId) => m_LiveCamera = cameraId;
+
+        /// <summary>Keeps the live camera as <see cref="FirstCamera" />, once the init scripts have run.</summary>
+        internal void KeepFirstCamera() => m_FirstCamera = m_LiveCamera;
 
         /// <summary>The looping sounds a battle stopped, which the field starts again as it returns.</summary>
         internal KeptSound[] KeptSounds { get; private set; }

@@ -27,9 +27,16 @@ namespace RPGFramework.Field
         /// <summary>The name of the action that, held, runs where the game walks by default, and walks where it runs.</summary>
         internal const string RUN = "Run";
 
-        internal static readonly ulong Menu  = Fnv1a64.Hash(MENU);
-        internal static readonly ulong Pause = Fnv1a64.Hash(PAUSE);
-        internal static readonly ulong Run   = Fnv1a64.Hash(RUN);
+        /// <summary>
+        /// The name of the action that plays the next party. A game's own choice, so not one of those required: without it
+        /// the player switches only where a script does.
+        /// </summary>
+        internal const string SWITCH_PARTY = "SwitchParty";
+
+        internal static readonly ulong Menu        = Fnv1a64.Hash(MENU);
+        internal static readonly ulong Pause       = Fnv1a64.Hash(PAUSE);
+        internal static readonly ulong Run         = Fnv1a64.Hash(RUN);
+        internal static readonly ulong SwitchParty = Fnv1a64.Hash(SWITCH_PARTY);
 
 #if UNITY_EDITOR
         private static readonly RequiredAction[] m_Required =

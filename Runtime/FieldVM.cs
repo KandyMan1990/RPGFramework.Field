@@ -26,7 +26,13 @@ namespace RPGFramework.Field
         internal event Action<ulong>                           RequestAddToParty;
         internal event Action<ulong>                           RequestRemoveFromParty;
         internal event Action<ulong[]>                         RequestSetParty;
+        internal event Action<int, ulong[]>                    RequestFormParty;
+        internal event Action<int>                             RequestSwitchParty;
+        internal Func<bool>                                    IsPartySwitching;
+        internal event Action<int, ulong, int>                 RequestPlaceParty;
+        internal event Action                                  RequestRejoinParties;
         internal Func<ulong, int>                              GetPartySlot;
+        internal Func<int, ulong>                              GetCharacterInPartySlot;
         internal event Action<ulong, bool>                     RequestSetCharacterJoined;
         internal Func<ulong, bool>                             HasCharacterJoined;
         internal event Action<ulong, bool>                     RequestSetCharacterLocked;
@@ -447,12 +453,16 @@ namespace RPGFramework.Field
                        // Party and inventory
                        { FieldScriptOpCode.AddToParty, AddToPartyOpcodeHandler },
                        { FieldScriptOpCode.RemoveFromParty, RemoveFromPartyOpcodeHandler },
+                       { FieldScriptOpCode.FormParty, FormPartyOpcodeHandler },
                        { FieldScriptOpCode.SetParty, SetPartyOpcodeHandler },
-                       // { FieldScriptOpCode.GetCharacterInPartySlot, GetCharacterInPartySlotOpcodeHandler },
+                       { FieldScriptOpCode.GetCharacterInPartySlot, GetCharacterInPartySlotOpcodeHandler },
                        { FieldScriptOpCode.GetPartySlot, GetPartySlotOpcodeHandler },
                        { FieldScriptOpCode.SetCharacterJoined, SetCharacterJoinedOpcodeHandler },
                        { FieldScriptOpCode.GetCharacterJoined, GetCharacterJoinedOpcodeHandler },
                        { FieldScriptOpCode.SetCharacterLocked, SetCharacterLockedOpcodeHandler },
+                       { FieldScriptOpCode.SwitchParty, SwitchPartyOpcodeHandler },
+                       { FieldScriptOpCode.PlaceParty, PlacePartyOpcodeHandler },
+                       { FieldScriptOpCode.RejoinParties, RejoinPartiesOpcodeHandler },
                        { FieldScriptOpCode.AddMoney, AddMoneyOpcodeHandler },
                        { FieldScriptOpCode.AddItem, AddItemOpcodeHandler },
                        { FieldScriptOpCode.GetItemCount, GetItemCountOpcodeHandler },
@@ -1941,7 +1951,22 @@ namespace RPGFramework.Field
             RequestRemoveFromParty?.Invoke(character);
         }
 
+        private void FormPartyOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte    party      = ctx.ReadByte();
+            ulong[] characters = ReadCharacterList(ctx);
+
+            RequestFormParty?.Invoke(party, characters);
+        }
+
         private void SetPartyOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong[] characters = ReadCharacterList(ctx);
+
+            RequestSetParty?.Invoke(characters);
+        }
+
+        private static ulong[] ReadCharacterList(FieldScriptContext ctx)
         {
             byte    count      = ctx.NextByte();
             ulong[] characters = new ulong[count];
@@ -1951,7 +1976,16 @@ namespace RPGFramework.Field
                 characters[i] = ctx.ReadName();
             }
 
-            RequestSetParty?.Invoke(characters);
+            return characters;
+        }
+
+        private void GetCharacterInPartySlotOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte                   slot        = ctx.ReadByte();
+            FieldScriptDestination destination = ctx.ReadDestination();
+            ulong                  character   = GetCharacterInPartySlot(slot);
+
+            ctx.WriteVariableUlong(destination.Bank, destination.Address, character);
         }
 
         /// <summary>
@@ -1988,6 +2022,30 @@ namespace RPGFramework.Field
             bool  locked    = ctx.ReadBool();
 
             RequestSetCharacterLocked?.Invoke(character, locked);
+        }
+
+        /// <summary>The field is handed over as a battle takes it, so the frame ends here whoever is to be played.</summary>
+        private void SwitchPartyOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte party = ctx.ReadByte();
+
+            RequestSwitchParty?.Invoke(party);
+
+            ctx.Block(new WaitUntilBlock(() => !IsPartySwitching()));
+        }
+
+        private void PlacePartyOpcodeHandler(FieldScriptContext ctx)
+        {
+            byte  party = ctx.ReadByte();
+            ulong field = ctx.ReadName();
+            int   spawn = ctx.ReadInt();
+
+            RequestPlaceParty?.Invoke(party, field, spawn);
+        }
+
+        private void RejoinPartiesOpcodeHandler(FieldScriptContext ctx)
+        {
+            RequestRejoinParties?.Invoke();
         }
 
         /// <summary>

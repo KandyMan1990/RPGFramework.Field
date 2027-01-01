@@ -341,7 +341,7 @@ namespace RPGFramework.Field.Editor
                 }
             }
 
-            throw new KeyNotFoundException($"line {lineNumber}: no field is named [{fieldName}]. JUMP_TO_MAP names a field, and the name has to match a field in the field database");
+            throw new KeyNotFoundException($"line {lineNumber}: no field is named [{fieldName}]. The name has to match a field in the field database");
         }
 
         /// <summary>
@@ -447,12 +447,22 @@ namespace RPGFramework.Field.Editor
 
         private static VariableDefinition PartyOf(IVariableMap variableMap, string scriptName, int lineNumber)
         {
-            if (!variableMap.TryGetVariable(CoreVariables.PARTY, out VariableDefinition party))
+            return RequiredOf(variableMap, CoreVariables.PARTY, "the party", scriptName, lineNumber);
+        }
+
+        private static VariableDefinition PartiesOf(IVariableMap variableMap, string scriptName, int lineNumber)
+        {
+            return RequiredOf(variableMap, CoreVariables.PARTIES, "a party by number", scriptName, lineNumber);
+        }
+
+        private static VariableDefinition RequiredOf(IVariableMap variableMap, string name, string what, string scriptName, int lineNumber)
+        {
+            if (!variableMap.TryGetVariable(name, out VariableDefinition variable))
             {
-                throw new KeyNotFoundException($"line {lineNumber}: {scriptName} names the party, but the variable map has no {CoreVariables.PARTY}: add it with the Variable Map's Add Missing Required Variables");
+                throw new KeyNotFoundException($"line {lineNumber}: {scriptName} names {what}, but the variable map has no {name}: add it with the Variable Map's Add Missing Required Variables");
             }
 
-            return party;
+            return variable;
         }
 
         private static ulong HashCharacterName(string[] parts, int part, ICharacterNames characters, int lineNumber)
@@ -592,7 +602,7 @@ namespace RPGFramework.Field.Editor
 
         // Always written, as names are: a character's, a shop's or the codex's is checked against its database, and a number
         // is the game's own, as the menu reads it.
-        private static ulong MenuArgumentOf(string[] parts, int part, MenuArgumentType opensOn, int lineNumber, ref ICodexNames codex)
+        private static ulong MenuArgumentOf(string[] parts, int part, MenuArgumentType opensOn, int lineNumber, ref IVariableMap variableMap, ref ICodexNames codex)
         {
             bool   given = part < parts.Length && parts[part].Length > 0;
             string menu  = parts[part - 1];
@@ -625,19 +635,48 @@ namespace RPGFramework.Field.Editor
                 case MenuArgumentType.CodexEntry:
                     return given ? HashCodexName(parts[part], menu, lineNumber, ref codex) : 0UL;
 
+                case MenuArgumentType.PartyCount:
+                    return given ? PartyCountOf(parts, part, lineNumber, ref variableMap) : 0UL;
+
                 default:
                     if (!given)
                     {
                         throw new Exception($"line {lineNumber}: {parts[0]} is missing the number {menu} is opened on");
                     }
 
-                    if (!ulong.TryParse(parts[part], NumberStyles.None, CultureInfo.InvariantCulture, out ulong number))
-                    {
-                        throw new Exception($"line {lineNumber}: {menu} is opened on a number, so {parts[0]} gives it a whole number from 0, not [{parts[part]}]");
-                    }
-
-                    return number;
+                    return MenuNumberOf(parts, part, lineNumber);
             }
+        }
+
+        private static ulong MenuNumberOf(string[] parts, int part, int lineNumber)
+        {
+            if (!ulong.TryParse(parts[part], NumberStyles.None, CultureInfo.InvariantCulture, out ulong number))
+            {
+                throw new Exception($"line {lineNumber}: {parts[part - 1]} is opened on a number, so {parts[0]} gives it a whole number from 0, not [{parts[part]}]");
+            }
+
+            return number;
+        }
+
+        private static ulong PartyCountOf(string[] parts, int part, int lineNumber, ref IVariableMap variableMap)
+        {
+            ulong count = MenuNumberOf(parts, part, lineNumber);
+
+            if (count == 0UL)
+            {
+                return count;
+            }
+
+            variableMap ??= LoadVariableMap();
+
+            VariableDefinition parties = PartiesOf(variableMap, parts[0], lineNumber);
+
+            if (count > (ulong)parties.Count)
+            {
+                throw new Exception($"line {lineNumber}: {parts[0]} opens {parts[part - 1]} for {count} parties, more than the {parties.Count} of the map's {CoreVariables.PARTIES}: a game with more parties has more of its records");
+            }
+
+            return count;
         }
 
         // The codex holds both by the hash of their names, which no entry shares with a category.
@@ -751,7 +790,7 @@ namespace RPGFramework.Field.Editor
                 }
                 else if (argument.Type == ArgumentType.MenuArgument)
                 {
-                    bw.Write(MenuArgumentOf(parts, part, opensOn, lineNumber, ref codex));
+                    bw.Write(MenuArgumentOf(parts, part, opensOn, lineNumber, ref variableMap, ref codex));
                 }
                 else if (argument.Type == ArgumentType.StatusName)
                 {
@@ -867,6 +906,21 @@ namespace RPGFramework.Field.Editor
                     }
 
                     bw.Write(partySlot);
+                    break;
+
+                case ArgumentType.PartyNumber:
+                    byte partyNumber = byte.Parse(token, CultureInfo.InvariantCulture);
+
+                    variableMap ??= LoadVariableMap();
+
+                    VariableDefinition parties = PartiesOf(variableMap, scriptName, lineNumber);
+
+                    if (partyNumber >= parties.Count)
+                    {
+                        throw new Exception($"line {lineNumber}: {scriptName} party [{partyNumber}] is outside the map's {CoreVariables.PARTIES}, 0..{parties.Count - 1}: a game with more parties has more of its records");
+                    }
+
+                    bw.Write(partyNumber);
                     break;
 
                 case ArgumentType.UShort:

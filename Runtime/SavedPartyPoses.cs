@@ -6,13 +6,14 @@ using UnityEngine;
 namespace RPGFramework.Field
 {
     /// <summary>
-    /// Each party slot's position and facing, kept in persistent variables so a save holds where everyone stood, and put
-    /// back when that save is loaded.
+    /// Each slot's position and facing, for every party, kept in persistent variables so a save holds where everyone stood,
+    /// and put back when that save is loaded or that party played again.
     /// </summary>
     internal sealed class SavedPartyPoses
     {
         private readonly IMemoryService     m_MemoryService;
         private readonly VariableDefinition m_Poses;
+        private readonly int                m_PartySize;
         private readonly int                m_X;
         private readonly int                m_Y;
         private readonly int                m_Z;
@@ -22,10 +23,12 @@ namespace RPGFramework.Field
         internal SavedPartyPoses(IMemoryService memoryService, IVariableMap variableMap)
         {
             variableMap.TryGetVariable(FieldVariables.PARTY_POSES, out VariableDefinition poses);
+            variableMap.TryGetVariable(CoreVariables.PARTY, out VariableDefinition party);
             variableMap.TryGetVariable(CoreVariables.LOADED_FROM_SAVE, out VariableDefinition loadedFromSave);
 
             m_MemoryService         = memoryService;
             m_Poses                 = poses;
+            m_PartySize             = party.Count;
             m_X                     = poses.GetFieldOffset(FieldVariables.PARTY_POSE_X);
             m_Y                     = poses.GetFieldOffset(FieldVariables.PARTY_POSE_Y);
             m_Z                     = poses.GetFieldOffset(FieldVariables.PARTY_POSE_Z);
@@ -33,16 +36,13 @@ namespace RPGFramework.Field
             m_LoadedFromSaveAddress = (ushort)loadedFromSave.Offset;
         }
 
-        /// <summary>How many slots there are poses for: the party's size.</summary>
-        internal int Count => m_Poses.Count;
-
         /// <summary>
         /// Keeps where a slot's member stands and which way it faces, as degrees about <paramref name="up" /> from
         /// <paramref name="north" />, so a 3D body's is its turn and a 2D one's the way its sprite faces.
         /// </summary>
-        internal void Write(int slot, Vector3 position, Vector3 facing, Vector3 up, Vector3 north)
+        internal void Write(int party, int slot, Vector3 position, Vector3 facing, Vector3 up, Vector3 north)
         {
-            int pose = m_Poses.GetElementOffset(slot);
+            int pose = m_Poses.GetElementOffset(party * m_PartySize + slot);
 
             m_MemoryService.WriteFloat(MemoryBank.Persistent, (ushort)(pose + m_X),      position.x);
             m_MemoryService.WriteFloat(MemoryBank.Persistent, (ushort)(pose + m_Y),      position.y);
@@ -63,18 +63,18 @@ namespace RPGFramework.Field
             return loaded;
         }
 
-        internal Vector3 PositionOf(int slot)
+        internal Vector3 PositionOf(int party, int slot)
         {
-            int pose = m_Poses.GetElementOffset(slot);
+            int pose = m_Poses.GetElementOffset(party * m_PartySize + slot);
 
             return new Vector3(m_MemoryService.ReadFloat(MemoryBank.Persistent, (ushort)(pose + m_X)),
                                m_MemoryService.ReadFloat(MemoryBank.Persistent, (ushort)(pose + m_Y)),
                                m_MemoryService.ReadFloat(MemoryBank.Persistent, (ushort)(pose + m_Z)));
         }
 
-        internal Quaternion RotationOf(int slot, Vector3 up)
+        internal Quaternion RotationOf(int party, int slot, Vector3 up)
         {
-            int pose = m_Poses.GetElementOffset(slot);
+            int pose = m_Poses.GetElementOffset(party * m_PartySize + slot);
 
             return Quaternion.AngleAxis(m_MemoryService.ReadFloat(MemoryBank.Persistent, (ushort)(pose + m_Facing)), up);
         }

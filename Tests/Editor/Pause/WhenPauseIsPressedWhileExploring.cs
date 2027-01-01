@@ -7,6 +7,7 @@ namespace RPGFramework.Field.Tests.Pause
     {
         private int  m_Paused;
         private int  m_MenusOpened;
+        private int  m_Switched;
         private bool m_Taken;
 
         [SetUp]
@@ -14,8 +15,9 @@ namespace RPGFramework.Field.Tests.Pause
         {
             m_Paused      = 0;
             m_MenusOpened = 0;
+            m_Switched    = 0;
 
-            IInputContext context = new FieldExplorationInputContext(() => null, () => m_MenusOpened++, () => m_Paused++);
+            IInputContext context = new FieldExplorationInputContext(() => null, () => m_MenusOpened++, () => m_Paused++, () => m_Switched++);
 
             m_Taken = context.Handle(FieldActions.Pause);
         }
@@ -30,6 +32,12 @@ namespace RPGFramework.Field.Tests.Pause
         public void ThenTheMenuIsNotOpened()
         {
             Assert.AreEqual(0, m_MenusOpened);
+        }
+
+        [Test]
+        public void ThenNoOtherPartyIsPlayed()
+        {
+            Assert.AreEqual(0, m_Switched);
         }
 
         [Test]

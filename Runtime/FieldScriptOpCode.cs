@@ -1048,10 +1048,18 @@ namespace RPGFramework.Field
         [Argument(0, "character", ArgumentType.CharacterName)]
         RemoveFromParty = 0x0401,
 
+        [FieldOpCode("FORM_PARTY", ArgumentLayout.Sequential, Summary = "Set a whole party by its number, the leader first, each character joining and leaving any other party; the slots after them are left empty")]
+        [Argument(0, "party",      ArgumentType.PartyNumber,       Description = "0 the first; the one being played is set as SET_PARTY does")]
+        [Argument(1, "characters", ArgumentType.CharacterNameList, Description = "as many as the party has slots, each once")]
+        FormParty = 0x0402,
+
         [FieldOpCode("SET_PARTY", ArgumentLayout.Sequential, Summary = "Set the whole party, the leader first, each character joining; the slots after them are left empty")]
         [Argument(0, "characters", ArgumentType.CharacterNameList, Description = "as many as the party has slots, each once")]
         SetParty = 0x0403,
 
+        [FieldOpCode("GET_CHARACTER_IN_PARTY_SLOT", ArgumentLayout.Sequential, Summary = "Store who is in a party slot, as their name's hash, or 0 for an empty slot. GET_PARTY_SLOT asks where a character is")]
+        [Argument(0, "partySlot",   ArgumentType.PartySlot, Description = "0 the leader")]
+        [Argument(1, "destination", ArgumentType.Variable, VariableWidth.ULong)]
         GetCharacterInPartySlot = 0x0404,
 
         [FieldOpCode("GET_PARTY_SLOT", ArgumentLayout.Sequential, Summary = "Store the party slot a character is in, 0 the leader, or 255 when they are not in the party")]
@@ -1073,6 +1081,19 @@ namespace RPGFramework.Field
         [Argument(0, "character", ArgumentType.CharacterName)]
         [Argument(1, "locked",    ArgumentType.Bool)]
         SetCharacterLocked = 0x0408,
+
+        [FieldOpCode("SWITCH_PARTY", ArgumentLayout.Sequential, Summary = "Play another party. Where it waits somewhere, the one played until now waits where it stands and the field is loaded again, or the other party's field; where it waits nowhere, the two change places. Does nothing for the party being played, or one with nobody in it", StopsInit = true)]
+        [Argument(0, "party", ArgumentType.PartyNumber)]
+        SwitchParty = 0x0409,
+
+        [FieldOpCode("PLACE_PARTY", ArgumentLayout.Sequential, Summary = "Have another party wait in a field, at one of its spawn points: at once where it is the field being played, or as that field next loads. Does nothing for the party being played")]
+        [Argument(0, "party",      ArgumentType.PartyNumber)]
+        [Argument(1, "field",      ArgumentType.FieldName)]
+        [Argument(2, "spawnPoint", ArgumentType.SpawnId, Description = "the id on a SpawnPoint in that field")]
+        PlaceParty = 0x040A,
+
+        [FieldOpCode("REJOIN_PARTIES", ArgumentLayout.Sequential, Summary = "End a split: whoever is being played is party 0, everyone else is out of any party, and no party waits anywhere. SET_PARTY then brings them back")]
+        RejoinParties = 0x040B,
 
         [FieldOpCode("ADD_MONEY", ArgumentLayout.Sequential, Summary = "Give the party money, up to the game's maximum")]
         [Argument(0, "amount", ArgumentType.Int)]

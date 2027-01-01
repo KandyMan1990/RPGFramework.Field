@@ -167,6 +167,9 @@ namespace RPGFramework.Field
             return blocks;
         }
 
+        /// <summary>Whether a collider belongs to an entity.</summary>
+        internal static bool IsPartOfOne(Component collider) => collider.GetComponentInParent<FieldEntity>() != null;
+
         /// <summary>
         /// Note the entity a collider belongs to, once — how a driver reports what the player walked into.
         /// </summary>

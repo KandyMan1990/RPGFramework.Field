@@ -41,7 +41,8 @@ it is the same line. The Input System, Unity.Mathematics, Burst and Cinemachine 
    - the **Panel Renderer** its dialogue windows are drawn in, showing Core's `Runtime/Dialogue/UXML/Root.uxml`; the
      create menu sets it up, and a player build refuses the scene without one;
    - the scene's `InputAdapter`, on your gameplay map: the field reads its `Confirm` (talking, and a dialogue window's
-     pages), `Cancel`, `Menu` (the party menu), `Pause` and `Run`, held, and moves with the action you name;
+     pages), `Cancel`, `Menu` (the party menu), `Pause` and `Run`, held, and moves with the action you name; a game whose player
+     switches between parties with a button adds `SwitchParty`, which nothing else needs;
    - the **Pause Text**, the key of the word shown while the field is paused, such as `Pause/Pause`: its sheet loads
      with each field's. Left empty, the field pauses with nothing on screen;
    - the game's up direction, `0,1,0` for a 3D field and `0,0,1` for a 2D one;
@@ -72,7 +73,8 @@ Field's variables:
 | Variable | Bank | What it holds |
 | --- | --- | --- |
 | `CurrentField`, `CurrentSpawn` | Persistent | where the player is, by field and spawn point; their defaults are where a new game begins |
-| `PartyPoses` | Persistent | where each member of the party stood, and which way it faced, when the game was saved: a record a party slot (`X`, `Y`, `Z`, `Facing`), slot 0 the leader, as many as `Party` has — set its count to your party's size |
+| `PartyPoses` | Persistent | where each member of every party stood, and which way it faced, when the game was saved or the field left: a record a party slot (`X`, `Y`, `Z`, `Facing`), slot 0 the leader, `Party`'s count of them for each of Core's `Parties` in turn — set its count to the two multiplied, your party's size in a game with one party |
+| `PartyPlaces` | Persistent | where each party waits while another is played, as many as `Parties` has: `Field`, zero for nowhere, `Spawn`, the spawn point it came in by, and `Arrived`, whether it has stood there yet |
 | `GameOverField`, `GameOverSpawn` | Session | where a lost battle sends the player; only their defaults are used |
 | `ScreenFade`, `ScreenFadeTransition`, `ScreenColour` | Persistent | how a script left the field's screen: faded, and by which transition, or tinted |
 | `EncounterDanger`, `EncounterStepFraction`, `LastEncounter` | Session | how near the next random battle is, across fields and a scripted battle |
@@ -294,6 +296,37 @@ from a script that runs after the load, such as their Default script: `VISIBILIT
 character several entities, one per costume, and leave out the unwanted ones with `ENTITY_IN_FIELD false`. When the
 party changes — a party opcode, or a menu over the field — the player is whichever entity plays the new leader,
 wherever it stands, and a member following comes along. A field with no entity for the leader has no player.
+
+**Several parties.** Give Core's `Parties` a record for each party your game has, and a script can split the party, have
+each part wait somewhere, and play one and then another:
+
+```
+SET_PARTY Knight
+FORM_PARTY 1 Mage Ranger
+PLACE_PARTY 1 Cave 2
+SET_BOOL $PartySwitchEnabled true
+```
+
+- **`FORM_PARTY`** sets a whole party by its number, the leader first, taking each from any other. **`PLACE_PARTY`** says
+  where it waits: a field, and the spawn point it comes in by. In the field being played, it is there at once.
+- **A party that waits stands as it was left.** Its leader is seen, blocks the way and is talked to, by that character's own
+  scripts; its followers stay as followers are. It sets off no trigger and leaves none, so a plate it stands on stays down.
+- **`SWITCH_PARTY`** plays another, and the one left waits where it stands. In the same field everyone keeps their place, no
+  init script runs, and the script goes on afterwards, as after a battle. In another field it is as loading a save made there,
+  so the script ends, as with `JUMP_TO_MAP`. A party with no place, never given one by `PLACE_PARTY`, changes places with the
+  one being played on the spot, neither seen waiting: a second group aboard a ship, or a party put aside for a dream.
+- **A button for it** is your game's choice: map an action named `SwitchParty`, and the player goes to the next party while a
+  script keeps `PartySwitchEnabled` on. It is refused wherever `Pause` is, and on a ladder or in a jump; pressed between two
+  tiles, it waits for the step to end.
+- **`REJOIN_PARTIES`** ends the split: whoever is being played is party 0, everyone else is out of any party, and the
+  button is off. `SET_PARTY` then brings them back.
+- **The player chooses who is in each** with `OPEN_MENU PartySelect 2`, for the first two parties. Opened with no number, it
+  is the party being played. Ask for no more parties than there are people to lead them, as it cannot be left until each has a leader.
+- **Guard an init that sets the whole party**, as a field's inits run again when a save is loaded there, or a party that waits
+  there is played from another field: put its `SET_PARTY` inside `IF_BOOL $PartySwitchEnabled == false`, or a Bool of your own.
+
+A new leader who waited in another party, as when party select exchanges two leaders, stands where the old one stood, and the
+old one where that party waits.
 
 **How the members follow is your choice**, **Followers** on the field module scene's Field Module component:
 
@@ -519,8 +552,8 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **Flow** | `RETURN` `REQUEST_SCRIPT` `REQUEST_SCRIPT_WAIT_START` `REQUEST_SCRIPT_WAIT_END`, each also as `REQUEST_PARTY_MEMBER_SCRIPT…`; `RETURN_TO_SCRIPT` `RETURN_TO_PRIORITY` `CALL_SCRIPT` `RETURN_FROM_CALL` `GOTO_JUMP` `GOTO_DIRECTLY` `IF_BOOL` to `IF_FLOAT` `YIELD` `WAIT_SECONDS` `NOP` |
 | **The field, saving, battles and game over** | `JUMP_TO_MAP` `GATEWAY_TRIGGER_ACTIVATION` `SET_FIELD_EXIT_FADE` `SAVE_ACCESSIBILITY` `PARTY_SELECT_ACCESSIBILITY` `AUTOSAVE` `SET_BATTLE_MODE` `START_BATTLE` `GET_LAST_BATTLE_RESULT` `SET_RANDOM_ENCOUNTERS_ENABLED` `GAME_OVER` |
 | **Variables** | `SET_` at each width from `BOOL` to `FLOAT`; `ADD_`, `SUB_`, `MUL_` and `DIV_` from `SBYTE` to `FLOAT`; `MOD_`, `INC_`, `DEC_`, `AND_`, `OR_`, `XOR_`, `NOT_`, `SET_BIT_` and `UNSET_BIT_` from `SBYTE` to `ULONG`; `_CLAMPED` forms of `ADD_`, `SUB_`, `INC_` and `DEC_`; `GET_RANDOM` `RANDOM_SEED` |
-| **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `WAIT_FOR_DIALOGUE_MARK` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `SET_MESSAGE_SKIP` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_MENU`, naming any menu declared with `[MenuName]`, your own included, and what it is opened on — a shop as a Shop Database names it for `OPEN_MENU Shop`, a character as a Character Database does for `OPEN_MENU NameEntry`, in the party or not, an entry or a category as a Codex Database does for `OPEN_MENU Codex`, or nothing for its list, a number for a menu of yours opened on one, nothing for most — the script going on once it closes, `RUN_TUTORIAL`, playing one of your Tutorial Database's tutorials by its name, the script going on once it has ended or the player cancels it, `SHOW_NOTICE`, a line at the top of the screen that nothing waits on, and `SET_CODEX_STATE` and `GET_CODEX_STATE`, for an entry named as a Codex Database does, setting or reading its state |
-| **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED` `GET_CHARACTER_STATUS`, each naming a character as a Character Database does |
+| **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `WAIT_FOR_DIALOGUE_MARK` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `SET_MESSAGE_SKIP` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_MENU`, naming any menu declared with `[MenuName]`, your own included, and what it is opened on — a shop as a Shop Database names it for `OPEN_MENU Shop`, a character as a Character Database does for `OPEN_MENU NameEntry`, in the party or not, an entry or a category as a Codex Database does for `OPEN_MENU Codex`, or nothing for its list, how many parties it shows, or nothing for the one being played, for `OPEN_MENU PartySelect`, a number for a menu of yours opened on one, nothing for most — the script going on once it closes, `RUN_TUTORIAL`, playing one of your Tutorial Database's tutorials by its name, the script going on once it has ended or the player cancels it, `SHOW_NOTICE`, a line at the top of the screen that nothing waits on, and `SET_CODEX_STATE` and `GET_CODEX_STATE`, for an entry named as a Codex Database does, setting or reading its state |
+| **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED` `GET_CHARACTER_STATUS`, each naming a character as a Character Database does; `GET_CHARACTER_IN_PARTY_SLOT`, who is in a slot, or 0; and for several parties `FORM_PARTY` `PLACE_PARTY` `SWITCH_PARTY` `REJOIN_PARTIES` |
 | **HP, statuses and levels** | `ADD_HP` (a negative amount takes it away) `GET_HP` `REST` `SET_CHARACTER_STATUS` `ADD_EXPERIENCE` `GET_LEVEL` `RAISE_LEVEL`, each saying who: a character, `Party`, `Everyone` or a party slot such as `Slot0`. A status is named as a Status Database does, one that ends with the battle refused |
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
