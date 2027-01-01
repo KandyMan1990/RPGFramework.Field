@@ -45,6 +45,8 @@ namespace RPGFramework.Field.Tests.Equipment
 
         int IPartyStore.GetRecordInSlot(int party, int slot) => throw new NotSupportedException();
 
+        int IPartyStore.GetRecordInLine(int party, int place) => throw new NotSupportedException();
+
         int IPartyStore.GetPartyOf(int record) => throw new NotSupportedException();
 
         void IPartyStore.SetParty(int party, ulong[] characters) => throw new NotSupportedException();
@@ -58,5 +60,7 @@ namespace RPGFramework.Field.Tests.Equipment
         void IPartyStore.SetJoined(ulong character, bool joined) => throw new NotSupportedException();
 
         void IPartyStore.SetLocked(ulong character, bool locked) => throw new NotSupportedException();
+
+        void IPartyStore.SetLeader(ulong character) => throw new NotSupportedException();
     }
 }

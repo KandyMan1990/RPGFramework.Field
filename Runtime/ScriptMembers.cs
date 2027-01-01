@@ -36,7 +36,7 @@ namespace RPGFramework.Field
             }
 
             bool isSlot = who >= FIRST_SLOT && who <= LAST_SLOT;
-            int  record = isSlot ? party.GetRecordInSlot((int)(who - FIRST_SLOT)) : party.FindRecord(who);
+            int  record = isSlot ? party.GetRecordInLine(party.ActiveParty, (int)(who - FIRST_SLOT)) : party.FindRecord(who);
 
             if (record < 0)
             {

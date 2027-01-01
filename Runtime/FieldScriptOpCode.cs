@@ -1044,16 +1044,16 @@ namespace RPGFramework.Field
         [Argument(0, "character", ArgumentType.CharacterName)]
         AddToParty = 0x0400,
 
-        [FieldOpCode("REMOVE_FROM_PARTY", ArgumentLayout.Sequential, Summary = "Take a character out of the party, their slot left empty. Removing the leader leaves no player: set another with SET_PARTY")]
+        [FieldOpCode("REMOVE_FROM_PARTY", ArgumentLayout.Sequential, Summary = "Take a character out of the party, their slot left empty. Where nobody is named to lead, taking out the first leaves no player: set another party with SET_PARTY")]
         [Argument(0, "character", ArgumentType.CharacterName)]
         RemoveFromParty = 0x0401,
 
-        [FieldOpCode("FORM_PARTY", ArgumentLayout.Sequential, Summary = "Set a whole party by its number, the leader first, each character joining and leaving any other party; the slots after them are left empty")]
+        [FieldOpCode("FORM_PARTY", ArgumentLayout.Sequential, Summary = "Set a whole party by its number, in order, each character joining and leaving any other party; the slots after them are left empty. The first leads, unless SET_LEADER or the game names one of the others")]
         [Argument(0, "party",      ArgumentType.PartyNumber,       Description = "0 the first; the one being played is set as SET_PARTY does")]
         [Argument(1, "characters", ArgumentType.CharacterNameList, Description = "as many as the party has slots, each once")]
         FormParty = 0x0402,
 
-        [FieldOpCode("SET_PARTY", ArgumentLayout.Sequential, Summary = "Set the whole party, the leader first, each character joining; the slots after them are left empty")]
+        [FieldOpCode("SET_PARTY", ArgumentLayout.Sequential, Summary = "Set the whole party, in order, each character joining; the slots after them are left empty. The first leads, unless SET_LEADER or the game names one of the others")]
         [Argument(0, "characters", ArgumentType.CharacterNameList, Description = "as many as the party has slots, each once")]
         SetParty = 0x0403,
 
@@ -1077,7 +1077,7 @@ namespace RPGFramework.Field
         [Argument(1, "destination", ArgumentType.Variable, VariableWidth.Bool)]
         GetCharacterJoined = 0x0407,
 
-        [FieldOpCode("SET_CHARACTER_LOCKED", ArgumentLayout.Sequential, Summary = "Keep a character where they are in party select, in the party in their slot or out of it, or no longer. Scripts still move them")]
+        [FieldOpCode("SET_CHARACTER_LOCKED", ArgumentLayout.Sequential, Summary = "Keep the player from taking a character out of the party they are in, or putting them in one, or no longer. They may still change places within it, and scripts still move them")]
         [Argument(0, "character", ArgumentType.CharacterName)]
         [Argument(1, "locked",    ArgumentType.Bool)]
         SetCharacterLocked = 0x0408,
@@ -1094,6 +1094,10 @@ namespace RPGFramework.Field
 
         [FieldOpCode("REJOIN_PARTIES", ArgumentLayout.Sequential, Summary = "End a split: whoever is being played is party 0, everyone else is out of any party, and no party waits anywhere. SET_PARTY then brings them back")]
         RejoinParties = 0x040B,
+
+        [FieldOpCode("SET_LEADER", ArgumentLayout.Sequential, Summary = "Name who leads, the one the player walks as, whatever place in the party they are in and whatever the player does with its order; or nobody, for whoever is first to lead, as they do in a party without the one named")]
+        [Argument(0, "character", ArgumentType.OptionalCharacterName)]
+        SetLeader = 0x040C,
 
         [FieldOpCode("ADD_MONEY", ArgumentLayout.Sequential, Summary = "Give the party money, up to the game's maximum")]
         [Argument(0, "amount", ArgumentType.Int)]

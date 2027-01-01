@@ -36,6 +36,7 @@ namespace RPGFramework.Field
         internal event Action<ulong, bool>                     RequestSetCharacterJoined;
         internal Func<ulong, bool>                             HasCharacterJoined;
         internal event Action<ulong, bool>                     RequestSetCharacterLocked;
+        internal event Action<ulong>                           RequestSetLeader;
         internal event Action<ulong, ulong, bool>              RequestSetCharacterStatus;
         internal Func<ulong, ulong, bool>                      HasCharacterStatus;
         internal event Action<ulong>                           RequestRest;
@@ -463,6 +464,7 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.SwitchParty, SwitchPartyOpcodeHandler },
                        { FieldScriptOpCode.PlaceParty, PlacePartyOpcodeHandler },
                        { FieldScriptOpCode.RejoinParties, RejoinPartiesOpcodeHandler },
+                       { FieldScriptOpCode.SetLeader, SetLeaderOpcodeHandler },
                        { FieldScriptOpCode.AddMoney, AddMoneyOpcodeHandler },
                        { FieldScriptOpCode.AddItem, AddItemOpcodeHandler },
                        { FieldScriptOpCode.GetItemCount, GetItemCountOpcodeHandler },
@@ -2046,6 +2048,13 @@ namespace RPGFramework.Field
         private void RejoinPartiesOpcodeHandler(FieldScriptContext ctx)
         {
             RequestRejoinParties?.Invoke();
+        }
+
+        private void SetLeaderOpcodeHandler(FieldScriptContext ctx)
+        {
+            ulong character = ctx.ReadName();
+
+            RequestSetLeader?.Invoke(character);
         }
 
         /// <summary>

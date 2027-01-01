@@ -126,9 +126,23 @@ namespace RPGFramework.Field
 
         private ulong CharacterInPartySlot(int slot)
         {
-            int record = m_PartyStore.GetRecordInSlot(slot);
+            int record = m_PartyStore.GetRecordInLine(m_PartyStore.ActiveParty, slot);
 
             return record < 0 ? 0 : m_PartyStore.GetCharacter(record);
+        }
+
+        // -1 for a character not in the party.
+        private int PartySlotOf(ulong character)
+        {
+            for (int slot = 0; slot < m_PartyStore.PartySize; slot++)
+            {
+                if (CharacterInPartySlot(slot) == character)
+                {
+                    return slot;
+                }
+            }
+
+            return -1;
         }
 
         /// <summary>
@@ -426,7 +440,7 @@ namespace RPGFramework.Field
 
         private int WaitingIndex(int party, int slot) => party * m_PartyStore.PartySize + slot;
 
-        private FieldEntityRuntime EntityInSlot(int party, int slot) => EntityOf(m_PartyStore.GetRecordInSlot(party, slot));
+        private FieldEntityRuntime EntityInSlot(int party, int slot) => EntityOf(m_PartyStore.GetRecordInLine(party, slot));
 
         private SpawnPoint FindSpawnPoint(int id) => Array.Find(m_SpawnPoints, spawn => spawn.Id == id);
 

@@ -1081,6 +1081,14 @@ namespace RPGFramework.Field.Editor
                     bw.Write(HashCharacterName(parts, part, new CharacterNames(), lineNumber));
                     break;
 
+                case ArgumentType.OptionalCharacterName:
+                {
+                    bool named = part < parts.Length && parts[part].Length > 0;
+
+                    bw.Write(named ? HashCharacterName(parts, part, new CharacterNames(), lineNumber) : 0UL);
+                    break;
+                }
+
                 case ArgumentType.ItemName:
                 {
                     IItemNames items = new ItemNames();

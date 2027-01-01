@@ -94,8 +94,8 @@ namespace RPGFramework.Field
         Priority,
 
         /// <summary>
-        /// A party slot, 0 the leader, below the map's <c>Party</c> count; the entity it names is the one playing the
-        /// character in that slot.
+        /// A party slot counted from whoever leads, 0 the leader and then the others in the party's order, below the map's
+        /// <c>Party</c> count; the entity it names is the one playing the character in that slot.
         /// </summary>
         PartySlot,
 
@@ -134,6 +134,9 @@ namespace RPGFramework.Field
 
         /// <summary>A character in the game's character databases, authored by name and encoded as that name's 64-bit hash.</summary>
         CharacterName,
+
+        /// <summary>A character as <see cref="CharacterName" />, or left empty, <c>0</c>, for nobody.</summary>
+        OptionalCharacterName,
 
         /// <summary>
         /// Characters as <see cref="CharacterName" />, each named once, running to the end of the line; encoded as a count
@@ -570,6 +573,7 @@ namespace RPGFramework.Field
                 case ArgumentType.ArenaName:
                 case ArgumentType.EncounterName:
                 case ArgumentType.CharacterName:
+                case ArgumentType.OptionalCharacterName:
                 case ArgumentType.ItemName:
                 case ArgumentType.EquipmentName:
                 case ArgumentType.ShopName:

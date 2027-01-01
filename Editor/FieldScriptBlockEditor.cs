@@ -54,6 +54,7 @@ namespace RPGFramework.Field.Editor
         private List<string>     m_CodexEntries;
         private List<string>     m_CodexPages;
         private List<string>     m_OptionalSoundNames;
+        private List<string>     m_OptionalCharacterNames;
         private List<string>     m_OptionalDialogueKeys;
         private List<string>     m_ActionNames;
 
@@ -1004,6 +1005,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.ActionName:
                 case ArgumentType.LocalisationKey:
                 case ArgumentType.OptionalLocalisationKey:
+                case ArgumentType.OptionalCharacterName:
                 {
                     // Offered as a list so a name cannot be mistyped. A field name is checked when the
                     // script compiles, but a music or sound name is not — it is hashed as written, and a
@@ -1035,6 +1037,11 @@ namespace RPGFramework.Field.Editor
                     {
                         field.formatSelectedValueCallback = DescribeOptionalKey;
                         field.formatListItemCallback      = DescribeOptionalKey;
+                    }
+                    else if (argument.Type == ArgumentType.OptionalCharacterName)
+                    {
+                        field.formatSelectedValueCallback = DescribeOptionalCharacter;
+                        field.formatListItemCallback      = DescribeOptionalCharacter;
                     }
                     else if (argument.Type == ArgumentType.Members)
                     {
@@ -1295,6 +1302,15 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.CharacterName:
                 case ArgumentType.CharacterNameList:
                     return m_CharacterNames ??= new List<string>(((ICharacterNames)new CharacterNames()).Names);
+
+                case ArgumentType.OptionalCharacterName:
+                    if (m_OptionalCharacterNames == null)
+                    {
+                        m_OptionalCharacterNames = new List<string> { string.Empty };
+                        m_OptionalCharacterNames.AddRange(GetNameChoices(block, ArgumentType.CharacterName));
+                    }
+
+                    return m_OptionalCharacterNames;
 
                 case ArgumentType.Members:
                     return m_MembersChoices ??= ScriptMembersText.Choices(PartySize(), GetNameChoices(block, ArgumentType.CharacterName));
@@ -1765,6 +1781,11 @@ namespace RPGFramework.Field.Editor
         private static string DescribeOptionalKey(string key)
         {
             return string.IsNullOrEmpty(key) ? "(none)" : key;
+        }
+
+        private static string DescribeOptionalCharacter(string character)
+        {
+            return string.IsNullOrEmpty(character) ? "(nobody)" : character;
         }
 
         /// <summary>A transition's name for a dropdown, the empty one standing for the default.</summary>

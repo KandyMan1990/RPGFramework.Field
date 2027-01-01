@@ -700,11 +700,12 @@ namespace RPGFramework.Field
             m_FieldContext.VM.IsPartySwitching                   =  IsPartySwitching;
             m_FieldContext.VM.RequestPlaceParty                  += OnRequestPlaceParty;
             m_FieldContext.VM.RequestRejoinParties               += OnRequestRejoinParties;
-            m_FieldContext.VM.GetPartySlot                       =  m_PartyStore.FindSlot;
+            m_FieldContext.VM.GetPartySlot                       =  PartySlotOf;
             m_FieldContext.VM.GetCharacterInPartySlot            =  CharacterInPartySlot;
             m_FieldContext.VM.RequestSetCharacterJoined          += OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  HasCharacterJoined;
             m_FieldContext.VM.RequestSetCharacterLocked          += OnRequestSetCharacterLocked;
+            m_FieldContext.VM.RequestSetLeader                   += OnRequestSetLeader;
             m_FieldContext.VM.RequestSetCharacterStatus          += m_Members.SetStatus;
             m_FieldContext.VM.HasCharacterStatus                 =  m_Members.HasStatus;
             m_FieldContext.VM.RequestRest                        += m_Members.Rest;
@@ -954,6 +955,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetCharacterJoined          -= OnRequestSetCharacterJoined;
             m_FieldContext.VM.HasCharacterJoined                 =  null;
             m_FieldContext.VM.RequestSetCharacterLocked          -= OnRequestSetCharacterLocked;
+            m_FieldContext.VM.RequestSetLeader                   -= OnRequestSetLeader;
             m_FieldContext.VM.RequestSetCharacterStatus          -= m_Members.SetStatus;
             m_FieldContext.VM.HasCharacterStatus                 =  null;
             m_FieldContext.VM.RequestRest                        -= m_Members.Rest;
@@ -1467,9 +1469,10 @@ namespace RPGFramework.Field
             }
         }
 
+        // Slots here are counted from whoever leads, 0 the leader, not by the party's order.
         private FieldEntityRuntime EntityInSlot(int slot)
         {
-            return slot < m_PartyStore.PartySize ? EntityOf(m_PartyStore.GetRecordInSlot(slot)) : null;
+            return slot < m_PartyStore.PartySize ? EntityInSlot(m_PartyStore.ActiveParty, slot) : null;
         }
 
         private FieldEntityRuntime EntityOf(int record)
@@ -2225,6 +2228,13 @@ namespace RPGFramework.Field
             m_PartyStore.SetLocked(character, locked);
         }
 
+        private void OnRequestSetLeader(ulong character)
+        {
+            m_PartyStore.SetLeader(character);
+
+            RefreshParties();
+        }
+
         private void OnRequestOptimiseEquipment(ulong character)
         {
             m_Equipment.OptimiseAsync(character).FireAndForget();
@@ -2239,8 +2249,7 @@ namespace RPGFramework.Field
         // one, or one no entity here plays has none.
         private int PartyMemberEntity(byte slot)
         {
-            int                record = slot   < m_PartyStore.PartySize ? m_PartyStore.GetRecordInSlot(slot) : -1;
-            FieldEntityRuntime entity = record < 0 ? null : m_FieldContext.FindEntityPlaying(m_PartyStore.GetCharacter(record));
+            FieldEntityRuntime entity = EntityInSlot(slot);
 
             return entity == null ? FieldEntity.NO_ENTITY : entity.EntityId;
         }

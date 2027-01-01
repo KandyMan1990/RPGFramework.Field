@@ -29,14 +29,18 @@ namespace RPGFramework.Field.Tests.Members
         internal int[]            HitPoints { get; }
         internal HashSet<ulong>[] Statuses  { get; }
 
+        /// <summary>The slot whoever leads is in.</summary>
+        internal int LeadingSlot { get; set; }
+
         private readonly ulong[] m_Characters;
         private readonly bool[]  m_Joined;
         private readonly int[]   m_Slots;
 
         internal FakeRoster()
         {
-            HitPoints = new int[RECORDS];
-            Statuses  = new HashSet<ulong>[RECORDS];
+            HitPoints   = new int[RECORDS];
+            Statuses    = new HashSet<ulong>[RECORDS];
+            LeadingSlot = 0;
 
             m_Characters = new[] { HERO, FRIEND, RESERVE, TRAVELLER, 0UL };
             m_Joined     = new[] { true, true, true, false, false };
@@ -73,11 +77,18 @@ namespace RPGFramework.Field.Tests.Members
 
         int IPartyStore.PartyCount => throw new NotSupportedException();
 
-        int IPartyStore.ActiveParty => throw new NotSupportedException();
+        int IPartyStore.ActiveParty => 0;
 
         bool IPartyStore.IsSwitchEnabled => throw new NotSupportedException();
 
         int IPartyStore.GetRecordInSlot(int party, int slot) => throw new NotSupportedException();
+
+        int IPartyStore.GetRecordInLine(int party, int place)
+        {
+            int slot = place == 0 ? LeadingSlot : place <= LeadingSlot ? place - 1 : place;
+
+            return m_Slots[slot];
+        }
 
         int IPartyStore.GetPartyOf(int record) => throw new NotSupportedException();
 
@@ -92,6 +103,8 @@ namespace RPGFramework.Field.Tests.Members
         void IPartyStore.SetJoined(ulong character, bool joined) => throw new NotSupportedException();
 
         void IPartyStore.SetLocked(ulong character, bool locked) => throw new NotSupportedException();
+
+        void IPartyStore.SetLeader(ulong character) => throw new NotSupportedException();
 
         int IHitPointStore.GetHitPoints(int record) => HitPoints[record];
 

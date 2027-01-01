@@ -297,6 +297,7 @@ namespace RPGFramework.Field.Editor
                 case ArgumentType.CodexEntry:
                 case ArgumentType.OptionalSoundName:
                 case ArgumentType.OptionalLocalisationKey:
+                case ArgumentType.OptionalCharacterName:
                 case ArgumentType.DialogueMark:
                     return string.Empty;
 

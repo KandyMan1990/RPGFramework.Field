@@ -73,7 +73,7 @@ Field's variables:
 | Variable | Bank | What it holds |
 | --- | --- | --- |
 | `CurrentField`, `CurrentSpawn` | Persistent | where the player is, by field and spawn point; their defaults are where a new game begins |
-| `PartyPoses` | Persistent | where each member of every party stood, and which way it faced, when the game was saved or the field left: a record a party slot (`X`, `Y`, `Z`, `Facing`), slot 0 the leader, `Party`'s count of them for each of Core's `Parties` in turn — set its count to the two multiplied, your party's size in a game with one party |
+| `PartyPoses` | Persistent | where each member of every party stood, and which way it faced, when the game was saved or the field left: a record a member (`X`, `Y`, `Z`, `Facing`), the leader first, `Party`'s count of them for each of Core's `Parties` in turn — set its count to the two multiplied, your party's size in a game with one party |
 | `PartyPlaces` | Persistent | where each party waits while another is played, as many as `Parties` has: `Field`, zero for nowhere, `Spawn`, the spawn point it came in by, and `Arrived`, whether it has stood there yet |
 | `GameOverField`, `GameOverSpawn` | Session | where a lost battle sends the player; only their defaults are used |
 | `ScreenFade`, `ScreenFadeTransition`, `ScreenColour` | Persistent | how a script left the field's screen: faded, and by which transition, or tinted |
@@ -297,6 +297,14 @@ character several entities, one per costume, and leave out the unwanted ones wit
 party changes — a party opcode, or a menu over the field — the player is whichever entity plays the new leader,
 wherever it stands, and a member following comes along. A field with no entity for the leader has no player.
 
+**Who leads is your game's choice.** Name a character in Core's `Leader`, by its default in the Variable Map, and they lead
+wherever in the party they are, so the player may reorder the party without changing who they walk as. Leave it at none, and
+whoever is first leads. A script changes it with **`SET_LEADER`**, naming a character or nobody. The leader named leads only
+while they are in the party being played, so a chapter without them needs nothing said.
+
+**A `SET_PARTY` in a field's init puts the party back in its order** each time the field loads, undoing one the player has
+chosen on the party menu. Set the party where the story changes it, in a script that runs once.
+
 **Several parties.** Give Core's `Parties` a record for each party your game has, and a script can split the party, have
 each part wait somewhere, and play one and then another:
 
@@ -358,8 +366,7 @@ the setting; it may wrap one of the framework's three, `InsideTheLeaderFollowerD
 frame it is handed an `IFollowerParty` — the leader's pose and each following member's — and places the members. In a 3D
 field with ground, `StepFrom` gives where a walk from a point would end, held to the ground, and `TryFindWay` the first place to
 walk to on a member's own way round.
- The opcodes naming a **party slot**,
-0 the leader — `REQUEST_PARTY_MEMBER_SCRIPT`, `TURN_TO_PARTY_MEMBER_AND_WAIT`, `GET_PARTY_MEMBER_POSITION` and the
+The opcodes naming a **party slot**, counted from the leader, 0, and then the others in the party's order — `REQUEST_PARTY_MEMBER_SCRIPT`, `TURN_TO_PARTY_MEMBER_AND_WAIT`, `GET_PARTY_MEMBER_POSITION` and the
 rest — act on whichever entity plays that slot's character, so one script serves whoever is in the party; a slot no one
 fills, or no one in the field plays, does nothing.
 
@@ -553,7 +560,7 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **The field, saving, battles and game over** | `JUMP_TO_MAP` `GATEWAY_TRIGGER_ACTIVATION` `SET_FIELD_EXIT_FADE` `SAVE_ACCESSIBILITY` `PARTY_SELECT_ACCESSIBILITY` `AUTOSAVE` `SET_BATTLE_MODE` `START_BATTLE` `GET_LAST_BATTLE_RESULT` `SET_RANDOM_ENCOUNTERS_ENABLED` `GAME_OVER` |
 | **Variables** | `SET_` at each width from `BOOL` to `FLOAT`; `ADD_`, `SUB_`, `MUL_` and `DIV_` from `SBYTE` to `FLOAT`; `MOD_`, `INC_`, `DEC_`, `AND_`, `OR_`, `XOR_`, `NOT_`, `SET_BIT_` and `UNSET_BIT_` from `SBYTE` to `ULONG`; `_CLAMPED` forms of `ADD_`, `SUB_`, `INC_` and `DEC_`; `GET_RANDOM` `RANDOM_SEED` |
 | **Dialogue and menus** | `CREATE_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW` `SHOW_DIALOGUE_WINDOW_NO_WAIT` `SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE` `SHOW_DIALOGUE_AT` `SHOW_DIALOGUE_AT_NO_WAIT` `SHOW_DIALOGUE_AT_NO_WAIT_DISMISSIBLE` `ASK_PLAYER_AT` `WAIT_FOR_DIALOGUE_WINDOW` `WAIT_FOR_DIALOGUE_MARK` `CLOSE_DIALOGUE_WINDOW` `SET_DIALOGUE_WINDOW_STYLE` `SET_MESSAGE_VARIABLE` `SET_MESSAGE_SPEED` `SET_MESSAGE_SKIP` `ASK_PLAYER_TO_MAKE_A_CHOICE` `MAIN_MENU_ACCESSIBILITY` `OPEN_MENU`, naming any menu declared with `[MenuName]`, your own included, and what it is opened on — a shop as a Shop Database names it for `OPEN_MENU Shop`, a character as a Character Database does for `OPEN_MENU NameEntry`, in the party or not, an entry or a category as a Codex Database does for `OPEN_MENU Codex`, or nothing for its list, how many parties it shows, or nothing for the one being played, for `OPEN_MENU PartySelect`, a number for a menu of yours opened on one, nothing for most — the script going on once it closes, `RUN_TUTORIAL`, playing one of your Tutorial Database's tutorials by its name, the script going on once it has ended or the player cancels it, `SHOW_NOTICE`, a line at the top of the screen that nothing waits on, and `SET_CODEX_STATE` and `GET_CODEX_STATE`, for an entry named as a Codex Database does, setting or reading its state |
-| **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED` `GET_CHARACTER_STATUS`, each naming a character as a Character Database does; `GET_CHARACTER_IN_PARTY_SLOT`, who is in a slot, or 0; and for several parties `FORM_PARTY` `PLACE_PARTY` `SWITCH_PARTY` `REJOIN_PARTIES` |
+| **The party** | `ADD_TO_PARTY` `REMOVE_FROM_PARTY` `SET_PARTY` `GET_PARTY_SLOT` `SET_CHARACTER_JOINED` `GET_CHARACTER_JOINED` `SET_CHARACTER_LOCKED` `GET_CHARACTER_STATUS` `SET_LEADER`, each naming a character as a Character Database does, or nobody for `SET_LEADER`; `GET_CHARACTER_IN_PARTY_SLOT`, who is in a slot, or 0; and for several parties `FORM_PARTY` `PLACE_PARTY` `SWITCH_PARTY` `REJOIN_PARTIES` |
 | **HP, statuses and levels** | `ADD_HP` (a negative amount takes it away) `GET_HP` `REST` `SET_CHARACTER_STATUS` `ADD_EXPERIENCE` `GET_LEVEL` `RAISE_LEVEL`, each saying who: a character, `Party`, `Everyone` or a party slot such as `Slot0`. A status is named as a Status Database does, one that ends with the battle refused |
 | **Money** | `ADD_MONEY` `SUBTRACT_MONEY` |
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
