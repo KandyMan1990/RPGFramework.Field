@@ -6,7 +6,7 @@ using UnityEngine;
 namespace RPGFramework.Field
 {
     /// <summary>
-    /// Where a script has sent an entity's head: a yaw and a pitch in degrees from the way its body faces, and any turn
+    /// Where a script has sent an entity's head: a yaw, a pitch and a roll in degrees from the way its body faces, and any turn
     /// under way. Only the head moves, and the angles stay relative to the body when it turns.
     /// </summary>
     internal struct HeadLook
@@ -17,8 +17,8 @@ namespace RPGFramework.Field
         // A followed target crossing behind the entity swaps the side the head is limited to, which this keeps from a snap.
         private const float FOLLOW_DEGREES_PER_SECOND = 270f;
 
-        private float2 m_From;
-        private float2 m_To;
+        private float3 m_From;
+        private float3 m_To;
         private float2 m_Limits;
         private bool   m_HasLimits;
         private float  m_Elapsed;
@@ -26,8 +26,8 @@ namespace RPGFramework.Field
         private bool   m_Aimed;
         private bool   m_GoingForward;
 
-        /// <summary>The head's yaw, right positive, and its pitch, up positive.</summary>
-        internal float2 Angles { get; private set; }
+        /// <summary>The head's yaw, right positive, its pitch, up positive, and its roll, towards its own right shoulder positive.</summary>
+        internal float3 Angles { get; private set; }
 
         internal bool IsTurning { get; private set; }
 
@@ -55,9 +55,21 @@ namespace RPGFramework.Field
             StartTurn(seconds);
         }
 
+        /// <param name="angles">Where the head goes, as <see cref="Angles" /> has them, whatever its limits.</param>
+        /// <param name="seconds">How long the turn takes; none goes at once.</param>
+        internal void LookAtAngles(float3 angles, float seconds)
+        {
+            m_To           = angles;
+            FollowedEntity = FieldEntity.NO_ENTITY;
+            m_Aimed        = true;
+            m_GoingForward = false;
+
+            StartTurn(seconds);
+        }
+
         internal void LookForward(float seconds)
         {
-            m_To           = float2.zero;
+            m_To           = float3.zero;
             m_GoingForward = true;
 
             StartTurn(seconds);
@@ -79,7 +91,9 @@ namespace RPGFramework.Field
 
             float2 limits = m_HasLimits ? m_Limits : new float2(DEFAULT_YAW_LIMIT, DEFAULT_PITCH_LIMIT);
 
-            m_To    = math.clamp(new float2(yaw, pitch), -limits, limits);
+            float2 aimed = math.clamp(new float2(yaw, pitch), -limits, limits);
+
+            m_To    = new float3(aimed, 0f);
             m_Aimed = true;
         }
 

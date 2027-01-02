@@ -1,5 +1,6 @@
 using NUnit.Framework;
 using RPGFramework.Core.SharedTypes;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace RPGFramework.Field.Tests.Vm.Requests
@@ -17,6 +18,7 @@ namespace RPGFramework.Field.Tests.Vm.Requests
         private float     m_Seconds;
         private bool      m_Follow;
         private Vector3   m_Point;
+        private float3    m_Angles;
         private float     m_Yaw;
         private float     m_Pitch;
         private bool      m_Turning;
@@ -30,12 +32,14 @@ namespace RPGFramework.Field.Tests.Vm.Requests
             m_Seconds = 0f;
             m_Follow  = false;
             m_Point   = default;
+            m_Angles  = default;
             m_Yaw     = 0f;
             m_Pitch   = 0f;
             m_Turning = true;
 
             m_Field.Vm.RequestHeadLookAtEntity   += OnLookAtEntity;
             m_Field.Vm.RequestHeadLookAtPosition += OnLookAtPosition;
+            m_Field.Vm.RequestHeadLookAtAngles   += OnLookAtAngles;
             m_Field.Vm.RequestHeadLookForward    += OnLookForward;
             m_Field.Vm.RequestSetHeadLimits      += OnLimits;
             m_Field.Vm.IsEntityHeadTurning       =  IsTurning;
@@ -78,6 +82,17 @@ namespace RPGFramework.Field.Tests.Vm.Requests
             Assert.AreEqual(entity.EntityId, m_Entity);
             Assert.AreEqual(new Vector3(1f, 2f, 3f), m_Point);
             Assert.AreEqual(SECONDS, m_Seconds);
+        }
+
+        [Test]
+        public void ThenLookingAtAnglesPassesThemOnAndCarriesOn()
+        {
+            FieldEntityRuntime entity = m_Field.Run(LookAtAngles(new Script(), FieldScriptOpCode.HeadLookAtAngles).SetByte(MARK, 1).Return());
+
+            Assert.AreEqual(entity.EntityId, m_Entity);
+            Assert.AreEqual(new float3(40f, -20f, 10f), m_Angles);
+            Assert.AreEqual(SECONDS, m_Seconds);
+            Assert.AreEqual(1, Mark());
         }
 
         [Test]
@@ -139,6 +154,15 @@ namespace RPGFramework.Field.Tests.Vm.Requests
         }
 
         [Test]
+        public void ThenTheWaitingFormForAnglesHoldsTheScript()
+        {
+            m_Field.Run(LookAtAngles(new Script(), FieldScriptOpCode.HeadLookAtAnglesAndWait).SetByte(MARK, 1).Return());
+
+            Assert.AreEqual(new float3(40f, -20f, 10f), m_Angles);
+            Assert.AreEqual(0, Mark());
+        }
+
+        [Test]
         public void ThenTheWaitingFormForLookingForwardHoldsTheScript()
         {
             m_Field.Run(LookForward(new Script(), FieldScriptOpCode.HeadLookForwardAndWait).SetByte(MARK, 1).Return());
@@ -157,6 +181,12 @@ namespace RPGFramework.Field.Tests.Vm.Requests
         {
             return script.Op(opCode).Sources(Source.Immediate, Source.Immediate).Float(1f).Float(2f)
                          .Sources(Source.Immediate, Source.Immediate).Float(3f).Float(SECONDS);
+        }
+
+        private static Script LookAtAngles(Script script, FieldScriptOpCode opCode)
+        {
+            return script.Op(opCode).Sources(Source.Immediate, Source.Immediate).Float(40f).Float(-20f)
+                         .Sources(Source.Immediate, Source.Immediate).Float(10f).Float(SECONDS);
         }
 
         private static Script LookForward(Script script, FieldScriptOpCode opCode)
@@ -186,6 +216,13 @@ namespace RPGFramework.Field.Tests.Vm.Requests
         {
             m_Entity  = entityId;
             m_Point   = point;
+            m_Seconds = seconds;
+        }
+
+        private void OnLookAtAngles(int entityId, float3 angles, float seconds)
+        {
+            m_Entity  = entityId;
+            m_Angles  = angles;
             m_Seconds = seconds;
         }
 

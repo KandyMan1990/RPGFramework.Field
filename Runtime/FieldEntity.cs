@@ -235,7 +235,8 @@ namespace RPGFramework.Field
         /// bone points. An Animator that has not written the bone since leaves last frame's turn on it, so that is
         /// taken off rather than added to.
         /// </summary>
-        internal void TurnHead(float2 angles)
+        /// <param name="angles">As <see cref="HeadLook.Angles" /> has them, the roll about the way the head then looks.</param>
+        internal void TurnHead(float3 angles)
         {
             if (m_Head.localRotation != m_HeadLeftAt)
             {
@@ -245,7 +246,7 @@ namespace RPGFramework.Field
             Quaternion body     = transform.rotation;
             Quaternion animated = m_Head.parent.rotation * m_HeadAnimated;
 
-            m_Head.rotation = body * Quaternion.Euler(-angles.y, angles.x, 0f) * Quaternion.Inverse(body) * animated;
+            m_Head.rotation = body * Quaternion.Euler(-angles.y, angles.x, -angles.z) * Quaternion.Inverse(body) * animated;
             m_HeadLeftAt    = m_Head.localRotation;
         }
 

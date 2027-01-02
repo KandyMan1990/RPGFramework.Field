@@ -1,5 +1,6 @@
 using System;
 using RPGFramework.Field.FieldVmArgs;
+using Unity.Mathematics;
 using UnityEngine;
 
 namespace RPGFramework.Field
@@ -117,6 +118,13 @@ namespace RPGFramework.Field
         internal void LookAt(Vector3 point, int followedEntity, float seconds)
         {
             Head.LookAt(point, followedEntity, seconds);
+
+            Set |= FieldEntityValues.Head;
+        }
+
+        internal void LookAtAngles(float3 angles, float seconds)
+        {
+            Head.LookAtAngles(angles, seconds);
 
             Set |= FieldEntityValues.Head;
         }

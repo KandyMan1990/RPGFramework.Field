@@ -380,6 +380,12 @@ Objects* must expose that bone. They are 3D only: a sprite has no head to turn a
 in a 2D field, where someone shows where they look by their facing (`SET_DIRECTION_TO_FACE_ENTITY`,
 `TURN_TO_ENTITY_AND_WAIT`), and the block editor does not offer them there.
 
+`HEAD_LOOK_AT_ANGLES yaw pitch roll seconds` turns it with nobody to look at, for a nod, a shake or a glance at the floor.
+The angles are degrees from the way the body faces: a yaw above 0 is to the character's own right, a pitch above 0 is up,
+and a roll above 0 tips the head to their own right shoulder. They are added to the animation, as every `HEAD_` opcode's
+turn is, so `0 0 0` is the animation's own head, and `SET_HEAD_LIMITS` does not hold them back. A nod is
+`HEAD_LOOK_AT_ANGLES_AND_WAIT 0 -20 0 0.2`, then `HEAD_LOOK_FORWARD_AND_WAIT 0.2`.
+
 An **effect** is something an entity has that a script switches with `EFFECT_ACTIVATION`: a torch, steam, sparks. With an
 entity selected, GameObject › RPG Framework › Field › Effect makes one under its body, with a Particle System to start
 from; it moves with the entity, and export refuses one that is not under an entity. Put what it shows on it or under it:
@@ -573,9 +579,9 @@ What a script can do, by what it acts on. Each block in the palette says what it
 | **Items** | `ADD_ITEM` (a negative count takes them away) `GET_ITEM_COUNT`, each naming an item as an Item Database does |
 | **Equipment** | `ADD_EQUIPMENT` (a negative count takes them away, those worn too) `GET_EQUIPMENT_COUNT`, each naming a piece as an Equipment Database does; `REMOVE_ALL_EQUIPMENT` and `OPTIMISE_EQUIPMENT`, each naming a character, the last holding the script until they are dressed |
 | **Entities** | `SET_PARTY_CHARACTER` `LOCK_INPUT` `SET_RUNNING_ENABLED` `JOIN_PARTY` `SET_FOLLOWING` `RESET_FOLLOWERS` `VISIBILITY` `SOLIDITY` `PUSH_SCRIPT_ACTIVATION` `INTERACTION_TRIGGER_ACTIVATION` `SET_INTERACTION_RANGE` `COLLISION_TRIGGER_ACTIVATION` `SET_ENTITY_POSITION` `SET_ENTITY_ROTATION` `SET_ENTITY_ROTATION_OVER_TIME` `SET_DIRECTION_TO_FACE_ENTITY` `SET_DIRECTION_TO_FACE_POSITION` `SET_DIRECTION_TO_FACE_PARTY_MEMBER` `TURN_TO_ENTITY_AND_WAIT` `COPY_ENTITY_POSE` `ENTITY_IN_FIELD` `IS_ENTITY_IN_RANGE` `GET_ENTITY_POSITION` `GET_ENTITY_DIRECTION` `TURN_TO_PARTY_MEMBER_AND_WAIT` `GET_PARTY_MEMBER_POSITION` `GET_PARTY_MEMBER_DIRECTION` |
-| **Movement** | `SET_MOVEMENT_SPEED`; `MOVE_ENTITY` `GLIDE_ENTITY` `SLIDE_ENTITY` `MOVE_ENTITY_TO_ENTITY` `MOVE_ENTITY_TO_PARTY_MEMBER`, each also `_AND_WAIT`; `WAIT_FOR_MOVEMENT` `STOP_MOVEMENT` `SET_FOOTSTEPS_ENABLED` `SET_FOOTSTEP_SOUND` `JUMP_ENTITY_AND_WAIT` `JUMP_ENTITY_TO_PARTY_MEMBER_AND_WAIT` `CLIMB_LADDER_AND_WAIT` `SET_LADDER_ANIMATIONS` `SET_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_OFFSET_AND_WAIT` `WAIT_FOR_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_ORDER` |
+| **Movement** | `SET_MOVEMENT_SPEED`; `MOVE_ENTITY` `GLIDE_ENTITY` `SLIDE_ENTITY` `MOVE_ENTITY_TO_ENTITY` `MOVE_ENTITY_TO_PARTY_MEMBER` `GLIDE_ENTITY_TO_ENTITY` `GLIDE_ENTITY_TO_PARTY_MEMBER`, each also `_AND_WAIT`; `WAIT_FOR_MOVEMENT` `STOP_MOVEMENT` `SET_FOOTSTEPS_ENABLED` `SET_FOOTSTEP_SOUND` `JUMP_ENTITY_AND_WAIT` `JUMP_ENTITY_TO_PARTY_MEMBER_AND_WAIT` `CLIMB_LADDER_AND_WAIT` `SET_LADDER_ANIMATIONS` `SET_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_OFFSET_AND_WAIT` `WAIT_FOR_ENTITY_DRAW_OFFSET` `SET_ENTITY_DRAW_ORDER` |
 | **Animation** | `SET_BASE_ANIMATION`; `PLAY_ANIMATION` and `PLAY_PART_OF_ANIMATION`, each also `_AND_WAIT`, `_AND_HOLD`, `_HOLDING` and `_LOOPING`; `SET_ANIMATION_SPEED` `WAIT_FOR_ANIMATION` `STOP_ANIMATION` `PUSH_ANIMATION_STATE` `POP_ANIMATION_STATE` |
-| **The head** | `HEAD_LOOK_AT_ENTITY` `HEAD_LOOK_AT_PARTY_MEMBER` `HEAD_LOOK_AT_POSITION` `HEAD_LOOK_FORWARD`, each also `_AND_WAIT`; `WAIT_FOR_HEAD` `SET_HEAD_LIMITS` |
+| **The head** | `HEAD_LOOK_AT_ENTITY` `HEAD_LOOK_AT_PARTY_MEMBER` `HEAD_LOOK_AT_POSITION` `HEAD_LOOK_AT_ANGLES` `HEAD_LOOK_FORWARD`, each also `_AND_WAIT`; `WAIT_FOR_HEAD` `SET_HEAD_LIMITS` |
 | **The camera** | `SCROLL_SCREEN_TO_POSITION` `SCROLL_SCREEN_TO_ENTITY` `SCROLL_SCREEN_TO_PARTY_MEMBER` `WAIT_FOR_SCROLLING` `SET_CAMERA` |
 | **The screen, effects, blockers and layers** | `FADE_SCREEN` `FADE_SCREEN_AND_WAIT` `WAIT_FOR_FADE` `SUBTRACT_SCREEN_COLOUR` `ADD_SCREEN_COLOUR` `WAIT_FOR_SCREEN_COLOUR` `SHAKE_SCREEN` `STOP_SCREEN_SHAKE` `EFFECT_ACTIVATION` `BLOCKER_ACTIVATION` `SET_LAYER_DRIFT` |
 | **Music and sounds** | `PLAY_MUSIC` `CROSSFADE_MUSIC` `STOP_MUSIC` `MUSIC_STEM_STATE` `IS_MUSIC_PLAYING` `SET_MUSIC_VOLUME` `FADE_MUSIC_VOLUME` `FADE_MUSIC_VOLUME_FROM` `WAIT_FOR_MUSIC_VOLUME` `SET_BATTLE_MUSIC` `PLAY_SOUND` `STOP_SOUND` `STOP_ALL_SOUNDS` `IS_SOUND_PLAYING` `FADE_SOUND_VOLUME` `FADE_SOUND_PAN` `SET_ALL_SOUND_VOLUME` `FADE_ALL_SOUND_VOLUME` `SET_REVERB_PRESET` `SET_REVERB_VOLUME` |
@@ -684,8 +690,10 @@ last argument or an argument left unread is logged, and the script stops there.
     character walked freely by the player slows down instead, and on tiles one frame covers at most the tile under way and
     half the next, so a long frame never carries anyone past a trigger unseen. A body's Interpolate setting is turned off
     as the field starts, as it would only draw the body late.
-  - Scripts walk entities to a point, glide or slide them there, or have one follow another: straight there, or on a
-    tile field a tile at a time.
+  - Scripts walk entities to a point, glide or slide them there, or have one walk or glide up to another, going after them
+    until it arrives: straight there, or on a tile field a tile at a time. It stops the distance you give short of them,
+    from middle to middle, 1.5 in a new block; at 0 it never arrives at somebody solid, and a script waiting for it waits
+    for good.
   - In 3D a walk or a glide of a body with a rigidbody is over once above or below its point, taking the point's height along
     the way until something solid stops it, so a point written a little under the floor is still reached. Only a slide goes
     straight up or down, and it counts height: sent to a point under a solid floor, it never arrives.

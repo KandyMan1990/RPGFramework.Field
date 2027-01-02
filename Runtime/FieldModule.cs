@@ -791,6 +791,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetVibration                += OnRequestSetVibration;
             m_FieldContext.VM.RequestHeadLookAtEntity            += OnRequestHeadLookAtEntity;
             m_FieldContext.VM.RequestHeadLookAtPosition          += OnRequestHeadLookAtPosition;
+            m_FieldContext.VM.RequestHeadLookAtAngles            += OnRequestHeadLookAtAngles;
             m_FieldContext.VM.RequestHeadLookForward             += OnRequestHeadLookForward;
             m_FieldContext.VM.RequestSetHeadLimits               += OnRequestSetHeadLimits;
             m_FieldContext.VM.IsEntityHeadTurning                =  IsEntityHeadTurning;
@@ -907,6 +908,7 @@ namespace RPGFramework.Field
             m_FieldContext.VM.RequestSetVibration                -= OnRequestSetVibration;
             m_FieldContext.VM.RequestHeadLookAtEntity            -= OnRequestHeadLookAtEntity;
             m_FieldContext.VM.RequestHeadLookAtPosition          -= OnRequestHeadLookAtPosition;
+            m_FieldContext.VM.RequestHeadLookAtAngles            -= OnRequestHeadLookAtAngles;
             m_FieldContext.VM.RequestHeadLookForward             -= OnRequestHeadLookForward;
             m_FieldContext.VM.RequestSetHeadLimits               -= OnRequestSetHeadLimits;
             m_FieldContext.VM.RequestSetEntityDrawOrder          -= OnRequestSetEntityDrawOrder;
@@ -3134,6 +3136,11 @@ namespace RPGFramework.Field
         private void OnRequestHeadLookAtPosition(int entityId, Vector3 point, float seconds)
         {
             m_FieldContext.EntityState(entityId).LookAt(point, FieldEntity.NO_ENTITY, seconds);
+        }
+
+        private void OnRequestHeadLookAtAngles(int entityId, float3 angles, float seconds)
+        {
+            m_FieldContext.EntityState(entityId).LookAtAngles(angles, seconds);
         }
 
         private void OnRequestHeadLookForward(int entityId, float seconds)

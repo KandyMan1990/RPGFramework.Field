@@ -1289,17 +1289,17 @@ namespace RPGFramework.Field
 
         [FieldOpCode("MOVE_ENTITY_TO_ENTITY_AND_WAIT", ArgumentLayout.Sequential, Summary = "Walk this entity up to another, following it if it moves, and wait until it arrives", StopsInit = true, NeedsBody = true)]
         [Argument(0, "targetEntityId", ArgumentType.EntityId)]
-        [Argument(1, "stopDistance",   ArgumentType.Float, Description = "how far short of it to stop, so as not to walk into it")]
+        [Argument(1, "stopDistance",   ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
         MoveEntityToEntityAndWait = 0x0519,
 
         [FieldOpCode("MOVE_ENTITY_TO_ENTITY", ArgumentLayout.Sequential, Summary = "Start this entity walking up to another, following it if it moves, and carry on", NeedsBody = true)]
         [Argument(0, "targetEntityId", ArgumentType.EntityId)]
-        [Argument(1, "stopDistance",   ArgumentType.Float, Description = "how far short of it to stop, so as not to walk into it")]
+        [Argument(1, "stopDistance",   ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
         MoveEntityToEntity = 0x051A,
 
         [FieldOpCode("MOVE_ENTITY_TO_PARTY_MEMBER_AND_WAIT", ArgumentLayout.Sequential, Summary = "Walk this entity up to the entity playing a party slot, following it if it moves, and wait until it arrives", StopsInit = true, NeedsBody = true)]
         [Argument(0, "partySlot",    ArgumentType.PartySlot, Description = "0 the leader; a slot no one fills, or no one in this field plays, does nothing")]
-        [Argument(1, "stopDistance", ArgumentType.Float, Description = "how far short of it to stop, so as not to walk into it")]
+        [Argument(1, "stopDistance", ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
         MoveEntityToPartyMemberAndWait = 0x051B,
 
         [FieldOpCode("JUMP_ENTITY_AND_WAIT", ArgumentLayout.Sequential, Summary = "Jump this entity to a point in an arc, through whatever is in the way, waiting until it lands. It does not turn or walk", StopsInit = true, NeedsBody = true)]
@@ -1565,12 +1565,46 @@ namespace RPGFramework.Field
 
         [FieldOpCode("MOVE_ENTITY_TO_PARTY_MEMBER", ArgumentLayout.Sequential, Summary = "Start this entity walking up to the entity playing a party slot, following it if it moves, and carry on", NeedsBody = true)]
         [Argument(0, "partySlot",    ArgumentType.PartySlot, Description = "0 the leader; a slot no one fills, or no one in this field plays, does nothing")]
-        [Argument(1, "stopDistance", ArgumentType.Float, Description = "how far short of it to stop, so as not to walk into it")]
+        [Argument(1, "stopDistance", ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
         MoveEntityToPartyMember = 0x054F,
 
         [FieldOpCode("SET_ENTITY_DRAW_ORDER", ArgumentLayout.Sequential, Summary = "Draw this entity in front of what it would be behind, or behind what it would be in front of, until set back to 0. Those on one order are sorted by height on the screen", NeedsBody = true, TwoDOnly = true)]
         [Argument(0, "order", ArgumentType.Int, Description = "0 as usual, sorted with everybody else; 15 over everything in the field, -15 behind its ground")]
         SetEntityDrawOrder = 0x0550,
+
+        [FieldOpCode("GLIDE_ENTITY_TO_ENTITY_AND_WAIT", ArgumentLayout.Sequential, Summary = "Move this entity up to another facing the way it goes, without walking, following it if it moves, and wait until it arrives", StopsInit = true, NeedsBody = true)]
+        [Argument(0, "targetEntityId", ArgumentType.EntityId)]
+        [Argument(1, "stopDistance",   ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
+        GlideEntityToEntityAndWait = 0x0551,
+
+        [FieldOpCode("GLIDE_ENTITY_TO_ENTITY", ArgumentLayout.Sequential, Summary = "Start this entity moving up to another facing the way it goes, without walking, following it if it moves, and carry on", NeedsBody = true)]
+        [Argument(0, "targetEntityId", ArgumentType.EntityId)]
+        [Argument(1, "stopDistance",   ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
+        GlideEntityToEntity = 0x0552,
+
+        [FieldOpCode("GLIDE_ENTITY_TO_PARTY_MEMBER_AND_WAIT", ArgumentLayout.Sequential, Summary = "Move this entity up to the entity playing a party slot facing the way it goes, without walking, following it if it moves, and wait until it arrives", StopsInit = true, NeedsBody = true)]
+        [Argument(0, "partySlot",    ArgumentType.PartySlot, Description = "0 the leader; a slot no one fills, or no one in this field plays, does nothing")]
+        [Argument(1, "stopDistance", ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
+        GlideEntityToPartyMemberAndWait = 0x0553,
+
+        [FieldOpCode("GLIDE_ENTITY_TO_PARTY_MEMBER", ArgumentLayout.Sequential, Summary = "Start this entity moving up to the entity playing a party slot facing the way it goes, without walking, following it if it moves, and carry on", NeedsBody = true)]
+        [Argument(0, "partySlot",    ArgumentType.PartySlot, Description = "0 the leader; a slot no one fills, or no one in this field plays, does nothing")]
+        [Argument(1, "stopDistance", ArgumentType.Float, Description = "how far short of it to stop, from middle to middle. At 0 it never arrives at somebody solid", Default = "1.5")]
+        GlideEntityToPartyMember = 0x0554,
+
+        [FieldOpCode("HEAD_LOOK_AT_ANGLES", ArgumentLayout.Sequential, Summary = "Turn this entity's head to angles of its own on top of its animation and carry on, for a nod, a shake or a tilt, leaving the body as it is. SET_HEAD_LIMITS does not hold it", NeedsBody = true, NeedsHead = true)]
+        [Argument(0, "yaw",     ArgumentType.Float, Description = "in degrees from the way its body faces: above 0 to its own right, below 0 to its left. A neck goes about 90")]
+        [Argument(1, "pitch",   ArgumentType.Float, Description = "in degrees: above 0 up, below 0 down. A neck goes about 45")]
+        [Argument(2, "roll",    ArgumentType.Float, Description = "in degrees: above 0 tips it towards its own right shoulder, below 0 its left. A neck goes about 40")]
+        [Argument(3, "seconds", ArgumentType.Float, Description = "how long the turn takes, 0 for at once")]
+        HeadLookAtAngles = 0x0555,
+
+        [FieldOpCode("HEAD_LOOK_AT_ANGLES_AND_WAIT", ArgumentLayout.Sequential, Summary = "Turn this entity's head to angles of its own on top of its animation, waiting until it has, for a nod, a shake or a tilt, leaving the body as it is. SET_HEAD_LIMITS does not hold it", StopsInit = true, NeedsBody = true, NeedsHead = true)]
+        [Argument(0, "yaw",     ArgumentType.Float, Description = "in degrees from the way its body faces: above 0 to its own right, below 0 to its left. A neck goes about 90")]
+        [Argument(1, "pitch",   ArgumentType.Float, Description = "in degrees: above 0 up, below 0 down. A neck goes about 45")]
+        [Argument(2, "roll",    ArgumentType.Float, Description = "in degrees: above 0 tips it towards its own right shoulder, below 0 its left. A neck goes about 40")]
+        [Argument(3, "seconds", ArgumentType.Float, Description = "how long the turn takes, 0 for at once")]
+        HeadLookAtAnglesAndWait = 0x0556,
 
         // Screen and field effects (0x0600)
         [FieldOpCode("SUBTRACT_SCREEN_COLOUR", ArgumentLayout.Sequential, Summary = "Take a colour from the screen beneath the message windows, fading to it from the colour there now, kept until a fade or another colour")]

@@ -115,6 +115,7 @@ namespace RPGFramework.Field
         internal event Action<float, float, float>             RequestSetVibration;
         internal event Action<int, int, float, bool>           RequestHeadLookAtEntity;
         internal event Action<int, Vector3, float>             RequestHeadLookAtPosition;
+        internal event Action<int, float3, float>              RequestHeadLookAtAngles;
         internal event Action<int, float>                      RequestHeadLookForward;
         internal event Action<int, float, float>               RequestSetHeadLimits;
         internal Func<int, bool>                               IsEntityHeadTurning;
@@ -561,6 +562,12 @@ namespace RPGFramework.Field
                        { FieldScriptOpCode.HeadLookAtPartyMemberAndWait, HeadLookAtPartyMemberAndWaitOpcodeHandler },
                        { FieldScriptOpCode.MoveEntityToPartyMember, MoveEntityToPartyMemberOpcodeHandler },
                        { FieldScriptOpCode.SetEntityDrawOrder, SetEntityDrawOrderOpcodeHandler },
+                       { FieldScriptOpCode.GlideEntityToEntityAndWait, GlideEntityToEntityAndWaitOpcodeHandler },
+                       { FieldScriptOpCode.GlideEntityToEntity, GlideEntityToEntityOpcodeHandler },
+                       { FieldScriptOpCode.GlideEntityToPartyMemberAndWait, GlideEntityToPartyMemberAndWaitOpcodeHandler },
+                       { FieldScriptOpCode.GlideEntityToPartyMember, GlideEntityToPartyMemberOpcodeHandler },
+                       { FieldScriptOpCode.HeadLookAtAngles, HeadLookAtAnglesOpcodeHandler },
+                       { FieldScriptOpCode.HeadLookAtAnglesAndWait, HeadLookAtAnglesAndWaitOpcodeHandler },
 
                        // Screen and field effects
                        { FieldScriptOpCode.SubtractiveScreenFade, ctx => ScreenColourOpcodeHandler(ctx, false) },
@@ -2405,7 +2412,7 @@ namespace RPGFramework.Field
         }
 
         /// <summary>
-        /// The eight moves differ only in how the entity carries itself, where it is going, and whether the script
+        /// The moves differ only in how the entity carries itself, where it is going, and whether the script
         /// waits, so they read their arguments in two places.
         /// </summary>
         private void MoveEntityToPoint(FieldScriptContext ctx, MoveStyle style, bool waits)
@@ -2970,6 +2977,42 @@ namespace RPGFramework.Field
             int order = ctx.ReadInt();
 
             RequestSetEntityDrawOrder?.Invoke(ctx.EntityId, order);
+        }
+
+        private void GlideEntityToEntityAndWaitOpcodeHandler(FieldScriptContext ctx)
+        {
+            MoveEntityToEntity(ctx, MoveStyle.Glide, true, false);
+        }
+
+        private void GlideEntityToEntityOpcodeHandler(FieldScriptContext ctx)
+        {
+            MoveEntityToEntity(ctx, MoveStyle.Glide, false, false);
+        }
+
+        private void GlideEntityToPartyMemberAndWaitOpcodeHandler(FieldScriptContext ctx)
+        {
+            MoveEntityToEntity(ctx, MoveStyle.Glide, true, true);
+        }
+
+        private void GlideEntityToPartyMemberOpcodeHandler(FieldScriptContext ctx)
+        {
+            MoveEntityToEntity(ctx, MoveStyle.Glide, false, true);
+        }
+
+        private void HeadLookAtAnglesOpcodeHandler(FieldScriptContext ctx)
+        {
+            float yaw     = ctx.ReadFloat();
+            float pitch   = ctx.ReadFloat();
+            float roll    = ctx.ReadFloat();
+            float seconds = ctx.ReadFloat();
+
+            RequestHeadLookAtAngles?.Invoke(ctx.EntityId, new float3(yaw, pitch, roll), seconds);
+        }
+
+        private void HeadLookAtAnglesAndWaitOpcodeHandler(FieldScriptContext ctx)
+        {
+            HeadLookAtAnglesOpcodeHandler(ctx);
+            WaitForHeadOpcodeHandler(ctx);
         }
 
         private void RequestDrawOffset(FieldScriptContext ctx)
