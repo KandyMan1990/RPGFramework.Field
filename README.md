@@ -302,6 +302,10 @@ wherever in the party they are, so the player may reorder the party without chan
 whoever is first leads. A script changes it with **`SET_LEADER`**, naming a character or nobody. The leader named leads only
 while they are in the party being played, so a chapter without them needs nothing said.
 
+**Whoever takes over as the leader is shown**, the old one hidden by a script or not. A scene that wants nobody seen hides the
+new one on its next line. A game that hides the player while they walk about keeps them from changing who leads meanwhile, with
+a Bool in the `when` of the party menu's Order entry.
+
 **A `SET_PARTY` in a field's init puts the party back in its order** each time the field loads, undoing one the player has
 chosen on the party menu. Set the party where the story changes it, in a script that runs once.
 
@@ -512,6 +516,9 @@ triggers, gateways and blockers in the Game view.
   runs in its type's slot however it starts. A more urgent script interrupts a less urgent one, which carries on where
   it left off once the urgent one returns. A requested script chooses its slot, as the slot decides what may interrupt
   it.
+- **A change of leader runs `OnEnter` and `OnLeave` only where it makes a difference.** On the same spot nothing runs. A
+  trigger the new leader is not in runs its `OnLeave`, and one they already stand in its `OnEnter`. A `Gateway` never runs for
+  it: they walk out and back in.
 - **Each entity runs 480 instructions a second**, so a loop can't stall the game and a script takes the same time at any
   frame rate. An entity saves up to 16 while it waits, so a stretch that long between two waits runs in one frame; a longer
   one simply carries on next frame.

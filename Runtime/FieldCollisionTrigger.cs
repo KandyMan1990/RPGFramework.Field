@@ -1,4 +1,5 @@
-﻿using System;
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace RPGFramework.Field
@@ -13,13 +14,14 @@ namespace RPGFramework.Field
         [Tooltip("In a 2D field with a bridge, whether the player is noticed on every level, over the bridge and under it. Unticked, only on this trigger's own")]
         private bool m_EveryLevel;
 
-        private FieldEntity  m_Entity;
-        private FieldBridges m_Bridges;
-        private FieldEntity  m_PlayerInside;
-        private bool         m_PlayerOnLevel;
-        private bool         m_IsActive;
-        private bool         m_IsEntityShown;
-        private int          m_PlayerEntityId;
+        private FieldEntity       m_Entity;
+        private FieldBridges      m_Bridges;
+        private List<FieldEntity> m_Inside;
+        private bool              m_PlayerNoticed;
+        private bool              m_PlayerChanged;
+        private bool              m_IsActive;
+        private bool              m_IsEntityShown;
+        private int               m_PlayerEntityId;
 
 #if UNITY_EDITOR
         internal bool IsListening => m_IsActive && m_IsEntityShown;
@@ -29,8 +31,9 @@ namespace RPGFramework.Field
         {
             m_Entity         = GetComponentInParent<FieldEntity>();
             m_Bridges        = null;
-            m_PlayerInside   = null;
-            m_PlayerOnLevel  = false;
+            m_Inside         = new List<FieldEntity>();
+            m_PlayerNoticed  = false;
+            m_PlayerChanged  = false;
             m_IsActive       = true;
             m_IsEntityShown  = true;
             m_PlayerEntityId = FieldEntity.NO_ENTITY;
@@ -68,107 +71,97 @@ namespace RPGFramework.Field
         /// </summary>
         internal void CheckLevel()
         {
-            if (m_PlayerInside == null)
+            CheckPlayer(true);
+        }
+
+        /// <summary>
+        /// Enters or leaves for an entity that has become the player, once the physics engine has said who is inside. A
+        /// gateway is not entered so: nobody leaves the field because somebody else leads.
+        /// </summary>
+        internal void CheckNewPlayer()
+        {
+            if (!m_PlayerChanged)
             {
                 return;
             }
 
-            bool onLevel = IsOnLevel(m_PlayerInside);
+            m_PlayerChanged = false;
 
-            if (onLevel == m_PlayerOnLevel)
-            {
-                return;
-            }
-
-            m_PlayerOnLevel = onLevel;
-
-            if (onLevel)
-            {
-                RaiseEntered(m_PlayerInside);
-            }
-            else
-            {
-                RaiseLeft(m_PlayerInside);
-            }
+            CheckPlayer(false);
         }
 
         private void Enter(Component other)
         {
-            if (m_Bridges != null && TryGetPlayer(other, out FieldEntity player))
-            {
-                m_PlayerInside  = player;
-                m_PlayerOnLevel = IsOnLevel(player);
+            FieldEntity entity = other.GetComponentInParent<FieldEntity>();
 
-                if (!m_PlayerOnLevel)
-                {
-                    return;
-                }
+            if (entity == null)
+            {
+                return;
             }
 
-            RaiseEntered(other);
+            // Once for each of its colliders, as each leaves by itself.
+            m_Inside.Add(entity);
+
+            CheckPlayer(true);
         }
 
         private void Leave(Component other)
         {
-            if (m_Bridges != null && TryGetPlayer(other, out _))
+            m_Inside.Remove(other.GetComponentInParent<FieldEntity>());
+
+            CheckPlayer(true);
+        }
+
+        private void CheckPlayer(bool movedIn)
+        {
+            if (m_PlayerChanged)
             {
-                bool left = m_PlayerOnLevel;
+                return;
+            }
 
-                m_PlayerInside  = null;
-                m_PlayerOnLevel = false;
+            bool inside = IsPlayerInside();
 
-                if (!left)
+            if (inside == m_PlayerNoticed)
+            {
+                return;
+            }
+
+            m_PlayerNoticed = inside;
+
+            if (!inside)
+            {
+                Raise(OnLeft, FieldScriptType.OnLeave);
+
+                return;
+            }
+
+            Raise(OnEntered, FieldScriptType.OnEnter);
+
+            if (movedIn)
+            {
+                Raise(OnGatewayEntered, FieldScriptType.Gateway);
+            }
+        }
+
+        private bool IsPlayerInside()
+        {
+            for (int i = 0; i < m_Inside.Count; i++)
+            {
+                if (m_Inside[i].EntityId == m_PlayerEntityId)
                 {
-                    return;
+                    return m_Bridges == null || m_Bridges.Meet(m_Inside[i].transform.position, m_Entity.transform.position);
                 }
             }
 
-            RaiseLeft(other);
+            return false;
         }
 
-        private bool IsOnLevel(FieldEntity player)
+        private void Raise(Action<int, int> raised, FieldScriptType scriptType)
         {
-            return m_Bridges.Meet(player.transform.position, m_Entity.transform.position);
-        }
-
-        private void RaiseEntered(Component other)
-        {
-            if (TryGetPlayerScript(other, FieldScriptType.OnEnter, out int eventId))
+            if (m_IsActive && m_IsEntityShown && m_Entity.TryGetScriptIndex(scriptType, out int eventId))
             {
-                OnEntered?.Invoke(m_Entity.EntityId, eventId);
+                raised?.Invoke(m_Entity.EntityId, eventId);
             }
-
-            if (TryGetPlayerScript(other, FieldScriptType.Gateway, out int gatewayEventId))
-            {
-                OnGatewayEntered?.Invoke(m_Entity.EntityId, gatewayEventId);
-            }
-        }
-
-        private void RaiseLeft(Component other)
-        {
-            if (TryGetPlayerScript(other, FieldScriptType.OnLeave, out int eventId))
-            {
-                OnLeft?.Invoke(m_Entity.EntityId, eventId);
-            }
-        }
-
-        private bool TryGetPlayerScript(Component other, FieldScriptType scriptType, out int eventId)
-        {
-            eventId = -1;
-
-            if (!m_IsActive || !m_IsEntityShown)
-            {
-                return false;
-            }
-
-            return TryGetPlayer(other, out _) && m_Entity.TryGetScriptIndex(scriptType, out eventId);
-        }
-
-        private bool TryGetPlayer(Component other, out FieldEntity player)
-        {
-            player = other.GetComponentInParent<FieldEntity>();
-
-            return player != null && player.EntityId == m_PlayerEntityId;
         }
 
         internal void SetActive(bool active)
@@ -181,9 +174,14 @@ namespace RPGFramework.Field
             m_IsEntityShown = shown;
         }
 
+        /// <summary>
+        /// Says which entity is the player. As one takes over from another, nothing is entered or left until
+        /// <see cref="CheckNewPlayer" />, as the new one may yet be put where the old one stood.
+        /// </summary>
         internal void SetPlayerEntityId(int entityId)
         {
-            m_PlayerEntityId = entityId;
+            m_PlayerChanged |= m_PlayerEntityId != FieldEntity.NO_ENTITY && entityId != m_PlayerEntityId;
+            m_PlayerEntityId =  entityId;
         }
 
 #if UNITY_EDITOR

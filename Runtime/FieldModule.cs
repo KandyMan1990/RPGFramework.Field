@@ -111,6 +111,7 @@ namespace RPGFramework.Field
         private readonly PlayerWalk                 m_PlayerWalk;
         private readonly IPlayerRunStore            m_PlayerRunStore;
         private readonly PlayerRunRule              m_PlayerRunRule;
+        private readonly PhysicsStepWait            m_NewPlayerWait;
         private          bool                       m_PlayerRunning;
 
         private Task                                   m_MusicVolumeFade;
@@ -275,6 +276,7 @@ namespace RPGFramework.Field
             m_PlayerRunStore           = playerRunStore;
             m_PlayerRunRule            = new PlayerRunRule(playerRunStore);
             m_PlayerRunning            = false;
+            m_NewPlayerWait            = new PhysicsStepWait(CheckNewPlayer);
             m_ExitFades                = true;
             m_Revealed                 = false;
             m_Paused                   = false;
@@ -681,6 +683,17 @@ namespace RPGFramework.Field
         {
             // On the physics step, so what a push starts comes no faster at a higher frame rate.
             RaisePushes();
+        }
+
+        private void CheckNewPlayer()
+        {
+            foreach (FieldEntityComponents entity in m_Entities.Values)
+            {
+                if (entity.CollisionTrigger != null)
+                {
+                    entity.CollisionTrigger.CheckNewPlayer();
+                }
+            }
         }
 
         private void SubscribeVm()
@@ -1847,6 +1860,7 @@ namespace RPGFramework.Field
             }
 
             SetCollisionTriggerPlayerEntityId(m_PlayerEntityId);
+            m_NewPlayerWait.Begin();
         }
 
         private void LeaveBodyOut(int entityId)
@@ -2081,6 +2095,7 @@ namespace RPGFramework.Field
             UpdateManager.UnregisterUpdatable(this);
             UpdateManager.UnregisterFixedUpdatable(this);
             UpdateManager.UnregisterLateUpdatable(this);
+            m_NewPlayerWait.Cancel();
 
             SetAnimationsPaused(true);
 
