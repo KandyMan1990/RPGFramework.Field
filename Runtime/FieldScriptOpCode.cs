@@ -968,8 +968,6 @@ namespace RPGFramework.Field
         [Argument(1, "argument", ArgumentType.MenuArgument, Description = "what the menu is opened on, as it declares: a shop for the Shop menu, a character for name entry, an entry or a category for the Codex, or nothing for its list, nothing for most")]
         OpenMenu = 0x030A,
 
-        SetMapNameInMenu = 0x030B,
-
         [FieldOpCode("SHOW_DIALOGUE_WINDOW_NO_WAIT_DISMISSIBLE", ArgumentLayout.Sequential, Summary = "Show dialogue the player does not answer, and carry on. A press closes it once it has typed, or CLOSE_DIALOGUE_WINDOW does", StopsInit = true)]
         [Argument(0, "channel",  ArgumentType.DialogueChannel)]
         [Argument(1, "dialogue", ArgumentType.LocalisationKey)]
@@ -1234,8 +1232,6 @@ namespace RPGFramework.Field
         [Argument(2, "z", ArgumentType.Float)]
         SetEntityPosition = 0x050E,
 
-        SetEntityHeightOffset   = 0x050F, // float offset - lift the model, for standing on something
-
         [FieldOpCode("SET_ENTITY_DRAW_OFFSET", ArgumentLayout.Sequential, Summary = "Shift where this entity is drawn without moving it, from the offset it has now, at once or over time, and carry on", NeedsBody = true)]
         [Argument(0, "x",       ArgumentType.Float, Description = "along the world's x")]
         [Argument(1, "y",       ArgumentType.Float, Description = "along the world's y")]
@@ -1492,8 +1488,6 @@ namespace RPGFramework.Field
         [Argument(0, "enabled",     ArgumentType.Bool)]
         [Argument(1, "allEntities", ArgumentType.Bool, Description = "On: every entity in the field. Off: this one")]
         SetFootstepsEnabled = 0x0541,
-
-        SetEntityShadeLevel = 0x0542, // float level
 
         [FieldOpCode("GET_ENTITY_POSITION", ArgumentLayout.Sequential, Summary = "Store where an entity is", TargetsBody = true)]
         [Argument(0, "entity", ArgumentType.EntityId)]
