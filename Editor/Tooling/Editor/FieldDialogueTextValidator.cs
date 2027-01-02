@@ -30,7 +30,7 @@ namespace RPGFramework.Field.Editor
 
                 FieldDesignerData data = AssetDatabase.LoadAssetAtPath<FieldDesignerData>(AssetDatabase.GUIDToAssetPath(guid));
 
-                List<FieldDefinitionAuthoring> fields = data.Fields;
+                IReadOnlyList<FieldDefinitionAuthoring> fields = data.Fields;
 
                 for (int j = 0; j < fields.Count; j++)
                 {

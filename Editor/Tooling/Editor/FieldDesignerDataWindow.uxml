@@ -11,7 +11,7 @@
             <ui:Button text="Add New Field Entry" name="AddFieldButton"/>
             <ui:Button text="Delete Selected Field Entry" name="DeleteFieldButton"/>
             <ui:Button text="Shared Between Fields" name="SharedButton"/>
-            <ui:Button text="Save Database" name="SaveButton"/>
+            <ui:Button text="Save Database" name="SaveButton" tooltip="Writes every changed asset, as File &gt; Save Project does. File &gt; Save, quitting the editor and an export write the list too"/>
         </ui:VisualElement>
         <ui:VisualElement name="DataViewer" style="flex-grow: 1;">
             <ui:VisualElement name="Header" style="flex-direction: row; height: 21px; flex-shrink: 0;">
@@ -25,7 +25,7 @@
                 <uie:ObjectField label="Field Prefab" name="PrefabObjectField" allow-scene-objects="false" type="UnityEngine.GameObject, UnityEngine.CoreModule"/>
             </ui:VisualElement>
             <ui:VisualElement name="TextViewer" enabled="true" style="flex-grow: 1;">
-                <ui:ListView name="TextViewerListView" reorderable="true" show-add-remove-footer="true" style="width: 100%; height: 100%;"/>
+                <ui:ListView name="TextViewerListView" show-bound-collection-size="false" reorderable="true" show-add-remove-footer="true" style="width: 100%; height: 100%;"/>
             </ui:VisualElement>
             <ui:VisualElement name="ScriptsViewer" style="flex-grow: 1; flex-direction: row;">
                 <ui:VisualElement style="width: 20%; height: 100%;">

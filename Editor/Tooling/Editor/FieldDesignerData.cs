@@ -7,12 +7,15 @@ namespace RPGFramework.Field.Editor
 {
     internal sealed class FieldDesignerData : ScriptableObject
     {
+        /// <summary>Where the list of fields is in the serialized asset, which <see cref="FieldEntries" /> edits.</summary>
+        internal const string FIELDS = nameof(m_FieldDatabase) + "." + FieldDatabase.FIELDS;
+
         [SerializeField]
         [HideInInspector]
         private FieldDatabase m_FieldDatabase = new FieldDatabase();
 
-        public FieldDatabase                  FieldDatabase => m_FieldDatabase;
-        public List<FieldDefinitionAuthoring> Fields        => m_FieldDatabase.Fields;
+        public FieldDatabase                           FieldDatabase => m_FieldDatabase;
+        public IReadOnlyList<FieldDefinitionAuthoring> Fields        => m_FieldDatabase.Fields;
 
         public void Save()
         {

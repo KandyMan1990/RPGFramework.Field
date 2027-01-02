@@ -47,6 +47,8 @@ namespace RPGFramework.Field.Editor
         // Where a ladder's last point starts in its line: after the opcode, the direction and two points.
         internal const int LADDER_FINISH_PART = 8;
 
+        internal const string FIELDS = nameof(m_Fields);
+
         private readonly string m_AssetBundlesPath;
 
         [SerializeField]

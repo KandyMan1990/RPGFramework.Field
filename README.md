@@ -407,10 +407,19 @@ For each field you set:
 
 - **Prefab:** which prefab the field is, and its **exit and entry transitions** — what covers the screen as the player
   leaves for another field, and what reveals this one as they arrive — or the game's defaults.
-- **Text:** the localisation sheets it loads, and its location name, chosen from those sheets' keys.
+- **Text:** the localisation sheets it loads, and its location name, chosen from any sheet's keys: the menus must load the
+  sheet it is in.
 - **Scripts:** every entity and its scripts, opened from the prefab.
   - Add and delete entities, scripts and blockers, and give an entity a body built from a preset.
   - Edit the selected script in the **block editor**, check it compiles, and save the field.
+
+**What saves what:**
+
+- **The list**, and each field's prefab, transitions and text, undo as any change in Unity does. **File > Save**, quitting the
+  editor and an Export write them, and **Save Database** does at once.
+- **A field's scripts and encounters** are written to its prefab only by **Save field**. Until then the window shows that it
+  has something unsaved, and asks before it closes or another field is opened. A script reload, as after any change to
+  your code, keeps what you have not saved.
 
 Entities, blockers, spawn points, cameras and a 3D field's ground can also be made from **GameObject > RPG Framework > Field** while
 editing a field's prefab, and effects with an entity selected.
