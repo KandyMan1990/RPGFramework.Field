@@ -178,7 +178,7 @@ namespace RPGFramework.Field.Editor
             return true;
         }
 
-        /// <summary>A save the prefab view refuses leaves the changes unsaved, so the Game Data window stays open.</summary>
+        /// <summary>A save refused leaves the changes unsaved, so the Game Data window stays open.</summary>
         private bool SaveCopy()
         {
             PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
@@ -187,6 +187,12 @@ namespace RPGFramework.Field.Editor
             if (stage != null && stage.assetPath == m_Copy.Path)
             {
                 EditorUtility.DisplayDialog("Field is open in the prefab view", $"{m_Copy.Root.name} is also open in the prefab view. Save or close it there first, then save here.", "OK");
+                return false;
+            }
+
+            if (m_Copy.Prefab == null)
+            {
+                EditorUtility.DisplayDialog("Field's prefab is deleted", $"{m_Copy.Root.name} has no prefab to save to, as it was deleted while open here. Put it back, with its .meta file, then save here.", "OK");
                 return false;
             }
 
@@ -259,7 +265,8 @@ namespace RPGFramework.Field.Editor
         /// <summary>After a script reload, back to the scripts of the field that was open, with whatever it has unsaved.</summary>
         private void ShowFieldLeftOpen()
         {
-            int index = m_Copy.IsOpen ? Array.IndexOf(m_Listed, AssetDatabase.LoadAssetAtPath<GameObject>(m_Copy.Path)) : NO_FIELD;
+            GameObject prefab = m_Copy.Prefab;
+            int        index  = prefab != null ? Array.IndexOf(m_Listed, prefab) : NO_FIELD;
 
             if (index >= 0)
             {
@@ -445,9 +452,7 @@ namespace RPGFramework.Field.Editor
                 return false;
             }
 
-            string path = AssetDatabase.GetAssetPath(prefab);
-
-            if (m_Copy.HasUnsavedChanges && m_Copy.Path == path)
+            if (m_Copy.HasUnsavedChanges && m_Copy.Prefab == prefab)
             {
                 return true;
             }
@@ -457,7 +462,7 @@ namespace RPGFramework.Field.Editor
                 return false;
             }
 
-            m_Copy.Open(path);
+            m_Copy.Open(prefab);
 
             return true;
         }

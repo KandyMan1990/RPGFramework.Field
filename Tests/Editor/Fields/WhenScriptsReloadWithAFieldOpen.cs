@@ -23,7 +23,7 @@ namespace RPGFramework.Field.Tests.Fields
 
             OpenFieldCopy before = new OpenFieldCopy(KEY);
 
-            before.Open(m_Path);
+            before.Open(m_List.Town);
             FieldEntityBodyBuilder.CreateEntityRecord(before.Entities, "Guard");
             before.MarkChanged();
 
